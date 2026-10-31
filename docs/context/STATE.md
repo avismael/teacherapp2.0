@@ -10,7 +10,8 @@
 - Vista previa E0 disponible en `http://localhost:5173` mediante `scripts/dev-local.py`; SQLite explícito en `.local/e0.sqlite3` solo para metadatos técnicos/tablas internas. No acredita PostgreSQL ni módulos académicos.
 - Dockerfiles dev/prod, migración única, Nginx y CI implementados; construcción de imágenes/ejecución Nginx/Dokploy no probados. Revisados y corregidos Host/CSRF, trust proxy, healthcheck y DNS del backend.
 - Graphify: integración local y agentes creados; reiniciar OpenCode para descubrirlos. Grafo generado y verificado: 61 fuentes, 247 nodos, 558 aristas, semántica host parcial y hashes coincidentes. Evidencia en `graphify-out/verification.json`; snapshot versionable permite reproducir. No se usan APIs nuevas ni credenciales de otro proveedor.
-- Commit documental inicial: `6d666d3`. Siguientes commits previstos: base E0 verificada localmente con bloqueo explícito y grafo documental comprobado; sin remoto ni push.
+- Commits registrados: `6d666d3` (plan documental) y `c5ef187` (base E0 verificada localmente con bloqueo Docker explícito). La integración y el grafo comprobado se registran como incremento separado; consultar `git log` para su identificador. Sin remoto ni push.
+- Perfiles de agentes: `.opencode/agents/{backend,frontend,infra,qa,graph}.md`; reiniciar OpenCode para cargarlos. Las tareas E0–E8 y sus guiones están en `docs/tasks/` y `docs/acceptance/`.
 - Siguiente bloqueo operativo: acceso autorizado a Docker para terminar E0 con PostgreSQL, persistencia y producción. Después E1 conforme a dependencias; no asumir E0 aceptada por el docente.
 
 ## Decisiones pendientes

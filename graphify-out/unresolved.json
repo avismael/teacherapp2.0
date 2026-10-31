@@ -1,0 +1,11 @@
+[
+  {
+    "link": "docs/graph.md",
+    "reason": "missing_or_excluded_or_non_document",
+    "source_file": "README.md",
+    "source_location": "README.md:42",
+    "source_line": 42,
+    "source_sha256": "b81a091cf08124668a85226c5bc099a3f5aaa50e5fa7c1f5fde7b08591b4fed8",
+    "evidence": "- [Grafo y continuidad del contexto](docs/graph.md)"
+  }
+]

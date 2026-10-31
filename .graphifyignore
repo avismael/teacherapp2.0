@@ -1,0 +1,23 @@
+# Globs relativos al repo; sin negaciones. El script añade exclusiones obligatorias.
+.git/**
+.opencode/**
+graphify-out/**
+node_modules/**
+.venv/**
+venv/**
+uploads/**
+dist/**
+build/**
+generated/**
+coverage/**
+__pycache__/**
+.env*
+*.db
+*.sqlite*
+*.pem
+*.key
+STATE*
+**/STATE*
+docs/graph.md
+scripts/graph*
+.local/**

@@ -1,0 +1,4 @@
+# Disposable Graphify AST cache; published data and semantic snapshot stay versionable.
+cache/
+.staging-*/
+__pycache__/
