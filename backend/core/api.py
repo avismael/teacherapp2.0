@@ -15,6 +15,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.exceptions import PeriodClosed
 from core.grading import (
     DEFAULT_PASSING_GRADE,
     apply_recovery,
@@ -30,6 +31,7 @@ from core.models import (
     AttendanceAudit,
     AttendanceEntry,
     AttendanceSession,
+    ClosureAudit,
     Enrollment,
     Evaluation,
     Grade,
@@ -165,12 +167,58 @@ class AcademicYearViewSet(BaseResourceViewSet):
     ordering_fields = ["name", "start_date"]
 
 
+def section_report_context(view, request, pk):
+    section = view.get_object()
+    user = request.user
+    if is_teacher(user) and not can_read_coordination_data(user):
+        if not section.assignments.filter(teacher=user).exists():
+            return (
+                None,
+                None,
+                None,
+                Response(
+                    {"detail": "No se encontró el recurso solicitado."},
+                    status=status.HTTP_404_NOT_FOUND,
+                ),
+            )
+    assignments = section.assignments.select_related("subject").order_by("subject__name", "pk")
+    if is_teacher(user) and not can_read_coordination_data(user):
+        assignments = assignments.filter(teacher=user)
+    rule = GradingRule.current()
+    if rule is None:
+        return (
+            section,
+            None,
+            None,
+            Response(
+                {"detail": "La regla de calificación no está configurada."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            ),
+        )
+    return section, list(assignments), rule, None
+
+
 class SectionViewSet(BaseResourceViewSet):
     queryset = Section.objects.select_related("academic_year").all()
     serializer_class = SectionSerializer
     permission_classes = [CatalogPermission]
     search_fields = ["name", "grade", "academic_year__name"]
     ordering_fields = ["name", "grade", "academic_year__name"]
+
+    @action(detail=True, methods=["get"])
+    def report(self, request, pk=None):
+        section, assignments, rule, error = section_report_context(self, request, pk)
+        if error:
+            return error
+        return Response(build_section_report(section, assignments, rule))
+
+    @action(detail=True, methods=["get"], url_path="report/export")
+    def report_export(self, request, pk=None):
+        section, assignments, rule, error = section_report_context(self, request, pk)
+        if error:
+            return error
+        report = build_section_report(section, assignments, rule)
+        return section_report_csv(section, assignments, report, rule)
 
 
 class SubjectViewSet(BaseResourceViewSet):
@@ -220,6 +268,226 @@ class EnrollmentViewSet(BaseResourceViewSet):
                 section_id__in=teacher_section_ids(user), status=Enrollment.STATUS_ACTIVE
             )
         return queryset.none()
+
+
+def period_weights_complete(evaluations):
+    """Un período publica totales cuando tiene evaluaciones y pesos que suman 100."""
+    evaluations = list(evaluations)
+    if not evaluations:
+        return False
+    return sum((Decimal(evaluation.weight) for evaluation in evaluations), Decimal("0")) == Decimal(
+        "100.00"
+    )
+
+
+def build_assignment_report(assignment, rule):
+    """Reporte de notas por asignación (E5), reutilizando el cálculo E3/E4."""
+    periods = list(assignment.periods.order_by("id"))
+    evaluations = list(Evaluation.objects.filter(period__in=periods).order_by("id"))
+    evaluations_by_period = {}
+    for evaluation in evaluations:
+        evaluations_by_period.setdefault(evaluation.period_id, []).append(evaluation)
+
+    period_rows = [
+        {
+            "id": period.pk,
+            "name": period.name,
+            "closed": period.closed,
+            "complete": period_weights_complete(evaluations_by_period.get(period.pk, [])),
+        }
+        for period in periods
+    ]
+
+    enrollments = list(
+        Enrollment.objects.filter(
+            section=assignment.section, status=Enrollment.STATUS_ACTIVE
+        ).select_related("student")
+    )
+    enrollment_ids = [enrollment.pk for enrollment in enrollments]
+    evaluation_ids = [evaluation.pk for evaluation in evaluations]
+    grade_map = {
+        (grade.enrollment_id, grade.evaluation_id): grade.value
+        for grade in Grade.objects.filter(
+            enrollment_id__in=enrollment_ids, evaluation_id__in=evaluation_ids
+        )
+    }
+    period_ids = [period.pk for period in periods]
+    recoveries_by_enrollment = {}
+    for recovery in Recovery.objects.filter(
+        enrollment_id__in=enrollment_ids, period_id__in=period_ids
+    ):
+        recoveries_by_enrollment.setdefault(recovery.enrollment_id, {})[recovery.period_id] = (
+            recovery.value
+        )
+
+    students = []
+    for enrollment in enrollments:
+        enrollment_grades = {
+            evaluation_id: grade_map.get((enrollment.pk, evaluation_id))
+            for evaluation_id in evaluation_ids
+        }
+        recoveries = recoveries_by_enrollment.get(enrollment.pk, {})
+        period_values = []
+        totals = []
+        for period in periods:
+            rows = [
+                (evaluation.pk, evaluation.weight)
+                for evaluation in evaluations_by_period.get(period.pk, [])
+            ]
+            raw = period_total(rows, enrollment_grades)
+            recovery = recoveries.get(period.pk)
+            total = apply_recovery(raw, recovery, passing=rule.passing_grade)
+            totals.append(total)
+            period_values.append(
+                {
+                    "period_id": period.pk,
+                    "raw": raw,
+                    "recovery": recovery,
+                    "total": total,
+                    "pending": raw is None,
+                }
+            )
+        result = assignment_final(
+            totals,
+            passing_grade=rule.passing_grade,
+            decimal_places=rule.decimal_places,
+        )
+        final, passed = result if result is not None else (None, None)
+        students.append(
+            {
+                "enrollment": enrollment.pk,
+                "student_name": enrollment.student.full_name,
+                "student_nie": enrollment.student.nie,
+                "periods": period_values,
+                "final": final,
+                "passed": passed,
+            }
+        )
+
+    return {
+        "assignment": {
+            "id": assignment.pk,
+            "subject_name": assignment.subject.name,
+            "section_name": assignment.section.__str__(),
+            "academic_year_name": assignment.academic_year.name,
+        },
+        "rule_version": rule.version,
+        "periods": period_rows,
+        "students": students,
+    }
+
+
+def format_report_value(value):
+    return "" if value is None else f"{Decimal(value):.2f}"
+
+
+def assignment_report_csv(assignment, report):
+    periods = report["periods"]
+    header = ["NIE", "estudiante", *[period["name"] for period in periods], "final", "estado"]
+    rows = []
+    for student in report["students"]:
+        values = {item["period_id"]: item["total"] for item in student["periods"]}
+        if student["final"] is None:
+            state = "Pendiente"
+        elif student["passed"]:
+            state = "Aprobado"
+        else:
+            state = "Reprobado"
+        rows.append(
+            [
+                student["student_nie"],
+                student["student_name"],
+                *[format_report_value(values[period["id"]]) for period in periods],
+                format_report_value(student["final"]),
+                state,
+            ]
+        )
+    return csv_response(f"reporte_asignacion_{assignment.pk}.csv", header, rows)
+
+
+def assignment_column_labels(assignments):
+    """Nombres de materia únicos para la matriz CSV de la sección."""
+    totals = {}
+    for assignment in assignments:
+        totals[assignment.subject.name] = totals.get(assignment.subject.name, 0) + 1
+    return [
+        (
+            f"{assignment.subject.name} ({assignment.pk})"
+            if totals[assignment.subject.name] > 1
+            else assignment.subject.name
+        )
+        for assignment in assignments
+    ]
+
+
+def build_section_report(section, assignments, rule):
+    enrollments = list(
+        Enrollment.objects.filter(section=section, status=Enrollment.STATUS_ACTIVE).select_related(
+            "student"
+        )
+    )
+    finals_by_assignment = {}
+    for assignment in assignments:
+        report = build_assignment_report(assignment, rule)
+        finals_by_assignment[assignment.pk] = {
+            student["enrollment"]: student["final"] for student in report["students"]
+        }
+
+    students = []
+    for enrollment in enrollments:
+        finals = {
+            str(assignment.pk): finals_by_assignment[assignment.pk].get(enrollment.pk)
+            for assignment in assignments
+        }
+        students.append(
+            {
+                "enrollment": enrollment.pk,
+                "student_name": enrollment.student.full_name,
+                "student_nie": enrollment.student.nie,
+                "finals": finals,
+                "pending": (
+                    any(value is None for value in finals.values()) if assignments else False
+                ),
+            }
+        )
+
+    return {
+        "section": {
+            "id": section.pk,
+            "name": f"{section.grade} {section.name}".strip(),
+            "academic_year_name": section.academic_year.name,
+        },
+        "assignments": [
+            {"id": assignment.pk, "subject_name": assignment.subject.name}
+            for assignment in assignments
+        ],
+        "students": students,
+    }
+
+
+def section_report_csv(section, assignments, report, rule):
+    labels = assignment_column_labels(assignments)
+    header = ["NIE", "estudiante", *labels, "estado"]
+    rows = []
+    for student in report["students"]:
+        finals = [student["finals"].get(str(assignment.pk)) for assignment in assignments]
+        if not assignments:
+            state = ""
+        elif any(final is None for final in finals):
+            state = "Pendiente"
+        elif all(Decimal(final) >= rule.passing_grade for final in finals):
+            state = "Aprobado"
+        else:
+            state = "Reprobado"
+        rows.append(
+            [
+                student["student_nie"],
+                student["student_name"],
+                *[format_report_value(final) for final in finals],
+                state,
+            ]
+        )
+    return csv_response(f"reporte_seccion_{section.pk}.csv", header, rows)
 
 
 class AssignmentViewSet(BaseResourceViewSet):
@@ -334,6 +602,29 @@ class AssignmentViewSet(BaseResourceViewSet):
         return Response(
             {"rule_version": rule.version, "periods": period_rows, "students": students}
         )
+
+    @action(detail=True, methods=["get"])
+    def report(self, request, pk=None):
+        assignment = self.get_object()
+        rule = GradingRule.current()
+        if rule is None:
+            return Response(
+                {"detail": "La regla de calificación no está configurada."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response(build_assignment_report(assignment, rule))
+
+    @action(detail=True, methods=["get"], url_path="report/export")
+    def report_export(self, request, pk=None):
+        assignment = self.get_object()
+        rule = GradingRule.current()
+        if rule is None:
+            return Response(
+                {"detail": "La regla de calificación no está configurada."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        report = build_assignment_report(assignment, rule)
+        return assignment_report_csv(assignment, report)
 
 
 class TeacherViewSet(BaseResourceViewSet):
@@ -573,6 +864,82 @@ def grading_write_scope_error(user, assignment):
     )
 
 
+def ensure_period_open(period):
+    """Rechaza cualquier escritura académica sobre un período cerrado (409)."""
+    if period.closed:
+        raise PeriodClosed()
+
+
+def lock_period(period_id):
+    return (
+        Period.objects.select_for_update().select_related("assignment__section").get(pk=period_id)
+    )
+
+
+def period_closure_status(period):
+    evaluations = list(period.evaluations.all())
+    weight_total = sum((Decimal(evaluation.weight) for evaluation in evaluations), Decimal("0.00"))
+    has_evaluations = bool(evaluations)
+    weights_complete = has_evaluations and weight_total == Decimal("100.00")
+    enrollments = list(
+        Enrollment.objects.filter(
+            section=period.assignment.section, status=Enrollment.STATUS_ACTIVE
+        ).select_related("student")
+    )
+    grade_keys = set(
+        Grade.objects.filter(
+            evaluation__period=period,
+            enrollment_id__in=[enrollment.pk for enrollment in enrollments],
+            value__isnull=False,
+        ).values_list("evaluation_id", "enrollment_id")
+    )
+    pending_grades = []
+    for enrollment in enrollments:
+        for evaluation in evaluations:
+            if (evaluation.pk, enrollment.pk) not in grade_keys:
+                pending_grades.append(
+                    {
+                        "enrollment": enrollment.pk,
+                        "student_name": enrollment.student.full_name,
+                        "evaluation": evaluation.pk,
+                        "evaluation_name": evaluation.name,
+                    }
+                )
+    return {
+        "complete": has_evaluations and weights_complete and not pending_grades,
+        "has_evaluations": has_evaluations,
+        "evaluation_count": len(evaluations),
+        "weight_total": weight_total,
+        "weights_complete": weights_complete,
+        "pending_grades": pending_grades,
+    }
+
+
+def closure_incomplete_response(status_data):
+    issues = []
+    if not status_data["has_evaluations"]:
+        issues.append("no tiene evaluaciones")
+    elif not status_data["weights_complete"]:
+        issues.append(
+            f"los pesos suman {status_data['weight_total']} y deben sumar exactamente 100"
+        )
+    if status_data["pending_grades"]:
+        issues.append(f"hay {len(status_data['pending_grades'])} notas pendientes")
+    detail = "No se puede cerrar el período: " + "; ".join(issues) + "."
+    return Response(
+        {
+            "detail": detail,
+            "code": "closure_incomplete",
+            "has_evaluations": status_data["has_evaluations"],
+            "evaluation_count": status_data["evaluation_count"],
+            "weight_total": status_data["weight_total"],
+            "weights_complete": status_data["weights_complete"],
+            "pending_grades": status_data["pending_grades"],
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
 class PeriodViewSet(BaseResourceViewSet):
     serializer_class = PeriodSerializer
     permission_classes = [GradingPermission]
@@ -581,7 +948,9 @@ class PeriodViewSet(BaseResourceViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Period.objects.select_related("assignment").prefetch_related("evaluations")
+        queryset = Period.objects.select_related("assignment", "closed_by").prefetch_related(
+            "evaluations", "closure_audit__actor"
+        )
         if can_read_coordination_data(user):
             pass
         elif is_teacher(user):
@@ -605,10 +974,64 @@ class PeriodViewSet(BaseResourceViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+        ensure_period_open(instance)
+        with transaction.atomic():
+            period = lock_period(instance.pk)
+            ensure_period_open(period)
+            serializer = self.get_serializer(period, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
         return Response(serializer.data)
+
+    @action(detail=True, methods=["post"])
+    def close(self, request, pk=None):
+        visible = self.get_object()
+        with transaction.atomic():
+            period = lock_period(visible.pk)
+            if not period.closed:
+                status_data = period_closure_status(period)
+                if not status_data["complete"]:
+                    return closure_incomplete_response(status_data)
+                period.closed = True
+                period.closed_at = timezone.now()
+                period.closed_by = request.user
+                period.save(update_fields=["closed", "closed_at", "closed_by", "updated_at"])
+                ClosureAudit.objects.create(
+                    period=period,
+                    action=ClosureAudit.ACTION_CLOSED,
+                    actor=request.user,
+                )
+        period = self.get_queryset().get(pk=visible.pk)
+        return Response(self.get_serializer(period).data)
+
+    @action(detail=True, methods=["post"])
+    def reopen(self, request, pk=None):
+        raw_reason = request.data.get("reason")
+        reason = raw_reason.strip() if isinstance(raw_reason, str) else ""
+        if not reason:
+            return Response(
+                {
+                    "detail": "Indica el motivo de la reapertura.",
+                    "code": "reopen_reason_required",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        visible = self.get_object()
+        with transaction.atomic():
+            period = lock_period(visible.pk)
+            if period.closed:
+                period.closed = False
+                period.closed_at = None
+                period.closed_by = None
+                period.save(update_fields=["closed", "closed_at", "closed_by", "updated_at"])
+                ClosureAudit.objects.create(
+                    period=period,
+                    action=ClosureAudit.ACTION_REOPENED,
+                    actor=request.user,
+                    reason=reason,
+                )
+        period = self.get_queryset().get(pk=visible.pk)
+        return Response(self.get_serializer(period).data)
 
 
 class EvaluationViewSet(BaseResourceViewSet):
@@ -632,22 +1055,50 @@ class EvaluationViewSet(BaseResourceViewSet):
         return queryset
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        scope = grading_write_scope_error(
-            request.user, serializer.validated_data["period"].assignment
-        )
-        if scope:
-            return scope
-        self.perform_create(serializer)
+        try:
+            raw_period = int(request.data.get("period"))
+        except TypeError, ValueError:
+            raw_period = None
+        with transaction.atomic():
+            if raw_period is not None:
+                period = (
+                    Period.objects.select_for_update()
+                    .select_related("assignment")
+                    .filter(pk=raw_period)
+                    .first()
+                )
+                if period is not None:
+                    scope = grading_write_scope_error(request.user, period.assignment)
+                    if scope:
+                        return scope
+                    ensure_period_open(period)
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            period = serializer.validated_data["period"]
+            scope = grading_write_scope_error(request.user, period.assignment)
+            if scope:
+                return scope
+            self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
+        ensure_period_open(instance.period)
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        target_period = serializer.validated_data.get("period", instance.period)
+        period_ids = sorted({instance.period_id, target_period.pk})
+        with transaction.atomic():
+            locked = {
+                period.pk: period
+                for period in Period.objects.select_for_update()
+                .filter(pk__in=period_ids)
+                .order_by("pk")
+            }
+            ensure_period_open(locked[instance.period_id])
+            ensure_period_open(locked[target_period.pk])
+            serializer.save()
         return Response(serializer.data)
 
     @action(detail=True, methods=["post"], url_path="export-grades")
@@ -732,6 +1183,7 @@ class EvaluationViewSet(BaseResourceViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         with transaction.atomic():
+            ensure_period_open(lock_period(evaluation.period_id))
             existing = {grade.enrollment_id: grade for grade in evaluation.grades.all()}
             for enrollment, value in parsed:
                 grade = existing.get(enrollment.pk)
@@ -791,6 +1243,7 @@ class EvaluationViewSet(BaseResourceViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         with transaction.atomic():
+            ensure_period_open(lock_period(evaluation.period_id))
             old = Rubric.objects.filter(evaluation=evaluation).first()
             new_version = 1 if old is None else old.version + 1
             if old is not None:
@@ -855,6 +1308,7 @@ class GradeViewSet(viewsets.GenericViewSet):
             scope = grading_write_scope_error(request.user, period.assignment)
             if scope:
                 return scope
+            ensure_period_open(period)
             if data["version"] != period.version:
                 return grading_conflict(
                     "El período fue modificado por otra persona. Recarga antes de guardar.",
@@ -945,7 +1399,7 @@ def format_decimal(value):
 def csv_response(filename, header, rows):
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
-    writer.writerow(header)
+    writer.writerow([csv_cell(cell) for cell in header])
     for row in rows:
         writer.writerow([csv_cell(cell) for cell in row])
     response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
@@ -1136,19 +1590,24 @@ class RubricViewSet(viewsets.GenericViewSet):
         scope = grading_write_scope_error(request.user, evaluation.period.assignment)
         if scope:
             return scope
-        if Rubric.objects.filter(evaluation=evaluation).exists():
-            return Response(
-                {"detail": "Esta evaluación ya tiene una rúbrica."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        rubric = serializer.save()
+        with transaction.atomic():
+            ensure_period_open(lock_period(evaluation.period_id))
+            if Rubric.objects.filter(evaluation=evaluation).exists():
+                return Response(
+                    {"detail": "Esta evaluación ya tiene una rúbrica."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            rubric = serializer.save()
         return Response(self.get_serializer(rubric).data, status=status.HTTP_201_CREATED)
 
     def update(self, request, pk=None):
         instance = self.get_object()
+        ensure_period_open(instance.evaluation.period)
         serializer = self.get_serializer(instance, data=request.data)
         serializer.is_valid(raise_exception=True)
-        rubric = serializer.save()
+        with transaction.atomic():
+            ensure_period_open(lock_period(instance.evaluation.period_id))
+            rubric = serializer.save()
         return Response(self.get_serializer(rubric).data)
 
 
@@ -1196,6 +1655,7 @@ class RubricEvaluationViewSet(viewsets.GenericViewSet):
         scope = grading_write_scope_error(request.user, evaluation.period.assignment)
         if scope:
             return scope
+        ensure_period_open(evaluation.period)
         rubric = (
             Rubric.objects.prefetch_related("criteria__levels")
             .filter(evaluation=evaluation)
@@ -1258,6 +1718,7 @@ class RubricEvaluationViewSet(viewsets.GenericViewSet):
             ],
         }
         with transaction.atomic():
+            ensure_period_open(lock_period(evaluation.period_id))
             evaluation_row, _ = RubricEvaluation.objects.update_or_create(
                 evaluation=evaluation,
                 enrollment=enrollment,
@@ -1309,13 +1770,15 @@ class RecoveryViewSet(viewsets.GenericViewSet):
         scope = grading_write_scope_error(request.user, period.assignment)
         if scope:
             return scope
-        enrollment_error = validate_recovery_enrollment(period, enrollment)
-        if enrollment_error:
-            return Response(enrollment_error, status=status.HTTP_400_BAD_REQUEST)
-        eligibility_error = validate_recovery_eligibility(period, enrollment)
-        if eligibility_error:
-            return eligibility_error
         with transaction.atomic():
+            period = lock_period(period.pk)
+            ensure_period_open(period)
+            enrollment_error = validate_recovery_enrollment(period, enrollment)
+            if enrollment_error:
+                return Response(enrollment_error, status=status.HTTP_400_BAD_REQUEST)
+            eligibility_error = validate_recovery_eligibility(period, enrollment)
+            if eligibility_error:
+                return eligibility_error
             recovery, created = Recovery.objects.update_or_create(
                 period=period, enrollment=enrollment, defaults={"value": data["value"]}
             )
@@ -1326,10 +1789,14 @@ class RecoveryViewSet(viewsets.GenericViewSet):
 
     def partial_update(self, request, pk=None):
         instance = self.get_object()
+        ensure_period_open(instance.period)
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        eligibility_error = validate_recovery_eligibility(instance.period, instance.enrollment)
-        if eligibility_error:
-            return eligibility_error
-        serializer.save()
-        return Response(self.get_serializer(instance).data)
+        with transaction.atomic():
+            period = lock_period(instance.period_id)
+            ensure_period_open(period)
+            eligibility_error = validate_recovery_eligibility(period, instance.enrollment)
+            if eligibility_error:
+                return eligibility_error
+            recovery = serializer.save()
+        return Response(self.get_serializer(recovery).data)

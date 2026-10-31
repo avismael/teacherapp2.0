@@ -4,9 +4,9 @@
 
 1. `context/STATE.md`: estado operativo y evidencia, administrados por el coordinador; si no existe, pedir su actualización.
 2. [Tareas](tasks/README.md): alcance, dependencias, responsables por rol y criterios por entrega.
-3. Evidencia: [E0](acceptance/E0.md) verificada técnicamente; [E1](acceptance/E1.md), [E2](acceptance/E2.md), [E3](acceptance/E3.md) y [E4](acceptance/E4.md) implementadas/verificadas técnicamente, con aceptación de uso pendiente. Guiones E5–E8: comprobaciones propuestas.
+3. Evidencia: [E0](acceptance/E0.md) verificada técnicamente; [E1](acceptance/E1.md), [E2](acceptance/E2.md), [E3](acceptance/E3.md), [E4](acceptance/E4.md) y [E5](acceptance/E5.md) implementadas/verificadas técnicamente, con aceptación de uso pendiente. Guiones E6–E8: comprobaciones propuestas.
 4. Decisiones: [stack](decisions/0001-stack.md) y [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md).
-5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md) y [API E4](api-e4.md).
+5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md) y [API E5](api-e5.md).
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 
@@ -25,4 +25,4 @@
 
 ## Convenciones
 
-E0 está **verificada técnicamente** y E1/E2/E3/E4 **implementadas/verificadas técnicamente**; E5–E8 **pendientes**. La aceptación de uso del centro y la prueba en dispositivos físicos siguen abiertas. Los IDs `E<n>-<nn>` identifican subtareas y `AC-E<n>-<nn>` criterios verificables. Los enlaces requisito → tarea → criterio → evidencia delimitan cobertura; una referencia no acredita por sí sola cumplimiento. Toda verificación necesita fecha, ejecutor, entorno, resultado y evidencia sin datos personales.
+E0 está **verificada técnicamente** y E1/E2/E3/E4/E5 **implementadas/verificadas técnicamente**; E6–E8 **pendientes**. La aceptación de uso del centro y la prueba en dispositivos físicos siguen abiertas. Los IDs `E<n>-<nn>` identifican subtareas y `AC-E<n>-<nn>` criterios verificables. Los enlaces requisito → tarea → criterio → evidencia delimitan cobertura; una referencia no acredita por sí sola cumplimiento. Toda verificación necesita fecha, ejecutor, entorno, resultado y evidencia sin datos personales.

@@ -51,7 +51,10 @@ async function openAttendance() {
   return user
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('Asistencia E2', () => {
   it('guarda estados marcados y conserva estudiantes pendientes', async () => {
@@ -470,5 +473,226 @@ describe('E4 — CSV', () => {
     expect(await screen.findByText(/No se importó/)).toBeInTheDocument()
     expect(screen.getByText('Fila 3: NIE fuera de la nómina activa.')).toBeInTheDocument()
     expect(uploaded?.get('file')).toBeInstanceOf(File)
+  })
+})
+
+const closedPeriod = {
+  ...period,
+  closed: true,
+  closed_at: '2026-10-31T01:00:00Z',
+  closed_by_name: 'Dirección',
+  closure_audit: [
+    { action: 'closed', actor_name: 'Dirección', reason: null, created_at: '2026-10-31T01:00:00Z' },
+  ],
+}
+
+const reopenedPeriod = {
+  ...period,
+  closed: false,
+  closed_at: null,
+  closed_by_name: null,
+  closure_audit: [
+    { action: 'closed', actor_name: 'Dirección', reason: null, created_at: '2026-10-31T01:00:00Z' },
+    { action: 'reopened', actor_name: 'Docente A', reason: 'Corregir nota de Ana', created_at: '2026-10-31T02:00:00Z' },
+  ],
+}
+
+describe('E5 — cierres', () => {
+  it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
+    let closeUrl = ''
+    const closed = {
+      ...period,
+      closed: true,
+      closed_at: '2026-10-31T03:00:00Z',
+      closed_by_name: 'Docente A',
+      closure_audit: [
+        { action: 'closed', actor_name: 'Docente A', reason: null, created_at: '2026-10-31T03:00:00Z' },
+      ],
+    }
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/periods/31/close/') && init?.method === 'POST') {
+        closeUrl = url
+        return json(closed)
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    expect(screen.getByText('Período abierto')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar período' }))
+    expect(screen.getByRole('dialog', { name: 'Cerrar Trimestre 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Confirmar cierre' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Período cerrado')
+    expect(closeUrl).toContain('/api/periods/31/close/')
+    expect(screen.getByText('Cerrado por Docente A')).toBeInTheDocument()
+    expect(screen.getByText(/Historial de cierre/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota de Ana Martínez en Examen 1')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Rúbrica' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Guardar notas' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Nueva evaluación' })).toBeDisabled()
+  })
+
+  it('muestra el detalle cuando el cierre queda incompleto', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/periods/31/close/') && init?.method === 'POST') {
+        return json({
+          detail: 'El período todavía tiene pendientes.',
+          code: 'closure_incomplete',
+          pending_evaluations: ['Evaluación de recuperación (20%)'],
+          pending_grades: [{ student_name: 'Ana Martínez', evaluation_name: 'Examen 1' }],
+        }, 400)
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar período' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar cierre' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Cierre incompleto')
+    expect(alert).toHaveTextContent('Evaluaciones pendientes: Evaluación de recuperación (20%)')
+    expect(alert).toHaveTextContent('Notas pendientes: Ana Martínez · Examen 1')
+    expect(screen.getByText('Período abierto')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota de Ana Martínez en Examen 1')).not.toBeDisabled()
+  })
+
+  it('reabre con motivo obligatorio y registra la auditoría', async () => {
+    let payload: Record<string, unknown> | undefined
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/periods/31/reopen/') && init?.method === 'POST') {
+        payload = JSON.parse(String(init.body)) as Record<string, unknown>
+        return json(reopenedPeriod)
+      }
+      return json({})
+    }, { periods: [closedPeriod] }))
+    const user = await openGrades()
+
+    expect(screen.getByText('Cerrado por Dirección')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota de Ana Martínez en Examen 1')).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Reabrir período' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar reapertura' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escribe el motivo de la reapertura')
+    expect(payload).toBeUndefined()
+
+    await user.type(screen.getByLabelText(/Motivo de la reapertura/), 'Corregir nota de Ana')
+    await user.click(screen.getByRole('button', { name: 'Confirmar reapertura' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Período reabierto')
+    expect(payload).toEqual({ reason: 'Corregir nota de Ana' })
+    expect(screen.getByText('Período abierto')).toBeInTheDocument()
+    expect(screen.getByText(/Motivo: Corregir nota de Ana/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota de Ana Martínez en Examen 1')).not.toBeDisabled()
+  })
+
+  it('explica el bloqueo cuando el servidor responde period_closed al guardar', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/grades/bulk/') && init?.method === 'POST') {
+        return json({ detail: 'El período está cerrado.', code: 'period_closed' }, 409)
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.type(screen.getByLabelText('Nota de Ana Martínez en Examen 1'), '7')
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El período está cerrado')
+    expect(screen.getByRole('alert')).toHaveTextContent('Reábrelo con un motivo')
+  })
+})
+
+describe('E5 — reportes', () => {
+  const assignmentReport = {
+    assignment: { id: 11, subject_name: 'Matemática', section_name: '1° A (2026)', academic_year_name: '2026' },
+    rule_version: 1,
+    periods: [{ id: 31, name: 'Trimestre 1', closed: true, complete: true }],
+    students: [
+      {
+        enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001',
+        periods: [{ period_id: 31, raw: 4.6, recovery: 6, total: 6, pending: false }],
+        final: 6, passed: true,
+      },
+      {
+        enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002',
+        periods: [{ period_id: 31, raw: null, recovery: null, total: null, pending: true }],
+        final: null, passed: null,
+      },
+    ],
+  }
+
+  const sectionReport = {
+    section: { id: 3, name: '1° A', academic_year_name: '2026' },
+    assignments: [
+      { id: 11, subject_name: 'Matemática' },
+      { id: 12, subject_name: 'Ciencias' },
+    ],
+    students: [
+      { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', finals: { '11': 8.5, '12': 7 }, pending: false },
+      { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', finals: { '11': null, '12': null }, pending: true },
+    ],
+  }
+
+  it('muestra pendientes explícitos y exporta el reporte por asignación', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    let exportRequest: { url: string; method?: string } | undefined
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/assignments/11/report/export/')) {
+        exportRequest = { url, method: init?.method }
+        return new Response('NIE,estudiante,Trimestre 1,final,estado\n9001,Ana Martínez,8.50,8.50,Aprobado\n', {
+          status: 200,
+          headers: { 'Content-Type': 'text/csv' },
+        })
+      }
+      if (url.includes('/assignments/11/report/')) return json(assignmentReport)
+      if (url.includes('/api/assignments/')) return json(page([assignment]))
+      return json({})
+    }))
+    const user = userEvent.setup()
+    render(<TeacherHome userId={4} />)
+    await user.click(await screen.findByRole('button', { name: 'Reporte' }))
+
+    expect(await screen.findByRole('heading', { name: 'Matemática · 1° A (2026)' })).toBeInTheDocument()
+    expect(screen.getByText('Sin pendientes')).toBeInTheDocument()
+    expect(screen.getByText('recuperación 6.00')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Trimestre 1' })).toBeInTheDocument()
+    expect(screen.getAllByText('Pendiente').length).toBeGreaterThan(0)
+    expect(screen.getByRole('columnheader', { name: 'Pendientes' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('CSV del reporte generado')
+    expect(exportRequest?.url).toContain('/api/assignments/11/report/export/')
+    expect(exportRequest?.method).toBe('GET')
+  })
+
+  it('abre el consolidado por sección desde la vista de notas y exporta con GET', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    let exportUrl = ''
+    vi.stubGlobal('fetch', mockGradebook(async input => {
+      const url = String(input)
+      if (url.includes('/sections/3/report/export/')) {
+        exportUrl = url
+        return new Response('NIE,estudiante,Matemática,Ciencias\n', { status: 200 })
+      }
+      if (url.includes('/sections/3/report/')) return json(sectionReport)
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'Consolidado de la sección' }))
+    expect(await screen.findByRole('heading', { name: '1° A' })).toBeInTheDocument()
+    expect(screen.getByText('Ciencias')).toBeInTheDocument()
+    expect(screen.getAllByText('Pendiente').length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('CSV del reporte generado')
+    expect(exportUrl).toContain('/api/sections/3/report/export/')
   })
 })

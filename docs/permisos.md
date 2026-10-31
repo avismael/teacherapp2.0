@@ -1,6 +1,6 @@
 # Permisos
 
-Este documento distingue lo implementado en E1/E2/E3/E4 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia, notas y rúbricas/recuperación en [reglas académicas](reglas-academicas.md).
+Este documento distingue lo implementado en E1/E2/E3/E4/E5 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en [reglas académicas](reglas-academicas.md).
 
 ## Roles E1 (implementados)
 
@@ -72,14 +72,28 @@ Reglas aplicadas:
 - La rúbrica es versionada: editar su definición incrementa la versión y no recalcula valoraciones previas.
 - La recuperación exige subtotal < 6.0; intentos no elegibles devuelven 400. La nota original se conserva.
 
-## Permisos propuestos para E5–E8
+## Permisos E5 implementados
+
+| Acción E5 | Docente | Secretaría | Dirección/Subdirección |
+|---|---|---|---|
+| Consultar reportes | Solo sus asignaciones | Sí | Sí |
+| Cerrar período | Sí, sus asignaciones (si completo) | No | Sí |
+| Reabrir período con motivo | Sí, sus asignaciones | No | Sí |
+| Editar dentro de un período cerrado | No | No | No |
+
+Reglas aplicadas:
+
+- El **docente** cierra y reabre los períodos de sus asignaciones; reabrir exige motivo y queda auditado. Coordinación también.
+- Un período cerrado bloquea notas, recuperación, rúbricas, evaluaciones y CSV (`409 period_closed`); la lectura y exportación siguen permitidas.
+- Secretaría solo consulta reportes.
+- El cierre solo procede con evaluación, pesos 100 y sin notas pendientes.
+
+## Permisos propuestos para E6–E8
 
 Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |
 |---|---|---|---|
-| Reportes | Propio ámbito | Ámbito autorizado del centro | No por defecto |
-| Cerrar/reabrir | Solicitar; concesión por confirmar | Concesión explícita y motivo | No por defecto |
 | Kanban | Propio | Propio | Propio si usa la aplicación |
 | Anecdótico/diario | Propio y visibilidad aprobada | Solo concesión explícita | No por defecto |
 | Respaldar/restaurar | No | Solicitar | Sí, procedimiento controlado |
