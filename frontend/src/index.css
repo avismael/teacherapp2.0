@@ -1275,3 +1275,10 @@
 .dashboard-section-table td small { display: block; font-size: .6rem; color: var(--muted-foreground); font-weight: 400; }
 .dashboard-section-table tfoot td, .dashboard-section-table tfoot th { font-weight: 700; background: var(--muted); }
 .dashboard-stack { display: grid; gap: 1rem; }
+.delete-dialog { width: min(520px, calc(100% - 32px)); max-height: 85dvh; overflow: auto; border: 1px solid var(--border); border-radius: 1rem; padding: 1.5rem; background: var(--card); color: var(--foreground); margin: auto; }
+.delete-dialog::backdrop { background: rgb(15 30 40 / .55); }
+.delete-dialog h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem; }
+.delete-dialog p { margin-bottom: 1rem; line-height: 1.6; }
+.delete-dialog [role="alert"] { border-left: 3px solid #b42318; padding: .75rem; margin-block: 1rem; }
+.delete-trigger { border-color: #d8a09b; color: #912018; }
+.delete-confirm { background: #a2251c; color: white; }

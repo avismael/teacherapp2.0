@@ -9,6 +9,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
+import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api } from '@/lib/api'
 import { isNoopMove, orderedColumn, resolveDrop } from '@/lib/board-order'
 import type { Assignment, Paginated } from '@/types'
@@ -268,6 +269,23 @@ function PlanView({ id, onBack, onDirtyChange }: {
 
   const canDiscard = () => !dirty || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')
   const blocked = busy || loading || conflict
+  async function deleteNode(node: Node) {
+    if (!plan || lock.current || conflict || loading) throw new Error('Recarga el programa antes de continuar.')
+    lock.current = true; setBusy(true)
+    try {
+      const next = await api.delete<Plan>(`content-plans/${id}/nodes/${node.id}/`, { version: plan.version })
+      setPlan(next); setMessage('Contenido vacío eliminado.'); setError('')
+      if (editing?.id === node.id) clearNode()
+      if (following === node.id) setFollowing(null)
+      nodeTitleRef.current?.focus()
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409 && cause.code !== 'cannot_delete') {
+        setConflict(true)
+        setError('La planificación cambió en otra sesión. Cancela y recarga antes de continuar.')
+      }
+      throw cause
+    } finally { lock.current = false; setBusy(false) }
+  }
   function clearNode() { setEditing(null); setNodeTitle(''); setNodeDescription('') }
   function selectFollow(node: Node) {
     if (dirtyFollow && !window.confirm('Hay un seguimiento sin guardar. ¿Descartarlo?')) return
@@ -513,6 +531,7 @@ function PlanView({ id, onBack, onDirtyChange }: {
                 setConfigOpen(true); setEditing(node); setNodeTitle(node.title); setNodeDescription(node.description); window.setTimeout(() => nodeTitleRef.current?.focus(), 0)
               }}>Editar contenido</Button><Button variant="outline" disabled={blocked || index === 0} aria-label={`Subir ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'up' }, 'patch', undefined, node.id)}><ArrowUp aria-hidden="true" />Subir</Button><Button variant="outline" disabled={blocked || index === siblings.length - 1} aria-label={`Bajar ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'down' }, 'patch', undefined, node.id)}><ArrowDown aria-hidden="true" />Bajar</Button>
                 <Button variant="ghost" disabled={blocked || (node.effective_archived && !node.archived)} onClick={() => void mutate(`nodes/${node.id}/`, { archived: !node.archived }, 'patch', undefined, node.id)}>{node.archived ? 'Restaurar contenido' : node.effective_archived ? 'Restaura primero el superior' : 'Archivar contenido'}</Button>
+                <ConfirmDelete label={node.title} disabled={blocked} beforeOpen={canDiscard} onDelete={() => deleteNode(node)} description="Solo se eliminan contenidos sin hijos ni seguimiento en ninguna sección. Si tienen historial, usa Archivar contenido." />
               </div>}
             </article></li>
           })}</ol>}

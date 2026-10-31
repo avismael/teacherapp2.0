@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
+from core.deletion import safe_delete
 from core.kanban import KanbanPermission
 from core.models import (
     Assignment,
@@ -257,7 +258,7 @@ def plan_data(plan):
 
 class ContentPlanViewSet(viewsets.ViewSet):
     permission_classes = [KanbanPermission]
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
     lookup_value_regex = r"\d+"
 
     def own_plan(self, request, pk):
@@ -374,11 +375,17 @@ class ContentPlanViewSet(viewsets.ViewSet):
         ContentNode.objects.create(plan=plan, parent=parent, position=position, **data)
         return self.finish(plan)
 
-    @action(detail=True, methods=["patch"], url_path=r"nodes/(?P<node_id>\d+)")
+    @action(detail=True, methods=["patch", "delete"], url_path=r"nodes/(?P<node_id>\d+)")
     @transaction.atomic
     def change_node(self, request, pk=None, node_id=None):
         plan, data = self.changed_plan(request, pk, NodeChange)
         node = get_object_or_404(plan.nodes, pk=node_id)
+        if request.method == "DELETE":
+            safe_delete(node, request.user)
+            for position, sibling in enumerate(plan.nodes.filter(parent_id=node.parent_id)):
+                sibling.position = position
+                sibling.save(update_fields=["position"])
+            return self.finish(plan)
         direction = data.pop("direction", None)
         if direction:
             siblings = list(plan.nodes.filter(parent_id=node.parent_id))

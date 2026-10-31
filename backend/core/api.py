@@ -6,6 +6,7 @@ from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
 from django.http import HttpResponse
 from django.middleware.csrf import get_token, rotate_token
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -15,6 +16,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.deletion import SafeDeleteMixin
 from core.exceptions import PeriodClosed
 from core.grading import (
     DEFAULT_PASSING_GRADE,
@@ -153,10 +155,19 @@ class LogoutView(APIView):
         return Response(serialize_session(request))
 
 
-class BaseResourceViewSet(viewsets.ModelViewSet):
+class BaseResourceViewSet(SafeDeleteMixin, viewsets.ModelViewSet):
     pagination_class = StandardPagination
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    @transaction.atomic
+    def partial_update(self, request, *args, **kwargs):
+        visible = self.get_object()
+        instance = get_object_or_404(type(visible).objects.select_for_update(), pk=visible.pk)
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
 
 class AcademicYearViewSet(BaseResourceViewSet):
@@ -951,7 +962,9 @@ class PeriodViewSet(BaseResourceViewSet):
         queryset = Period.objects.select_related("assignment", "closed_by").prefetch_related(
             "evaluations", "closure_audit__actor"
         )
-        if can_read_coordination_data(user):
+        if can_read_coordination_data(user) and (
+            self.request.method in ("GET", "HEAD", "OPTIONS") or is_coordination(user)
+        ):
             pass
         elif is_teacher(user):
             queryset = queryset.filter(assignment__teacher=user)
@@ -981,6 +994,8 @@ class PeriodViewSet(BaseResourceViewSet):
             serializer = self.get_serializer(period, data=request.data, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()
+            period.version += 1
+            period.save(update_fields=["version", "updated_at"])
         return Response(serializer.data)
 
     @action(detail=True, methods=["post"])
@@ -1043,7 +1058,9 @@ class EvaluationViewSet(BaseResourceViewSet):
     def get_queryset(self):
         user = self.request.user
         queryset = Evaluation.objects.select_related("period__assignment")
-        if can_read_coordination_data(user):
+        if can_read_coordination_data(user) and (
+            self.request.method in ("GET", "HEAD", "OPTIONS") or is_coordination(user)
+        ):
             pass
         elif is_teacher(user):
             queryset = queryset.filter(period__assignment__teacher=user)
@@ -1085,20 +1102,15 @@ class EvaluationViewSet(BaseResourceViewSet):
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
         ensure_period_open(instance.period)
-        serializer = self.get_serializer(instance, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        target_period = serializer.validated_data.get("period", instance.period)
-        period_ids = sorted({instance.period_id, target_period.pk})
         with transaction.atomic():
-            locked = {
-                period.pk: period
-                for period in Period.objects.select_for_update()
-                .filter(pk__in=period_ids)
-                .order_by("pk")
-            }
-            ensure_period_open(locked[instance.period_id])
-            ensure_period_open(locked[target_period.pk])
+            period = lock_period(instance.period_id)
+            ensure_period_open(period)
+            instance = get_object_or_404(Evaluation.objects.select_for_update(), pk=instance.pk)
+            serializer = self.get_serializer(instance, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
             serializer.save()
+            period.version += 1
+            period.save(update_fields=["version", "updated_at"])
         return Response(serializer.data)
 
     @action(detail=True, methods=["post"], url_path="export-grades")
@@ -1560,15 +1572,17 @@ def validate_recovery_enrollment(period, enrollment):
     return None
 
 
-class RubricViewSet(viewsets.GenericViewSet):
+class RubricViewSet(SafeDeleteMixin, viewsets.GenericViewSet):
     serializer_class = RubricSerializer
     permission_classes = [GradingPermission]
-    http_method_names = ["get", "post", "put", "head", "options"]
+    http_method_names = ["get", "post", "put", "delete", "head", "options"]
 
     def get_queryset(self):
         user = self.request.user
         queryset = Rubric.objects.select_related("evaluation__period__assignment")
-        if can_read_coordination_data(user):
+        if can_read_coordination_data(user) and (
+            self.request.method in ("GET", "HEAD", "OPTIONS") or is_coordination(user)
+        ):
             pass
         elif is_teacher(user):
             queryset = queryset.filter(evaluation__period__assignment__teacher=user)
@@ -1603,10 +1617,11 @@ class RubricViewSet(viewsets.GenericViewSet):
     def update(self, request, pk=None):
         instance = self.get_object()
         ensure_period_open(instance.evaluation.period)
-        serializer = self.get_serializer(instance, data=request.data)
-        serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             ensure_period_open(lock_period(instance.evaluation.period_id))
+            instance = get_object_or_404(Rubric.objects.select_for_update(), pk=instance.pk)
+            serializer = self.get_serializer(instance, data=request.data)
+            serializer.is_valid(raise_exception=True)
             rubric = serializer.save()
         return Response(self.get_serializer(rubric).data)
 
@@ -1736,16 +1751,18 @@ class RubricEvaluationViewSet(viewsets.GenericViewSet):
         return Response(self.get_serializer(evaluation_row).data)
 
 
-class RecoveryViewSet(viewsets.GenericViewSet):
+class RecoveryViewSet(SafeDeleteMixin, viewsets.GenericViewSet):
     serializer_class = RecoverySerializer
     permission_classes = [GradingPermission]
     pagination_class = StandardPagination
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         user = self.request.user
         queryset = Recovery.objects.select_related("period__assignment", "enrollment__student")
-        if can_read_coordination_data(user):
+        if can_read_coordination_data(user) and (
+            self.request.method in ("GET", "HEAD", "OPTIONS") or is_coordination(user)
+        ):
             pass
         elif is_teacher(user):
             queryset = queryset.filter(period__assignment__teacher=user)
@@ -1790,11 +1807,15 @@ class RecoveryViewSet(viewsets.GenericViewSet):
     def partial_update(self, request, pk=None):
         instance = self.get_object()
         ensure_period_open(instance.period)
-        serializer = self.get_serializer(instance, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
+        scope = grading_write_scope_error(request.user, instance.period.assignment)
+        if scope:
+            return scope
         with transaction.atomic():
             period = lock_period(instance.period_id)
             ensure_period_open(period)
+            instance = get_object_or_404(Recovery.objects.select_for_update(), pk=instance.pk)
+            serializer = self.get_serializer(instance, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
             eligibility_error = validate_recovery_eligibility(period, instance.enrollment)
             if eligibility_error:
                 return eligibility_error

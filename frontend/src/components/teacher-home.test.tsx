@@ -200,7 +200,7 @@ async function openGrades() {
   render(<TeacherHome userId={4} />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
-  await user.click(await screen.findByRole('button', { name: /Trimestre 1/ }))
+  await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
   await screen.findByLabelText('Nota de Ana Martínez en Examen 1')
   return user
 }

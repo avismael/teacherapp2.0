@@ -4,9 +4,11 @@ from rest_framework.routers import DefaultRouter
 from core import api, views
 from core.curriculum import ContentPlanViewSet
 from core.dashboard import DashboardView
+from core.deletion import DeletionAuditViewSet
 from core.kanban import KanbanViewSet
 
 router = DefaultRouter()
+router.register("deletion-audit", DeletionAuditViewSet, basename="deletion-audit")
 router.register("kanban-tasks", KanbanViewSet, basename="kanban-task")
 router.register("content-plans", ContentPlanViewSet, basename="content-plan")
 router.register("academic-years", api.AcademicYearViewSet, basename="academic-year")

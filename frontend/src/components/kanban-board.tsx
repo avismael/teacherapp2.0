@@ -11,6 +11,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
+import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api } from '@/lib/api'
 import { isNoopMove, orderedColumn, resolveDrop } from '@/lib/board-order'
 
@@ -170,6 +171,18 @@ export function KanbanBoard({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
     } finally { setDropping(null); lock.current = false; setBusy(false) }
   }
 
+  async function deleteTask(task: Task) {
+    if (!board || lock.current || conflict) throw new Error('Recarga el tablero antes de continuar.')
+    lock.current = true; setBusy(true); setError(''); setMessage('')
+    try {
+      const next = await api.delete<Board>(`kanban-tasks/${task.id}/`, { version: board.version })
+      setBoard(next); setMessage('Tarea eliminada.')
+      if (editing?.id === task.id) { setEditing(null); setTitle(''); setDescription('') }
+      titleRef.current?.focus()
+    } catch (cause) { handleFailure(cause); throw cause }
+    finally { lock.current = false; setBusy(false) }
+  }
+
   function visibleTasks() {
     const all = board?.tasks ?? []
     const seen = all.filter(task => task.archived === archived)
@@ -288,6 +301,7 @@ export function KanbanBoard({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
                           <Button variant="outline" disabled={index === tasks.length - 1} aria-label={`Bajar ${task.title}`} onClick={() => void save(task, { direction: 'down' })}><ArrowDown aria-hidden="true" />Bajar</Button>
                           <Button variant="ghost" onClick={() => edit(task)}>Editar</Button>
                           <Button variant="ghost" onClick={() => void save(task, { archived: !task.archived })}>{task.archived ? 'Restaurar' : 'Archivar'}</Button>
+                          <ConfirmDelete label={task.title} disabled={busy || loading || conflict} description="Se eliminará definitivamente esta tarea. Puedes archivarla si prefieres conservarla." beforeOpen={() => editing?.id !== task.id || !dirty || window.confirm('Hay cambios sin guardar en esta tarea. ¿Descartarlos?')} onDelete={() => deleteTask(task)} />
                         </div>
                       </fieldset>
                     </SortableTask>)}

@@ -672,3 +672,17 @@ class ContentBoardOrder(models.Model):
                 fields=["node", "assignment"], name="unique_content_board_order"
             )
         ]
+
+
+class DeletionAudit(models.Model):
+    """Referencia mínima que sobrevive al objeto eliminado; nunca copia credenciales."""
+
+    entity = models.CharField(max_length=80)
+    object_id = models.PositiveBigIntegerField()
+    label = models.CharField(max_length=160)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    snapshot = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]

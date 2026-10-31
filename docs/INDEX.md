@@ -7,6 +7,7 @@
 3. Evidencia: [E0](acceptance/E0.md) y E1–E6 verificadas técnicamente; [navegación y dashboard](acceptance/ui-dashboard.md) verificados técnicamente. La adaptación curricular de [E6](acceptance/E6.md) espera aprobación final del entregable. La aceptación de uso del centro sigue pendiente. Guiones E7–E8: comprobaciones propuestas.
 4. Decisiones: [stack](decisions/0001-stack.md) y [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md).
 5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md), [API E5](api-e5.md), [API E6](api-e6.md) y [dashboard](api-dashboard.md).
+6. Incremento [CRUD seguro](api-crud.md): [ficha](tasks/CRUD.md) y [evidencia técnica](acceptance/crud.md); pendiente aprobación del entregable en `feat/crud`.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

@@ -28,6 +28,14 @@ Entre con el usuario y la contraseña que le entregue coordinación. La pantalla
 
 Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordinación la asignación de rol; no use una cuenta técnica para tareas docentes.
 
+## Editar y dar de baja registros
+
+En Administración, **Editar** precarga los datos; **Guardar cambios** confirma PATCH y **Cancelar edición** descarta el formulario. Al editar docente, deje la nueva contraseña vacía para conservarla. Secretaría puede corregir los datos completos del estudiante, **Retirar/Reactivar matrícula** y crear una nueva para un traslado; coordinación puede **Desactivar/Activar docente**.
+
+**Eliminar** pide confirmación y solo funciona en registros sin dependencias. Si aparece un bloqueo, lea sus motivos y use retiro, desactivación o archivo según el caso. En Notas puede editar períodos y evaluaciones y eliminar solo los vacíos/abiertos; una rúbrica valorada conserva su historia. Eliminar recuperación conserva las notas originales. Tareas permiten eliminación definitiva; contenidos solo si no tienen hijos ni seguimiento en ninguna sección. Los programas completos y la asistencia no se eliminan. Dirección/subdirección consultan **Auditoría de eliminaciones**; tareas y contenidos privados no aparecen allí.
+
+Detalles: [contrato CRUD seguro](api-crud.md).
+
 ## E2 — Registrar asistencia
 
 1. En **Tus grupos**, abra una asignación. El sistema usa la sección de esa asignación para la jornada.

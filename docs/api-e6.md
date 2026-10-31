@@ -20,6 +20,7 @@ La respuesta de lista incluye `sections` para que la interfaz muestre el program
 - `POST <id>/nodes/ {version,kind,title,parent?,description?}`: `kind` es `unit`, `topic` o `subtopic`. Unidad sin padre; tema bajo unidad; subtema bajo tema de la misma planificación. Devuelve detalle actualizado (200).
 - `PATCH <id>/nodes/<node_id>/ {version,title?,description?,archived?}` edita o archiva/restaura. Padre y nivel no son editables. Archivar un padre oculta descendientes de las vistas activas sin borrar datos ni cambiar su archivo individual.
 - `PATCH <id>/nodes/<node_id>/ {version,direction:"up"|"down"}` ordena entre hermanos. No se combina con edición. El orden curricular permanece independiente del estado del desarrollo.
+- `DELETE <id>/nodes/<node_id>/ {version}` elimina solo nodo sin hijos ni progreso en ninguna sección (200 con plan actualizado); dependencias 409 `cannot_delete`. Compacta hermanos y elimina solo su orden visual interno. Ver [CRUD](api-crud.md).
 - Título obligatorio (160 caracteres), descripción opcional (10 000). Una jerarquía activa no admite hijos bajo un padre archivado.
 - **Protección de historial:** un tema que ya tiene seguimiento no puede convertirse silenciosamente en padre de nuevos subtemas. Se rechaza y se propone conservarlo y ampliar con otro tema.
 
@@ -74,7 +75,7 @@ Implementado en `backend/core/kanban.py`, con sesión y CSRF de [E1](api-e1.md).
 - `PATCH <id>/` con `{version,title?,description?,status?,archived?}` → 200 con tablero actualizado. Cambiar columna, archivar o restaurar conserva contenido y agrega al final del grupo destino.
 - `PATCH <id>/` con `{version,direction:"up"|"down"}` → ordena un paso dentro de la columna activa o archivada; no se combina con edición de campos.
 - `PATCH <id>/` con `{version,status?,position?}` → **arrastre tipo Trello**: cambia de columna y/o inserta en el índice `position` (se ajusta al rango). Reordena y compacta las posiciones de origen y destino. `position` no se combina con `direction`.
-- Sin DELETE: archivo reversible mediante `archived`. El servidor deriva propietario de la sesión; campos de propietario enviados no conceden autoridad.
+- `DELETE <id>/ {version}` → 200 con tablero actualizado, compacta posiciones e incrementa versión. Requiere confirmación UI; se conserva archivo reversible como alternativa. El servidor deriva propietario de la sesión; campos de propietario enviados no conceden autoridad.
 
 Campos: título obligatorio no vacío (máximo 160), descripción opcional (máximo 10 000). Estados aprobados `pending` (Pendiente), `in_progress` (En curso), `done` (Hecho). `position` lo calcula el servidor al crear y ordenar; el cliente solo lo envía como índice destino al arrastrar.
 

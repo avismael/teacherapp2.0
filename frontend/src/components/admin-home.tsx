@@ -1,7 +1,8 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api, listPath } from '@/lib/api'
 import type {
   AcademicYear,
@@ -39,19 +40,34 @@ type Data = {
   teachers: Teacher[]
 }
 
-type TabId = 'catalogs' | 'enrollment' | 'assignments' | 'teachers'
+type TabId = 'catalogs' | 'enrollment' | 'assignments' | 'teachers' | 'audit'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'catalogs', label: 'Catálogos' },
   { id: 'enrollment', label: 'Estudiantes y matrículas' },
   { id: 'assignments', label: 'Asignaciones' },
   { id: 'teachers', label: 'Docentes' },
+  { id: 'audit', label: 'Auditoría de eliminaciones' },
 ]
 
 function describeError(cause: unknown) {
   return cause instanceof ApiError
     ? cause.message
     : 'No pudimos completar la operación. Inténtalo de nuevo.'
+}
+
+async function loadResource<T>(path: string): Promise<{ results: T[] }> {
+  const results: T[] = []
+  let next: string | null = listPath(path)
+  while (next) {
+    const page: { results: T[]; next?: string | null } = await api.get(next)
+    results.push(...page.results)
+    if (page.next) {
+      const url: URL = new URL(page.next, window.location.origin)
+      next = url.pathname.replace(/^\/api\//, '') + url.search
+    } else next = null
+  }
+  return { results }
 }
 
 export function AdminHome({ permissions }: { permissions: Permissions }) {
@@ -64,13 +80,13 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
     let active = true
     setError(null)
     Promise.all([
-      api.get<{ results: AcademicYear[] }>(listPath('academic-years/')),
-      api.get<{ results: Section[] }>(listPath('sections/')),
-      api.get<{ results: Subject[] }>(listPath('subjects/')),
-      api.get<{ results: Student[] }>(listPath('students/')),
-      api.get<{ results: Enrollment[] }>(listPath('enrollments/')),
-      api.get<{ results: Assignment[] }>(listPath('assignments/')),
-      api.get<{ results: Teacher[] }>(listPath('teachers/')),
+      loadResource<AcademicYear>('academic-years/'),
+      loadResource<Section>('sections/'),
+      loadResource<Subject>('subjects/'),
+      loadResource<Student>('students/'),
+      loadResource<Enrollment>('enrollments/'),
+      loadResource<Assignment>('assignments/'),
+      loadResource<Teacher>('teachers/'),
     ])
       .then(([years, sections, subjects, students, enrollments, assignments, teachers]) => {
         if (!active) return
@@ -137,11 +153,11 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
           <p className="section-kicker">Administración académica</p>
           <h2 id="admin-heading">Organiza el año escolar</h2>
         </div>
-        <p>Los permisos limitan lo que puedes crear. Los cambios se guardan de inmediato.</p>
+        <p>Crea, edita o elimina registros vacíos. Si hay historial, el servidor explica el bloqueo.</p>
       </div>
 
       <div className="admin-tabs" role="tablist" aria-label="Áreas de administración">
-        {TABS.map(item => (
+        {TABS.filter(item => item.id !== 'audit' || permissions.manage_catalogs).map(item => (
           <button
             key={item.id}
             type="button"
@@ -154,6 +170,8 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
           </button>
         ))}
       </div>
+
+      {tab === 'audit' && permissions.manage_catalogs && <DeletionAuditPanel />}
 
       {tab === 'catalogs' && (
         <div className="resource-grid">
@@ -256,7 +274,9 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
             items={data.enrollments}
             renderPrimary={item => item.student_name}
             renderMeta={item => [`NIE ${item.student_nie}`, item.section_name, item.status === 'active' ? 'Activa' : 'Retirada']}
+            action={permissions.manage_enrollments ? item => <EnrollmentStatus enrollment={item} onSaved={reload} /> : undefined}
             canCreate={permissions.manage_enrollments && studentOptions.length > 0 && sectionOptions.length > 0}
+            canEdit={permissions.manage_enrollments}
             onSaved={reload}
             emptyText="Aún no hay matrículas."
             hint={studentOptions.length === 0 || sectionOptions.length === 0 ? 'Necesitas al menos un estudiante y una sección.' : undefined}
@@ -279,6 +299,7 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
             renderPrimary={item => `${item.teacher_name} · ${item.subject_name}`}
             renderMeta={item => [item.section_name, item.academic_year_name]}
             canCreate={permissions.manage_assignments && teacherOptions.length > 0 && subjectOptions.length > 0 && sectionOptions.length > 0}
+            canEdit={permissions.manage_assignments}
             onSaved={reload}
             emptyText="Aún no hay asignaciones."
             hint={teacherOptions.length === 0 ? 'Necesitas docentes activos, materias y secciones.' : undefined}
@@ -325,6 +346,7 @@ type ResourcePanelProps<T extends Identified> = {
   renderPrimary: (item: T) => string
   renderMeta?: (item: T) => string[]
   canCreate: boolean
+  canEdit?: boolean
   onSaved: () => void
   emptyText: string
   hint?: string
@@ -340,6 +362,7 @@ function ResourcePanel<T extends Identified>({
   renderPrimary,
   renderMeta,
   canCreate,
+  canEdit,
   onSaved,
   emptyText,
   hint,
@@ -349,7 +372,11 @@ function ResourcePanel<T extends Identified>({
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState<T | null>(null)
+  const firstField = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
+  const savingLock = useRef(false)
   const prefix = useId()
+  const canManage = canEdit ?? canCreate
 
   function update(name: string, value: string) {
     setValues(current => ({ ...current, [name]: value }))
@@ -359,24 +386,30 @@ function ResourcePanel<T extends Identified>({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (savingLock.current) return
     setError(null)
     setSuccess(false)
     const payload: Record<string, unknown> = {}
     for (const field of fields) {
       const raw = (values[field.name] ?? '').trim()
       if (!raw) {
+        if (editing && field.type === 'password') continue
         if (field.required) {
           setError(`Completa «${field.label}».`)
           return
         }
+        if (editing) payload[field.name] = field.type === 'date' ? null : ''
         continue
       }
       payload[field.name] = field.valueType === 'number' ? Number(raw) : raw
     }
     setSaving(true)
+    savingLock.current = true
     try {
-      await api.post(endpoint, payload)
+      if (editing) await api.patch(`${endpoint}${editing.id}/`, payload)
+      else await api.post(endpoint, payload)
       setValues({})
+      setEditing(null)
       setSuccess(true)
       onSaved()
     } catch (cause) {
@@ -391,7 +424,20 @@ function ResourcePanel<T extends Identified>({
       }
     } finally {
       setSaving(false)
+      savingLock.current = false
     }
+  }
+
+  function edit(item: T) {
+    const source = item as unknown as Record<string, unknown>
+    setEditing(item)
+    setValues(Object.fromEntries(fields.map(field => [
+      field.name,
+      field.type === 'password' || source[field.name] == null || source[field.name] === 'unspecified'
+        ? '' : String(source[field.name]),
+    ])))
+    setError(null); setSuccess(false)
+    window.setTimeout(() => firstField.current?.focus(), 0)
   }
 
   return (
@@ -402,15 +448,17 @@ function ResourcePanel<T extends Identified>({
       </div>
       <p className="resource-description">{description}</p>
 
-      {canCreate ? (
+      {(canCreate || (canManage && editing)) ? (
         <form className="resource-form" onSubmit={handleSubmit} noValidate>
-          {fields.map(field => {
+          {editing && <p className="form-success">Editando: {renderPrimary(editing)}</p>}
+          {fields.map((field, index) => {
             const id = `${prefix}-${field.name}`
             return (
               <div className="field" key={field.name}>
-                <label htmlFor={id}>{field.label}{field.required && <span aria-hidden="true"> *</span>}</label>
+                <label htmlFor={id}>{editing && field.type === 'password' ? 'Nueva contraseña (opcional)' : field.label}{field.required && !(editing && field.type === 'password') && <span aria-hidden="true"> *</span>}</label>
                 {field.type === 'select' ? (
                   <select
+                    ref={element => { if (index === 0) firstField.current = element }}
                     id={id}
                     value={values[field.name] ?? ''}
                     onChange={event => update(field.name, event.target.value)}
@@ -418,18 +466,20 @@ function ResourcePanel<T extends Identified>({
                     required={field.required}
                   >
                     <option value="">Selecciona…</option>
+                    {editing && values[field.name] && !(field.options ?? []).some(option => String(option.value) === values[field.name]) && <option value={values[field.name]}>Valor actual (#{values[field.name]})</option>}
                     {(field.options ?? []).map(option => (
                       <option key={option.value} value={option.value}>{option.label}</option>
                     ))}
                   </select>
                 ) : (
                   <input
+                    ref={element => { if (index === 0) firstField.current = element }}
                     id={id}
                     type={field.type ?? 'text'}
                     value={values[field.name] ?? ''}
                     onChange={event => update(field.name, event.target.value)}
                     disabled={saving}
-                    required={field.required}
+                    required={field.required && !(editing && field.type === 'password')}
                     placeholder={field.placeholder}
                     autoComplete={field.autoComplete ?? 'off'}
                   />
@@ -441,8 +491,9 @@ function ResourcePanel<T extends Identified>({
           {success && <p className="form-success" role="status"><CheckCircle2 aria-hidden="true" size={15} />Registro guardado.</p>}
           <Button type="submit" disabled={saving}>
             {saving && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
-            {saving ? 'Guardando…' : `Agregar a ${title.toLowerCase()}`}
+            {saving ? 'Guardando…' : editing ? 'Guardar cambios' : `Agregar a ${title.toLowerCase()}`}
           </Button>
+          {editing && <Button variant="outline" disabled={saving} onClick={() => { setEditing(null); setValues({}); setError(null); setSuccess(false) }}>Cancelar edición</Button>}
         </form>
       ) : (
         <p className="resource-hint">{hint ?? 'Tu rol puede consultar este listado, pero no crear registros.'}</p>
@@ -459,12 +510,64 @@ function ResourcePanel<T extends Identified>({
                 {renderMeta && <span>{renderMeta(item).filter(Boolean).join(' · ')}</span>}
               </div>
               {action?.(item)}
+              {canManage && <div className="kanban-controls">
+                <Button variant="outline" disabled={saving} aria-label={`Editar ${renderPrimary(item)}`} onClick={() => edit(item)}>Editar</Button>
+                <ConfirmDelete label={renderPrimary(item)} disabled={saving} onDelete={() => api.delete(`${endpoint}${item.id}/`)} onDeleted={() => {
+                  if (editing?.id === item.id) { setEditing(null); setValues({}) }
+                  setError(null); setSuccess(true); onSaved()
+                }} />
+              </div>}
             </li>
           ))}
         </ul>
       )}
     </article>
   )
+}
+
+function EnrollmentStatus({ enrollment, onSaved }: { enrollment: Enrollment; onSaved: () => void }) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  return <div>
+    <Button variant="outline" disabled={pending} onClick={async () => {
+      setPending(true); setError('')
+      try {
+        await api.patch(`enrollments/${enrollment.id}/`, { status: enrollment.status === 'active' ? 'withdrawn' : 'active' })
+        onSaved()
+      } catch (cause) { setError(describeError(cause)) }
+      finally { setPending(false) }
+    }}>{pending ? 'Guardando…' : enrollment.status === 'active' ? 'Retirar matrícula' : 'Reactivar matrícula'}</Button>
+    {error && <p role="alert">{error}</p>}
+  </div>
+}
+
+type AuditRow = { id: number; entity: string; object_id: number; label: string; actor_name: string; created_at: string; snapshot: Record<string, string> }
+
+function DeletionAuditPanel() {
+  const [rows, setRows] = useState<AuditRow[]>([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    loadResource<AuditRow>('deletion-audit/').then(page => {
+      if (active) { setRows(page.results); setError('') }
+    }).catch(cause => { if (active) setError(describeError(cause)) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [attempt])
+  return <article className="resource-panel">
+    <h3>Auditoría de eliminaciones</h3>
+    {loading && <p role="status">Cargando auditoría…</p>}
+    {error && <div role="alert"><p>{error}</p><Button onClick={() => setAttempt(a => a + 1)}>Reintentar</Button></div>}
+    {!loading && !error && !rows.length && <p>No hay eliminaciones registradas.</p>}
+    <ul className="record-list">{rows.map(row => <li className="record" key={row.id}>
+      <div className="record-main"><strong>{row.label}</strong><span>{row.entity} #{row.object_id} · {row.actor_name} · {new Date(row.created_at).toLocaleString('es-SV')}</span>
+        <details><summary>Referencias conservadas</summary><dl>{Object.entries(row.snapshot).map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{value}</dd></div>)}</dl></details>
+      </div>
+    </li>)}</ul>
+  </article>
 }
 
 function StudentGenderEditor({ student, onSaved }: { student: Student; onSaved: () => void }) {

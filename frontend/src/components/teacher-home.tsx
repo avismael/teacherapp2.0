@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { RecordActions } from '@/components/record-actions'
+import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api, listPath } from '@/lib/api'
 import { copyText } from '@/lib/clipboard'
 import type {
@@ -1240,7 +1242,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
           <p>Secretaría debe matricular a los estudiantes en esta sección para poder ingresar notas.</p>
         </div>
       )}
-      {baseState.kind === 'ready' && baseState.data.roster.length > 0 && (
+      {baseState.kind === 'ready' && (
         <>
           <section className="gradebook-block" aria-labelledby="periods-heading">
             <div className="resource-heading">
@@ -1304,6 +1306,13 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                           {period.complete ? 'Completo' : 'Configuración incompleta'}
                         </Badge>
                       </button>
+                      <RecordActions label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
+                        { name: 'name', label: 'Nombre del período', value: period.name, required: true },
+                        { name: 'start_date', label: 'Inicio del período', value: period.start_date, type: 'date' },
+                        { name: 'end_date', label: 'Fin del período', value: period.end_date, type: 'date' },
+                      ]} onSaved={() => {
+                        setSelectedPeriodId(null); setAttempt(a => a + 1)
+                      }} />
                     </li>
                   )
                 })}
@@ -1384,6 +1393,10 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                       <li key={evaluation.id} className="eval-row eval-row-actions">
                         <span className="eval-name">{evaluation.name}</span>
                         <Badge variant="default">{formatGrade(evaluation.weight)}%</Badge>
+                        <RecordActions label={`evaluación ${evaluation.name}`} endpoint={`evaluations/${evaluation.id}/`} disabled={saving || selectedPeriodClosed} beforeAction={confirmDiscard} fields={[
+                          { name: 'name', label: 'Nombre de la evaluación', value: evaluation.name, required: true },
+                          { name: 'weight', label: 'Peso (%)', value: evaluation.weight, type: 'number', required: true },
+                        ]} onSaved={() => setAttempt(a => a + 1)} />
                         <Button
                           variant="outline"
                           onClick={() => openRubric(evaluation)}
@@ -2265,7 +2278,7 @@ function triggerDownload(filename: string, text: string) {
 function useEscape(onClose: () => void) {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) onClose()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -2436,6 +2449,9 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
             <p className="section-kicker">Rúbrica</p>
             <h3>{evaluation.name}</h3>
             {rubric && <Badge variant="default">Versión {rubric.version}</Badge>}
+            {rubric && <ConfirmDelete label={`rúbrica de ${evaluation.name}`} disabled={saving || savingStudent !== null} onDelete={() => api.delete(`rubrics/${rubric.id}/`)} onDeleted={() => {
+              setDraft([]); draftInitialized.current = false; setAttempt(a => a + 1); onChanged()
+            }} />}
           </div>
           <Button variant="ghost" onClick={onClose} aria-label="Cerrar rúbrica"><X aria-hidden="true" /></Button>
         </div>
@@ -2693,6 +2709,10 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
       {listState.kind === 'ready' && eligible.length === 0 && (
         <p className="record-empty">Nadie es elegible: no hay subtotales menores que 6.00 en este período.</p>
       )}
+      {listState.kind === 'ready' && recoveries.filter(row => !eligible.some(item => item.student.id === row.enrollment)).map(row => <div className="recovery-row" key={row.id}>
+        <div><strong>{row.student_name}</strong><p>Recuperación guardada: {formatGrade(row.value)}. Actualmente no es elegible; la original se conserva.</p></div>
+        <ConfirmDelete label={`recuperación de ${row.student_name}`} disabled={saving !== null || closed} onDelete={() => api.delete(`recoveries/${row.id}/`)} onDeleted={() => { setAttempt(a => a + 1); onChanged() }} />
+      </div>)}
       {listState.kind === 'ready' && eligible.length > 0 && (
         <>
           <ul className="recovery-list">
@@ -2734,6 +2754,10 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
                     {saving === student.id ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
                     {saving === student.id ? 'Guardando…' : 'Guardar'}
                   </Button>
+                  {recoveries.find(item => item.enrollment === student.id) && <ConfirmDelete label={`recuperación de ${student.student_name}`} disabled={saving !== null || closed} description="Se eliminará la recuperación. La nota original se conserva y el resultado se recalculará sin recuperación." onDelete={async () => {
+                    const existing = recoveries.find(item => item.enrollment === student.id)!
+                    await api.delete(`recoveries/${existing.id}/`)
+                  }} onDeleted={() => { setAttempt(a => a + 1); onChanged() }} />}
                 </li>
               )
             })}

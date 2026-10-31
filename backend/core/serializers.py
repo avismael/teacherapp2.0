@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from core.deletion import deletion_blockers
 from core.grading import validate_grade_value, validate_weight
 from core.models import (
     AcademicYear,
@@ -91,13 +92,14 @@ class SectionSerializer(serializers.ModelSerializer):
         if (
             self.instance
             and year is not None
-            and year.pk != self.instance.academic_year_id
+            and (year.pk != self.instance.academic_year_id or grade != self.instance.grade)
             and (self.instance.enrollments.exists() or self.instance.assignments.exists())
         ):
             raise serializers.ValidationError(
                 {
                     "academic_year": (
-                        "No puedes cambiar el año de una sección con matrículas o asignaciones."
+                        "No puedes cambiar el año/grado de una sección "
+                        "con matrículas o asignaciones."
                     )
                 }
             )
@@ -153,6 +155,17 @@ class EnrollmentSerializer(serializers.ModelSerializer):
         status = attrs.get("status", getattr(self.instance, "status", Enrollment.STATUS_ACTIVE))
         if student is None or section is None:
             return attrs
+        if self.instance and (
+            student.pk != self.instance.student_id or section.pk != self.instance.section_id
+        ):
+            if deletion_blockers(self.instance):
+                raise serializers.ValidationError(
+                    {
+                        "section": (
+                            "Tiene historial. Retira esta matrícula y crea otra para trasladar."
+                        )
+                    }
+                )
         if section.academic_year.start_date and section.academic_year.end_date:
             try:
                 section.academic_year.clean()
@@ -236,6 +249,18 @@ class AssignmentSerializer(serializers.ModelSerializer):
         teacher = attrs.get("teacher", getattr(self.instance, "teacher", None))
         subject = attrs.get("subject", getattr(self.instance, "subject", None))
         section = attrs.get("section", getattr(self.instance, "section", None))
+        if (
+            self.instance
+            and (
+                (teacher and teacher.pk != self.instance.teacher_id)
+                or (subject and subject.pk != self.instance.subject_id)
+                or (section and section.pk != self.instance.section_id)
+            )
+            and deletion_blockers(self.instance)
+        ):
+            raise serializers.ValidationError(
+                {"section": "La asignación tiene registros. Conserva su contexto y crea otra."}
+            )
         if teacher and subject and section:
             duplicate = Assignment.objects.filter(teacher=teacher, subject=subject, section=section)
             if self.instance:
@@ -456,7 +481,7 @@ class PeriodSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["closed", "closed_at", "closed_by", "closure_audit"]
+        read_only_fields = ["version", "closed", "closed_at", "closed_by", "closure_audit"]
         validators = []
 
     def get_weight_total(self, obj):
@@ -520,6 +545,19 @@ class EvaluationSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         period = attrs.get("period", getattr(self.instance, "period", None))
+        if self.instance and period and period.pk != self.instance.period_id:
+            raise serializers.ValidationError(
+                {"period": "No se puede trasladar una evaluación de período."}
+            )
+        name = attrs.get("name", getattr(self.instance, "name", None))
+        if period and name:
+            duplicates = Evaluation.objects.filter(period=period, name=name)
+            if self.instance:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise serializers.ValidationError(
+                    {"name": "Ya existe esa evaluación en el período."}
+                )
         weight = attrs.get("weight", getattr(self.instance, "weight", None))
         if period is not None and weight is not None:
             others = period.evaluations.all()
@@ -737,6 +775,15 @@ class RecoverySerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         validators = []
+
+    def validate(self, attrs):
+        if self.instance is not None:
+            for field in ("period", "enrollment"):
+                if field in attrs and attrs[field].pk != getattr(self.instance, f"{field}_id"):
+                    raise serializers.ValidationError(
+                        {field: "No se puede trasladar una recuperación a otro registro."}
+                    )
+        return attrs
 
     def validate_value(self, value):
         error = validate_grade_value(value)

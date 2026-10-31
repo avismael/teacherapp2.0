@@ -12,7 +12,7 @@ Contrato coordinado antes de paralelizar backend/frontend. Campos JSON en inglé
 
 ## Recursos paginados
 
-Listas GET → `{count,next,previous,results}`. `?page=`, `?page_size=100` máximo 100; `?search=` para nombres/NIE/usuario. Detalle GET y PATCH por `/<id>/`. No eliminación destructiva en E1.
+Listas GET → `{count,next,previous,results}`. `?page=`, `?page_size=100` máximo 100; `?search=` para nombres/NIE/usuario. Detalle GET y PATCH por `/<id>/`. El [incremento CRUD](api-crud.md) añade DELETE de registros sin dependencias y edición precargada en la interfaz.
 
 | Ruta | Campos de escritura | Campos extra de lectura |
 |---|---|---|

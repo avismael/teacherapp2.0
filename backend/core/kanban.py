@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.response import Response
 
+from core.deletion import safe_delete
 from core.models import KanbanBoard, KanbanTask
 from core.permissions import ROLE_NAMES, RolePermission
 
@@ -57,7 +58,7 @@ def board_data(board):
 
 class KanbanViewSet(viewsets.ViewSet):
     permission_classes = [KanbanPermission]
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     @transaction.atomic
     def list(self, request):
@@ -74,6 +75,27 @@ class KanbanViewSet(viewsets.ViewSet):
 
     def partial_update(self, request, pk=None):
         return self.change(request, pk)
+
+    @transaction.atomic
+    def destroy(self, request, pk=None):
+        get_user_model().objects.select_for_update().get(pk=request.user.pk)
+        task = get_object_or_404(KanbanTask, pk=pk, board__owner=request.user)
+        version = serializers.IntegerField(min_value=0).run_validation(request.data.get("version"))
+        board = task.board
+        if version != board.version:
+            return Response(
+                {
+                    "detail": "El tablero cambió. Recarga antes de eliminar.",
+                    "code": "kanban_conflict",
+                },
+                status=409,
+            )
+        group = (task.status, task.archived)
+        safe_delete(task, request.user)
+        self.order(list(board.tasks.filter(status=group[0], archived=group[1])))
+        board.version += 1
+        board.save(update_fields=["version"])
+        return Response(board_data(board))
 
     @transaction.atomic
     def change(self, request, pk=None):

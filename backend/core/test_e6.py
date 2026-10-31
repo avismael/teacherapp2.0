@@ -141,9 +141,9 @@ class KanbanTests(TestCase):
         )
         self.assertEqual(KanbanTask.objects.get().board.owner_id, self.a.pk)
 
-    def test_no_delete_and_no_role(self):
+    def test_delete_requires_version_and_no_role_is_denied(self):
         task = self.create().json()["tasks"][0]["id"]
-        self.assertEqual(self.client.delete(f"/api/kanban-tasks/{task}/").status_code, 405)
+        self.assertEqual(self.client.delete(f"/api/kanban-tasks/{task}/").status_code, 400)
         self.client.force_authenticate(self.no_role)
         self.assertEqual(self.client.get("/api/kanban-tasks/").status_code, 403)
         self.client.force_authenticate(None)

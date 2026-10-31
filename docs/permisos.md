@@ -46,7 +46,8 @@ El scoping se aplica en servidor. Un docente ajeno recibe 404 en detalle/correcc
 | Consultar períodos, evaluaciones, notas y resultados | Solo sus asignaciones | Sí | Sí |
 | Crear/editar períodos y evaluaciones | Solo sus asignaciones | No | Sí |
 | Registrar/corregir notas | Solo sus asignaciones | No | Sí |
-| Eliminar períodos/evaluaciones/notas | No | No | No |
+| Eliminar períodos/evaluaciones vacíos en período abierto | Solo sus asignaciones | No | Sí |
+| Eliminar notas individuales por DELETE | No | No | No |
 
 Reglas aplicadas:
 
@@ -54,7 +55,7 @@ Reglas aplicadas:
 - Secretaría solo consulta; las escrituras devuelven 403.
 - La corrección de notas exige la versión vigente del período (optimista); una versión obsoleta produce conflicto `grading_conflict` sin sobrescribir.
 - Las notas pendientes se representan sin valor y no equivalen a cero. El total de un período solo se informa cuando todas sus evaluaciones tienen nota y sus pesos suman 100%.
-- No hay eliminación física de períodos, evaluaciones ni notas en E3.
+- El [incremento CRUD](api-crud.md) permite borrar períodos/evaluaciones vacíos; dependencias o historial bloquean el borrado. Las notas se corrigen con guardado versionado, sin DELETE individual.
 
 ## Permisos E4 implementados
 
@@ -90,9 +91,13 @@ Reglas aplicadas:
 
 ## Permisos E6 implementados
 
-Cada cuenta con rol académico solo consulta y modifica **su tablero**. No hay excepción de lectura para dirección/subdirección sobre tareas ajenas. El propietario procede de la sesión; listas, detalle y escrituras se filtran en servidor. Tarea ajena devuelve 404; sin rol 403 y anónimo 401. Archivo reversible, sin DELETE. No se conceden privilegios académicos mediante tareas.
+Cada cuenta con rol académico solo consulta y modifica **su tablero**. No hay excepción de lectura para dirección/subdirección sobre tareas ajenas. El propietario procede de la sesión; listas, detalle y escrituras se filtran en servidor. Tarea ajena devuelve 404; sin rol 403 y anónimo 401. Archivo reversible y DELETE propio confirmado/versionado. No se conceden privilegios académicos mediante tareas.
 
 **Adaptación curricular:** las planificaciones también son privadas por propietario, incluida coordinación. Se comparten definiciones solo entre sus asignaciones propias con materia, grado y año compatibles. El seguimiento exige una asignación vinculada y actualmente propia/contextualmente válida; cambiar el titular revoca el acceso sin borrar su historia. No se puede insertar un nodo de otro plan ni registrar avance en una unidad/padre o contenido archivado. `content_conflict` rechaza versiones obsoletas. El progreso curricular no escribe notas, asistencia ni cierres.
+
+## Incremento CRUD seguro
+
+El [CRUD seguro](api-crud.md) mantiene roles de E1 para editar/eliminar: catálogos/cuentas/asignaciones por coordinación; estudiantes/matrículas por secretaría. Períodos, evaluaciones, rúbricas y recuperaciones siguen ámbito docente/coordinación y bloqueo por cierre. Un docente+secretaría no escribe en asignaciones ajenas por tener lectura institucional. La auditoría de eliminaciones es solo de coordinación; excluye tareas y nodos privados.
 
 ## Permisos propuestos para E7–E8
 
