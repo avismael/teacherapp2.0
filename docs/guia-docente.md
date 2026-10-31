@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0–E5 están disponibles para prueba técnica en Docker; E6–E8 siguen pendientes.** E1–E5 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
+**E0–E6 están disponibles para prueba técnica en Docker; E7–E8 siguen pendientes.** E6 espera aprobación del entregable; la aceptación de uso del centro y prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
 
 ## E0 — Reconocer la aplicación
 
@@ -61,7 +61,9 @@ Para **cerrar**, el período debe tener al menos una evaluación, pesos que sume
 
 ## E6 — Organizar tareas
 
-Cree una tarea en su tablero y muévala con el menú de estado o teclado; arrastrar es opcional. Recargue para confirmar persistencia si hay dudas. El tablero organiza trabajo, no cambia notas ni asistencia.
+Abra **Mi tablero** en la navegación. Escriba el título y, si lo necesita, una descripción; pulse **Crear tarea**. Use **Editar** y **Guardar tarea** para corregir el texto. Cada tarjeta permite elegir **Pendiente**, **En curso** o **Hecho** mediante «Mover a»; **Subir/Bajar** ordena dentro de la columna. Todo funciona con Tab, flechas y Enter, sin arrastrar.
+
+**Archivar** conserva el contenido; en **Ver archivadas** puede **Restaurar** al final de su columna. Las tareas son privadas incluso frente a coordinación y no alteran notas, asistencia ni cierres. Espere la confirmación del servidor. Si falla la conexión, el movimiento no se muestra como guardado y puede reintentarlo; si otra sesión cambió el tablero, **Recargar tablero** permite revisar el estado real antes de continuar. El formulario conserva el borrador durante ese conflicto mientras siga abierto.
 
 ## E7 — Registrar seguimiento
 

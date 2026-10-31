@@ -2,8 +2,10 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from core import api, views
+from core.kanban import KanbanViewSet
 
 router = DefaultRouter()
+router.register("kanban-tasks", KanbanViewSet, basename="kanban-task")
 router.register("academic-years", api.AcademicYearViewSet, basename="academic-year")
 router.register("sections", api.SectionViewSet, basename="section")
 router.register("subjects", api.SubjectViewSet, basename="subject")

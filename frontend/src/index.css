@@ -1066,3 +1066,18 @@
   .pending-label { color: #000; }
   @page { margin: 12mm; }
 }
+/* E6: controles explícitos y alternativa móvil apilada, sin arrastrar. */
+.kanban-form { display: grid; gap: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); margin-block: 1.5rem; }
+.kanban-form textarea { min-height: 5rem; width: 100%; }
+.kanban-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.kanban-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.kanban-column { min-width: 0; padding: 1rem; background: var(--muted); border: 1px solid var(--border); border-radius: 1rem; }
+.kanban-column h3 { margin-bottom: 1rem; }
+.kanban-list { display: grid; gap: 1rem; list-style: none; padding: 0; }
+.kanban-card { background: var(--card); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem; overflow-wrap: anywhere; }
+.kanban-card h4 { font-weight: 700; margin-bottom: .75rem; }
+.kanban-description { white-space: pre-wrap; margin-block: .75rem; }
+.kanban-card fieldset { display: grid; gap: .75rem; border: 0; padding: 0; min-width: 0; }
+.kanban-card select { width: 100%; min-height: 44px; }
+.kanban-card:focus { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (max-width: 900px) { .kanban-columns { grid-template-columns: 1fr; } }

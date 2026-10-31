@@ -529,3 +529,31 @@ class Recovery(models.Model):
 
     def __str__(self):
         return f"{self.enrollment.student} · {self.period} = {self.value}"
+
+
+class KanbanBoard(models.Model):
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="kanban_board"
+    )
+    version = models.PositiveIntegerField(default=0)
+
+
+class KanbanTask(models.Model):
+    STATUS_CHOICES = [("pending", "Pendiente"), ("in_progress", "En curso"), ("done", "Hecho")]
+    board = models.ForeignKey(KanbanBoard, on_delete=models.CASCADE, related_name="tasks")
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    position = models.PositiveIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "in_progress", "done"]),
+                name="kanban_task_status_valid",
+            )
+        ]

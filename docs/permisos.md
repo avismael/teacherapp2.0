@@ -88,13 +88,16 @@ Reglas aplicadas:
 - Secretaría solo consulta reportes.
 - El cierre solo procede con evaluación, pesos 100 y sin notas pendientes.
 
-## Permisos propuestos para E6–E8
+## Permisos E6 implementados
+
+Cada cuenta con rol académico solo consulta y modifica **su tablero**. No hay excepción de lectura para dirección/subdirección sobre tareas ajenas. El propietario procede de la sesión; listas, detalle y escrituras se filtran en servidor. Tarea ajena devuelve 404; sin rol 403 y anónimo 401. Archivo reversible, sin DELETE. No se conceden privilegios académicos mediante tareas.
+
+## Permisos propuestos para E7–E8
 
 Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |
 |---|---|---|---|
-| Kanban | Propio | Propio | Propio si usa la aplicación |
 | Anecdótico/diario | Propio y visibilidad aprobada | Solo concesión explícita | No por defecto |
 | Respaldar/restaurar | No | Solicitar | Sí, procedimiento controlado |
 

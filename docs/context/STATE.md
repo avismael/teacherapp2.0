@@ -2,8 +2,8 @@
 
 - Proyecto nuevo; MVP `../teacherApp` consultado solo como referencia y no modificado.
 - Autorización vigente del usuario: commits por incremento después de verificar; no se autorizó push.
-- E0 verificada técnicamente con Docker. E1, E2, E3, E4 y E5 implementadas/verificadas técnicamente el 2026-10-30/31. E2 asistencia; E3 notas con cálculo decimal; E4 rúbricas versionadas, recuperación y CSV atómico; E5 cierre por período (docente reabre con motivo) y reportes por asignación/sección con CSV e impresión. E6–E8 pendientes. La aceptación de uso de E1–E5 sigue abierta.
-- Documentación base y tareas E0–E8 creadas. Contratos E1–E5 en `docs/api-e1.md` a `docs/api-e5.md`; decisión de permisos/matrícula E1 en `docs/decisions/0002-e1-acceso-matricula.md`; reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en `docs/reglas-academicas.md`.
+- E0–E6 implementadas/verificadas técnicamente el 2026-10-30/31. E2 asistencia; E3 notas con cálculo decimal; E4 rúbricas versionadas, recuperación y CSV atómico; E5 cierre/reapertura docente y reportes; E6 tablero personal. E6 espera aprobación del entregable en su rama; E7–E8 pendientes. La aceptación de uso del centro sigue abierta.
+- Documentación base y tareas E0–E8 creadas. Contratos E1–E6 en `docs/api-e1.md` a `docs/api-e6.md`; decisión de permisos/matrícula E1 en `docs/decisions/0002-e1-acceso-matricula.md`; reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en `docs/reglas-academicas.md`.
 - Responsables de esta sesión: coordinador (infraestructura, contexto e integración), agentes backend, frontend, documentación y grafo. Sus alcances finalizan al entregar; cambios posteriores los integra el coordinador.
 - Permisos Docker resueltos: Engine 29.7.2, Compose 5.5.1. Sin bloqueo del daemon.
 - Verificación E0: frontend TypeScript/build y 7 pruebas; backend check/Ruff y 7 pruebas; PostgreSQL real y persistencia tras recrear contenedores; Chromium con conexión, error/reintento, móvil/teclado y HMR/recarga Django. Evidencia: `docs/acceptance/E0.md`.
@@ -18,7 +18,9 @@
 - Producción local aislada comprobada en E0 (Gunicorn no root, Nginx, persistencia DB/medios/estáticos, caída/recuperación DB, CSRF y DNS) y en E1 (migración, frontend compilado, sesión anónima, cookie/rechazo CSRF y 401). No se acreditó login válido en producción por cookies Secure sin TLS; Dokploy real y CI remota sin ejecutar.
 - Graphify se regenera tras esta actualización E2 con la librería local, sin auto-update global; métricas y diagnósticos vigentes se registran en `docs/graph.md`. Consultar el grafo antes de búsquedas estructurales. Engram 3.6.0 usa el proyecto local `teacherapp-2`; no guarda secretos ni expedientes. Historial previo: `6d666d3` plan, `c5ef187` base E0 local, `075b1d0` integración Graphify, `f310761` cierre Docker E0 y `a6c66c9` E1. Sin remoto ni push.
 - Perfiles de agentes: `.opencode/agents/{backend,frontend,infra,qa,graph}.md`.
-- Siguiente entrega de producto: E6 (kanban docente) sobre E5. La aceptación de uso de E1–E5 por el centro, incluida la prueba en dispositivo físico, no está firmada.
+- E5 aprobado por el usuario y fusionado a `main`; E6 implementado/verificado técnicamente en `feat/e6`, pendiente de aprobación para merge. Estados aprobados: Pendiente/En curso/Hecho; archivo/restauración sin borrar contenido. Tablero privado por propietario, versión optimista y orden persistente; no modifica registros académicos. Contrato `docs/api-e6.md`.
+- Verificación E6: migración `core.0006` aplicada en dev, 155 pruebas backend PostgreSQL (8 nuevas), 41 frontend (4 nuevas), Ruff, TypeScript/build, Django check y migraciones sin cambios. Recorrido Chromium viewport iPhone 15: creación y movimiento por teclado, orden con Subir, persistencia tras recarga, archivo/restauración, offline/reintento y conflicto real entre pestañas. Sin overflow horizontal. Evidencia `docs/acceptance/E6.md`.
+- Siguiente entrega: E7 (anecdótico/diario), tras aprobar visibilidad y retención. Aceptación de uso del centro y prueba en dispositivo físico siguen pendientes.
 
 ## Decisiones pendientes
 

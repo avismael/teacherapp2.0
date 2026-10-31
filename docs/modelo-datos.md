@@ -1,8 +1,8 @@
 # Modelo de datos
 
-## Implementado en E1, E2, E3, E4 y E5
+## Implementado en E1–E6
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0005_period_closed_period_closed_at_period_closed_by_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` a `core.0005` están aplicadas en desarrollo.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0006_kanbanboard_kanbantask.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -25,6 +25,8 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `RubricEvaluation` | `evaluation`, `enrollment`, `rubric_version`, `snapshot` JSON (criterios/niveles utilizados), `score`. Única por evaluación/matrícula; conserva la versión histórica. |
 | `Recovery` | `period`, `enrollment`, `value` Decimal 2 cifras (0–6, topado al guardar). Única por período/matrícula. |
 | `ClosureAudit` | `period`, acción `closed`/`reopened`, actor, `reason` (motivo de reapertura) y fecha. Historial de cierre/reapertura. |
+| `KanbanBoard` | Propietario OneToOne y versión optimista (comienza en 0). Todas las operaciones se restringen al propietario, incluida coordinación. |
+| `KanbanTask` | Tablero, título (160), descripción, estado validado (`pending`/`in_progress`/`done`), posición, archivo reversible y timestamps. Orden persistente por columna/archivo. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:
@@ -66,7 +68,6 @@ Los nombres son conceptuales y no están implementados.
 | Entidad | Relaciones y restricciones previstas |
 |---|---|
 | Centro | Único inicialmente; configuración institucional sin asumir multitenencia. |
-| Tablero / tarea | Propietario, estado y orden; vínculos académicos opcionales y autorizados. |
 | Anecdótico / entrada de diario | Autor, ámbito, fecha, contenido y visibilidad restringida. |
 | Importación / auditoría | Fuente, resumen, incidencias, ejecutor y cambios relevantes; sin duplicar expedientes en logs. |
 

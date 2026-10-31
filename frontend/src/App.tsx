@@ -3,6 +3,7 @@ import { GraduationCap, LoaderCircle, LogOut, ShieldAlert } from 'lucide-react'
 import { AdminHome } from '@/components/admin-home'
 import { LoginPage } from '@/components/login-page'
 import { TeacherHome } from '@/components/teacher-home'
+import { KanbanBoard } from '@/components/kanban-board'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import type { Role, SessionUser } from '@/types'
@@ -14,7 +15,7 @@ const ROLE_LABELS: Record<Role, string> = {
   teacher: 'Docente',
 }
 
-type View = 'groups' | 'admin'
+type View = 'groups' | 'admin' | 'tasks'
 
 export default function App() {
   const { status } = useAuth()
@@ -44,8 +45,18 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   const hasAdmin = Object.values(user.permissions).some(Boolean)
   const [view, setView] = useState<View>(isTeacher ? 'groups' : 'admin')
   const [leaving, setLeaving] = useState(false)
+  const [kanbanDirty, setKanbanDirty] = useState(false)
+
+  function canLeave() {
+    return view !== 'tasks' || !kanbanDirty || window.confirm('Hay cambios sin guardar en la tarea. ¿Quieres descartarlos?')
+  }
+
+  function navigate(next: View) {
+    if (next === view || canLeave()) setView(next)
+  }
 
   async function handleLogout() {
+    if (!canLeave()) return
     setLeaving(true)
     try {
       await onLogout()
@@ -78,30 +89,33 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
         </div>
       </header>
 
-      {isTeacher && hasAdmin && (
+      {(isTeacher || hasAdmin) && (
         <nav className="app-nav page-width" aria-label="Secciones principales">
-          <button
+          {isTeacher && <button
             type="button"
             className={`nav-button${view === 'groups' ? ' is-active' : ''}`}
             aria-current={view === 'groups' ? 'page' : undefined}
-            onClick={() => setView('groups')}
+            onClick={() => navigate('groups')}
           >
             Mis grupos
-          </button>
-          <button
+          </button>}
+          {hasAdmin && <button
             type="button"
             className={`nav-button${view === 'admin' ? ' is-active' : ''}`}
             aria-current={view === 'admin' ? 'page' : undefined}
-            onClick={() => setView('admin')}
+            onClick={() => navigate('admin')}
           >
             Administración
-          </button>
+          </button>}
+          <button type="button" className={`nav-button${view === 'tasks' ? ' is-active' : ''}`} aria-current={view === 'tasks' ? 'page' : undefined} onClick={() => navigate('tasks')}>Mi tablero</button>
         </nav>
       )}
 
       <main id="contenido" className="page-width app-main" tabIndex={-1}>
         {!isTeacher && !hasAdmin ? (
           <NoAccess onLogout={handleLogout} leaving={leaving} />
+        ) : view === 'tasks' ? (
+          <KanbanBoard key={user.id} onDirtyChange={setKanbanDirty} />
         ) : view === 'groups' ? (
           <TeacherHome userId={user.id} />
         ) : (
@@ -110,7 +124,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       </main>
 
       <footer className="page-width site-footer">
-        <span>TeacherApp <span aria-hidden="true">/</span> E5 · Reportes y cierres</span>
+        <span>TeacherApp <span aria-hidden="true">/</span> E6 · Tablero docente</span>
         <span>Bachillerato · El Salvador</span>
       </footer>
     </>

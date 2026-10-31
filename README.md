@@ -2,7 +2,7 @@
 
 Gestión docente para bachillerato en El Salvador. Se parte de un solo centro educativo y de docentes que hoy mantienen copias distintas del MVP. La nueva aplicación debe ofrecer una base compartida, permisos claros y entregas utilizables desde el arranque.
 
-**Estado:** E0 verificada técnicamente y E1/E2 implementadas/verificadas con Docker, PostgreSQL, sesión, matrícula, asignaciones y asistencia; la prueba de uso del centro sigue pendiente. E3–E8 pendientes. Dokploy/HTTPS real y CI remota aún no probados. Ver [evidencia E0](docs/acceptance/E0.md), [evidencia E1](docs/acceptance/E1.md) y [evidencia E2](docs/acceptance/E2.md).
+**Estado:** E0–E6 verificadas técnicamente con Docker/PostgreSQL. E6 (tablero personal) está en `feat/e6` pendiente de aprobación; E7–E8 pendientes. La aceptación de uso del centro, Dokploy/HTTPS real y CI remota siguen pendientes. Ver [estado vigente](docs/context/STATE.md), [evidencia E6](docs/acceptance/E6.md) y [guía docente](docs/guia-docente.md).
 
 ## Stack y arranque
 
