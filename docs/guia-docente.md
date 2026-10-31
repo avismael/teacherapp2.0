@@ -1,0 +1,43 @@
+# Guía docente por entrega
+
+Esta guía describe el uso previsto. **E0 está en desarrollo y E1–E8 pendientes**; los nombres exactos de controles se ajustarán al implementar. No asuma que una opción descrita ya está disponible.
+
+## E0 — Reconocer la aplicación
+
+Abra la dirección proporcionada por el centro. Identifique TeacherApp 2.0 y el estado del servicio. Si aparece error, reintente; si continúa, comunique hora y mensaje sin enviar datos de estudiantes. E0 no permite todavía registrar información académica.
+
+## E1 — Acceder y revisar el grupo
+
+Use su cuenta personal, seleccione año y asignación y contraste la nómina. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Coordinación prepara matrícula y asignaciones con los permisos concedidos.
+
+## E2 — Registrar asistencia
+
+Compruebe asignación y fecha, marque los estados autorizados y revise pendientes. Guarde y espere confirmación; vuelva a consultar la fecha para verificar. Una casilla sin registrar no debe interpretarse como ausencia. Corrija por el flujo autorizado; si falla la red, no dé por guardados los cambios.
+
+## E3 — Registrar notas
+
+Seleccione período y evaluación. Ingrese valores dentro de la escala aprobada; deje pendiente lo que aún no tenga resultado. Guarde y revise el cálculo explicado. Si la configuración académica está pendiente o el total no coincide, informe el caso; no compense alterando otra nota.
+
+## E4 — Rúbricas, recuperación y CSV
+
+Valore cada criterio de la rúbrica y compruebe el resultado. En recuperación, revise nota original y efecto de la regla autorizada. Para CSV, use la plantilla vigente, revise la previsualización y corrija errores antes de confirmar; conserve el resumen del lote y no repita una importación sin consultar su estado.
+
+## E5 — Reportar y cerrar
+
+Revise asignación/período, pendientes y totales antes de generar el reporte. Solicite o ejecute el cierre según sus permisos. Una corrección posterior exige reapertura autorizada con motivo; no busque rutas alternativas de edición.
+
+## E6 — Organizar tareas
+
+Cree una tarea en su tablero y muévala con el menú de estado o teclado; arrastrar es opcional. Recargue para confirmar persistencia si hay dudas. El tablero organiza trabajo, no cambia notas ni asistencia.
+
+## E7 — Registrar seguimiento
+
+Confirme ámbito y quién verá la entrada antes de escribir. Registre información pertinente, sin detalles innecesarios; guarde y compruebe confirmación. Las correcciones deben conservar la trazabilidad aprobada. Consulte a coordinación si desconoce la política de acceso.
+
+## E8 — Participar en el piloto
+
+Contraste nómina y muestra de resultados con su fuente autorizada, complete una jornada y reporte discrepancias con referencias mínimas. Use la fuente oficial que indique coordinación para evitar doble captura. No envíe expedientes por canales de soporte no autorizados.
+
+## Ayuda
+
+El centro debe publicar dirección, contacto de soporte y horario antes del piloto. En un incidente indique entrega/pantalla, hora, acción y mensaje; nunca contraseña ni exportaciones completas. «Guardando» no significa «Guardado». Esta versión no promete trabajo offline.

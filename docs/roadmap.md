@@ -1,0 +1,19 @@
+# Roadmap
+
+Cada entrega debe poder demostrarse y usarse antes de iniciar su aceptación. Las dependencias son funcionales; no impiden preparar diseño/documentación posterior. No hay fechas ni avances acreditados salvo el estado indicado.
+
+| Entrega | Estado | Depende de | Valor usable | Ficha / aceptación |
+|---|---|---|---|---|
+| E0 Arranque | En desarrollo | — | Abrir inicio, conocer estado y ejecutar entorno reproducible. | [Tareas](tasks/E0.md) · [Guion](acceptance/E0.md) |
+| E1 Acceso/matrícula/asignaciones | Pendiente | E0 | Preparar centro y consultar ámbito docente. | [Tareas](tasks/E1.md) · [Guion](acceptance/E1.md) |
+| E2 Asistencia | Pendiente | E1 | Registrar jornada y recuperar registros. | [Tareas](tasks/E2.md) · [Guion](acceptance/E2.md) |
+| E3 Notas | Pendiente | E1; integrar E2 | Capturar notas con reglas aprobadas. | [Tareas](tasks/E3.md) · [Guion](acceptance/E3.md) |
+| E4 Rúbricas/recuperación/CSV | Pendiente | E3 | Evaluar con detalle e importar con control. | [Tareas](tasks/E4.md) · [Guion](acceptance/E4.md) |
+| E5 Reportes/cierres | Pendiente | E2–E4 | Revisar resultados y cerrar período. | [Tareas](tasks/E5.md) · [Guion](acceptance/E5.md) |
+| E6 Kanban | Pendiente | E1; integrar E5 | Organizar trabajo docente persistente. | [Tareas](tasks/E6.md) · [Guion](acceptance/E6.md) |
+| E7 Anecdótico/diario | Pendiente | E1; integrar E6 | Registrar seguimiento con privacidad. | [Tareas](tasks/E7.md) · [Guion](acceptance/E7.md) |
+| E8 Piloto/migración | Pendiente | E0–E7 | Adoptar con datos conciliados y soporte. | [Tareas](tasks/E8.md) · [Guion](acceptance/E8.md) |
+
+## Puerta de salida común
+
+Flujo principal operable, persistencia comprobada, permisos y fallos verificados, documentación/guía docente actualizada y aceptación con evidencia. Las reglas no confirmadas bloquean la capacidad afectada; un formulario con valores inventados no completa la entrega. El coordinador actualiza el estado real y los bloqueos en `context/STATE.md`.

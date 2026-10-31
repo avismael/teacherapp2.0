@@ -1,0 +1,28 @@
+# Fichas de trabajo
+
+| Ficha | Estado inicial | Responsable principal (rol por asignar) |
+|---|---|---|
+| [E0](E0.md) | En desarrollo | Infraestructura + frontend/backend |
+| [E1](E1.md) | Pendiente | Backend + frontend |
+| [E2](E2.md) | Pendiente | Backend + frontend |
+| [E3](E3.md) | Pendiente | Backend + frontend + referente académico |
+| [E4](E4.md) | Pendiente | Backend + frontend + referente académico |
+| [E5](E5.md) | Pendiente | Backend + frontend + coordinación académica |
+| [E6](E6.md) | Pendiente | Frontend + backend |
+| [E7](E7.md) | Pendiente | Backend + frontend + referente de privacidad |
+| [E8](E8.md) | Pendiente | Coordinación + operaciones + docentes piloto |
+
+## Contrato de ejecución y propiedad
+
+Los IDs identifican subtareas accionables. El coordinador asigna personas y archivos concretos antes de ejecutar; los directorios de código son **alcance propuesto**, no reserva sobre trabajo ajeno. Cuando un archivo compartido ya tenga dueño, solicitar integración a ese dueño en vez de editarlo en paralelo.
+
+- Documentación: propietario exclusivo de `README.md`, `AGENTS.md` y `docs/**`, excepto `docs/context/**` y `docs/graph.md`.
+- Coordinador/agente de grafo: `docs/context/**` y `docs/graph.md`; solicitar actualización del estado y decisiones, no escribir en esas rutas.
+- Backend, frontend e infraestructura: responsables de sus archivos de implementación según asignación expresa del coordinador.
+- Referente académico y docente: validan reglas y uso; no se presume su aprobación.
+
+Todas las fichas requieren actualizar su guion y la [guía docente](../guia-docente.md) mediante el responsable documental. No hacer commits sin nueva instrucción expresa. No escribir en `../teacherApp`.
+
+## Evidencia y finalización
+
+En la aceptación registrar por criterio: ID, fecha, ejecutor, entorno/versión, pasos o comando, resultado y referencia de evidencia anonimizada. Estados posibles: no ejecutado, bloqueado, fallido, aprobado. No convertir «pendiente» en «aprobado» sin evidencia. Las fichas describen criterios de salida; el estado operativo vive en `../context/STATE.md` cuando lo publique el coordinador.

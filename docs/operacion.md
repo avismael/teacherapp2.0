@@ -1,0 +1,30 @@
+# Operación
+
+Procedimientos objetivo; ningún respaldo, restauración o monitoreo se declara probado. Responsable operativo y suplente deben asignarse antes del piloto.
+
+## Rutina mínima
+
+- Revisar disponibilidad web/API, salud de PostgreSQL, disco/volúmenes y errores de aplicación tras despliegues y durante jornadas de uso.
+- Registrar versión desplegada, migraciones, incidentes y cambios de configuración sin secretos.
+- Mantener auditoría de operaciones académicas separada de logs técnicos; restringir su consulta.
+- Acordar ventana de mantenimiento, contacto de soporte y objetivos de recuperación (RPO/RTO); todavía pendientes.
+
+## Respaldo y restauración
+
+Definir frecuencia y retención aprobadas, cifrar y restringir acceso, mantener copia fuera del host/volumen principal. Incluir PostgreSQL y archivos necesarios; inventariar configuración sin adjuntar secretos en tickets.
+
+Ensayo: crear respaldo → restaurar en base aislada → comprobar esquema, cantidades y muestra de relaciones/resultados → probar acceso con cuentas de prueba → registrar duración y evidencia. Un archivo de respaldo existente no acredita recuperación. E0 define mecanismo; E8 exige ensayo completo antes de adopción.
+
+## Incidentes
+
+1. Registrar hora, alcance, versión y síntoma sin datos personales innecesarios.
+2. Comprobar red/proxy, servicios, base y recursos; preservar evidencia.
+3. Si hay riesgo de escrituras inconsistentes, pausar la operación afectada y avisar a docentes.
+4. Recuperar según causa; conciliar cambios antes de reabrir. No borrar volúmenes ni restaurar sobre producción sin plan y responsable.
+5. Comunicar recuperación y documentar causa y acción preventiva.
+
+## Acceso y datos
+
+Revisar cuentas activas y asignaciones al cambiar año o personal. Aprobar política de retención y exportación con el centro; en particular para registros anecdóticos. Rotar credenciales ante exposición. Las pruebas y tickets utilizan datos sintéticos o anonimizados.
+
+**Bloqueo inicial:** acceso al daemon Docker por permisos; el coordinador registra su resolución en `context/STATE.md`. No confundir este bloqueo de infraestructura con un fallo funcional de la aplicación.
