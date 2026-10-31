@@ -2,7 +2,7 @@
 
 Gestión docente para bachillerato en El Salvador. Se parte de un solo centro educativo y de docentes que hoy mantienen copias distintas del MVP. La nueva aplicación debe ofrecer una base compartida, permisos claros y entregas utilizables desde el arranque.
 
-**Estado:** E0 verificada técnicamente y E1 implementada/verificada con Docker, PostgreSQL, sesión, matrícula y asignaciones; la prueba de uso del centro sigue pendiente. E2–E8 pendientes. Dokploy/HTTPS real y CI remota aún no probados. Ver [evidencia E0](docs/acceptance/E0.md) y [evidencia E1](docs/acceptance/E1.md).
+**Estado:** E0 verificada técnicamente y E1/E2 implementadas/verificadas con Docker, PostgreSQL, sesión, matrícula, asignaciones y asistencia; la prueba de uso del centro sigue pendiente. E3–E8 pendientes. Dokploy/HTTPS real y CI remota aún no probados. Ver [evidencia E0](docs/acceptance/E0.md), [evidencia E1](docs/acceptance/E1.md) y [evidencia E2](docs/acceptance/E2.md).
 
 ## Stack y arranque
 
@@ -22,7 +22,7 @@ docker compose --env-file .env -f compose.yaml -f compose.prod.yaml up -d --buil
 
 **Docker habilitado y arranque comprobado.** Desarrollo disponible en http://localhost:5173; los tres servicios tienen comprobación de salud. No ejecutar al mismo tiempo la vista previa sin Docker: comparte el puerto 5173.
 
-### Acceso E1 y prueba desde móvil
+### Acceso y usuarios demo
 
 Con el stack dev activo, crear datos sintéticos y usuarios demo (requiere `DEBUG=true` y `DEMO_PASSWORD`; no hay contraseña fija en el repositorio):
 
@@ -30,7 +30,7 @@ Con el stack dev activo, crear datos sintéticos y usuarios demo (requiere `DEBU
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo
 ```
 
-Los usuarios demo son `direccion`, `subdireccion`, `secretaria`, `docente.a`, `docente.b` e `inactivo`. La contraseña se entrega por entorno, no se versiona. Para abrir desde un teléfono en la misma red, ajustar `DEV_BIND_IP=0.0.0.0`, `VITE_ALLOWED_HOSTS`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con la IP LAN del host y visitar `http://<IP>:5173`. Es acceso solo de desarrollo; no acredita TLS ni Dokploy. Si la IP cambia, actualizar la configuración y recrear los servicios.
+Los usuarios demo y sus recorridos están en [docs/demo.md](docs/demo.md): `direccion`, `subdireccion`, `secretaria`, `docente.a`, `docente.b` e `inactivo`. La contraseña se entrega por entorno, no se versiona. Para abrir desde un teléfono en la misma red, ajustar `DEV_BIND_IP=0.0.0.0`, `VITE_ALLOWED_HOSTS`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con la IP LAN del host y visitar `http://<IP>:5173`. Es acceso solo de desarrollo; no acredita TLS ni Dokploy. Si la IP cambia, actualizar la configuración y recrear los servicios.
 
 ### Vista previa opcional sin Docker
 

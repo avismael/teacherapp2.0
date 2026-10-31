@@ -14,6 +14,7 @@
 
 - [Producto](producto.md), [requisitos](requisitos.md), [paridad con MVP](paridad-mvp.md).
 - [Reglas académicas](reglas-academicas.md), [permisos](permisos.md), [guía docente](guia-docente.md).
+- [Cuentas demo](demo.md) para probar la aplicación en desarrollo.
 - [Flujos UX](ux/flujos.md), [sistema de diseño](ux/sistema-diseno.md).
 
 ## Construcción y operación
