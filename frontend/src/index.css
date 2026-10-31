@@ -755,3 +755,193 @@
   .user-menu button { padding-inline: 10px; font-size: 12px; }
   .tab-button { flex: 1 1 auto; }
 }
+
+/* E4 — rúbricas, recuperación y CSV */
+.eval-row-actions {
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 10px;
+  gap: 8px;
+  padding: 12px 14px;
+  min-width: 190px;
+}
+.eval-row-actions .eval-name { font-size: 13px; }
+.eval-row-actions button { width: 100%; min-height: 38px; font-size: 11px; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(24, 53, 74, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+.modal {
+  width: min(920px, 100%);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 30px 70px -30px rgba(24, 53, 74, 0.5);
+  padding: 22px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.modal-header h3 { font-size: 20px; font-weight: 700; }
+.modal-header .rounded-full { margin-left: 8px; }
+.modal .admin-tabs { margin-bottom: 16px; }
+
+.rubric-body { display: flex; flex-direction: column; gap: 14px; }
+.rubric-criterion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.rubric-criterion-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 44px;
+  gap: 10px;
+  align-items: end;
+}
+.rubric-criterion-head .field, .rubric-level .field { margin-bottom: 0; }
+.rubric-levels { display: flex; flex-direction: column; gap: 8px; padding-left: 12px; border-left: 2px solid var(--muted); }
+.rubric-level {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: end;
+}
+.rubric-level .field input { font-size: 13px; }
+
+.rubric-grading {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 0 0 12px;
+  background: var(--card);
+}
+.rubric-grading:disabled { opacity: 0.7; }
+.rubric-grading-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+.rubric-grading-legend small { color: var(--muted-foreground); font-size: 11px; }
+.rubric-grading-criteria { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.rubric-grading-criterion { display: flex; flex-direction: column; gap: 6px; }
+.rubric-grading-name { font-size: 12px; font-weight: 650; }
+.rubric-grading-name small { color: var(--muted-foreground); font-weight: 500; }
+.rubric-options { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.rubric-options .status-option span { font-size: 10px; min-height: 40px; }
+.rubric-grading-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.rubric-score { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+.recovery-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.recovery-row {
+  display: grid;
+  grid-template-columns: minmax(180px, .9fr) minmax(110px, .5fr) minmax(120px, .6fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+}
+.recovery-student { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.recovery-student strong { font-size: 13px; }
+.recovery-student small { color: var(--muted-foreground); font-size: 11px; }
+.recovery-field .field-error { margin-top: 4px; }
+.recovery-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.recovery-effect { display: flex; flex-direction: column; gap: 2px; }
+.recovery-effect span { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.recovery-effect strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.recovery-effect small { color: var(--gold-foreground); font-size: 10px; }
+
+.recovery-total { display: flex; flex-direction: column; gap: 1px; }
+.recovery-total s { color: var(--muted-foreground); }
+.recovery-total strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
+.recovery-total small { color: var(--gold-foreground); font-size: 10px; }
+
+.csv-help {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--gold);
+  background: #fbf7ed;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.csv-help strong { color: var(--foreground); }
+.csv-actions { margin-bottom: 14px; }
+.csv-import { margin-bottom: 16px; }
+.csv-file-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.csv-file-label:hover { border-color: var(--primary); }
+.csv-file-label input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+.csv-preview { margin-bottom: 16px; }
+.csv-preview-summary { font-size: 12px; color: var(--muted-foreground); margin: 8px 0; }
+.csv-table { margin-top: 8px; }
+.csv-error { color: var(--danger); font-size: 11px; }
+.csv-criterion { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+.csv-criterion strong { font-size: 12px; }
+.csv-criterion small { color: var(--muted-foreground); }
+.csv-criterion ul { margin: 6px 0 0; padding-left: 18px; }
+.csv-criterion li { font-size: 12px; color: var(--muted-foreground); }
+.csv-confirm { display: flex; gap: 8px; margin-bottom: 8px; }
+.csv-error-list { margin: 8px 0 0; padding-left: 18px; }
+.csv-error-list li { font-size: 11px; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .modal { padding: 16px; }
+  .rubric-criterion-head, .rubric-level { grid-template-columns: 1fr; gap: 8px; }
+  .rubric-criterion-head .rubric-weight, .rubric-level .rubric-points { width: 100%; }
+  .recovery-row { grid-template-columns: 1fr auto; }
+  .recovery-effect { grid-column: 1; }
+  .recovery-row > button { grid-column: 2; grid-row: 1 / span 2; }
+  .rubric-grading-foot { flex-direction: column; align-items: stretch; }
+}

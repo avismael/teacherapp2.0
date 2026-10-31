@@ -1,6 +1,6 @@
 # Reglas académicas
 
-Las reglas de asistencia E2 y de notas E3 siguientes fueron aprobadas expresamente por el usuario para este producto. Las demás reglas académicas continúan pendientes: no asumir valores por tratarse de bachillerato en El Salvador. Una decisión de producto no equivale por sí sola a validación normativa del centro.
+Las reglas de asistencia E2, notas E3 y rúbricas/recuperación/CSV E4 siguientes fueron aprobadas expresamente por el usuario para este producto. Las demás reglas académicas continúan pendientes: no asumir valores por tratarse de bachillerato en El Salvador. Una decisión de producto no equivale por sí sola a validación normativa del centro.
 
 ## Asistencia E2 aprobada
 
@@ -24,13 +24,18 @@ Las reglas de asistencia E2 y de notas E3 siguientes fueron aprobadas expresamen
 - Aprobado = total final `>= 6.00` (informativo en E3; no es publicación oficial).
 - La regla se identifica por **versión** (`GradingRule` v1); cambios posteriores no recalculan historia silenciosamente (a completar con cierres en E5).
 
+## Rúbricas, recuperación y CSV E4 aprobada
+
+- Rúbrica por evaluación con **criterios ponderados**: cada criterio tiene un peso porcentual y niveles con puntaje 0–10 (2 decimales). Los pesos de los criterios suman 100%. La nota de la rúbrica es `Σ(nivel elegido × peso criterio) / 100`, redondeada a 2 decimales (mitad hacia arriba).
+- La rúbrica es **versionada**: editar su definición incrementa la versión y no recalcula las valoraciones ya emitidas; cada valoración conserva la versión y el detalle utilizados.
+- **Recuperación**: elegible solo si el subtotal del período es menor que 6.0; el valor se topa a 6.0 y reemplaza al subtotal únicamente si es mayor. Intentos ilimitados; conserva el último resultado. La nota original no se borra.
+- **CSV**: importa/exporta notas y rúbricas con política **atómica** (todo o nada). Esquema explícito, UTF-8 y separador coma; los identificadores fuera de ámbito y las filas repetidas o inválidas se rechazan sin cambios. La exportación neutraliza contenido interpretable como fórmula.
+
 ## Decisiones pendientes
 
 | Decisión pendiente | Preguntas mínimas | Bloquea |
 |---|---|---|
 | Calendario de períodos | Fechas de los períodos y qué puede editarse fuera de ellos. La estructura por materia ya está aprobada. | E3/E5 |
-| Recuperación | Elegibilidad, intentos y si reemplaza, limita o combina resultados. | E4 |
-| Rúbricas | Criterios, niveles, pesos y conversión a nota. | E4 |
 | Efecto académico de asistencia | Si algún estado afecta notas, promoción o reportes; justificaciones adicionales. | E5 |
 | Matrícula | Traslados, retiros, reingresos y tratamiento del historial fuera de E1/E2. | E8 |
 | Cierre | Quién cierra/reabre, motivos y consecuencias sobre reportes. | E5 |

@@ -1,7 +1,10 @@
+import csv
+import io
 from decimal import Decimal
 
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
+from django.http import HttpResponse
 from django.middleware.csrf import get_token, rotate_token
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -12,7 +15,15 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.grading import assignment_final, period_total
+from core.grading import (
+    DEFAULT_PASSING_GRADE,
+    apply_recovery,
+    assignment_final,
+    period_total,
+    rubric_score,
+    validate_grade_value,
+    validate_weight,
+)
 from core.models import (
     AcademicYear,
     Assignment,
@@ -24,6 +35,10 @@ from core.models import (
     Grade,
     GradingRule,
     Period,
+    Recovery,
+    Rubric,
+    RubricEvaluation,
+    RubricLevel,
     Section,
     Student,
     Subject,
@@ -54,6 +69,10 @@ from core.serializers import (
     GradeBulkSerializer,
     GradeSerializer,
     PeriodSerializer,
+    RecoverySerializer,
+    RubricEvaluationCreateSerializer,
+    RubricEvaluationSerializer,
+    RubricSerializer,
     SectionSerializer,
     StudentSerializer,
     SubjectSerializer,
@@ -264,6 +283,14 @@ class AssignmentViewSet(BaseResourceViewSet):
                 enrollment_id__in=enrollment_ids, evaluation_id__in=evaluation_ids
             )
         }
+        period_ids = [period.pk for period in periods]
+        recoveries_by_enrollment = {}
+        for recovery in Recovery.objects.filter(
+            enrollment_id__in=enrollment_ids, period_id__in=period_ids
+        ):
+            recoveries_by_enrollment.setdefault(recovery.enrollment_id, {})[recovery.period_id] = (
+                recovery.value
+            )
 
         students = []
         for enrollment in enrollments:
@@ -271,15 +298,22 @@ class AssignmentViewSet(BaseResourceViewSet):
                 evaluation_id: grade_map.get((enrollment.pk, evaluation_id))
                 for evaluation_id in evaluation_ids
             }
+            recoveries = recoveries_by_enrollment.get(enrollment.pk, {})
             period_totals = {}
+            recovered_totals = []
             for period in periods:
                 rows = [
                     (evaluation.pk, evaluation.weight)
                     for evaluation in evaluations_by_period.get(period.pk, [])
                 ]
-                period_totals[str(period.pk)] = period_total(rows, enrollment_grades)
+                subtotal = period_total(rows, enrollment_grades)
+                total = apply_recovery(
+                    subtotal, recoveries.get(period.pk), passing=rule.passing_grade
+                )
+                period_totals[str(period.pk)] = total
+                recovered_totals.append(total)
             result = assignment_final(
-                [period_totals[str(period.pk)] for period in periods],
+                recovered_totals,
                 passing_grade=rule.passing_grade,
                 decimal_places=rule.decimal_places,
             )
@@ -290,6 +324,9 @@ class AssignmentViewSet(BaseResourceViewSet):
                     "student_name": enrollment.student.full_name,
                     "student_nie": enrollment.student.nie,
                     "period_totals": period_totals,
+                    "recoveries": {
+                        str(period_id): value for period_id, value in recoveries.items()
+                    },
                     "final": final,
                     "passed": passed,
                 }
@@ -613,6 +650,162 @@ class EvaluationViewSet(BaseResourceViewSet):
         serializer.save()
         return Response(serializer.data)
 
+    @action(detail=True, methods=["post"], url_path="export-grades")
+    def export_grades(self, request, pk=None):
+        evaluation = self.get_object()
+        enrollments = list(
+            Enrollment.objects.filter(
+                section=evaluation.period.assignment.section,
+                status=Enrollment.STATUS_ACTIVE,
+            )
+            .select_related("student")
+            .order_by("student__nie")
+        )
+        grades = {grade.enrollment_id: grade.value for grade in evaluation.grades.all()}
+        rows = []
+        for enrollment in enrollments:
+            value = grades.get(enrollment.pk)
+            nota = "" if value is None else f"{value:.2f}"
+            rows.append([enrollment.student.nie, nota])
+        return csv_response("notas.csv", ["NIE", "nota"], rows)
+
+    @action(detail=True, methods=["post"], url_path="import-grades")
+    def import_grades(self, request, pk=None):
+        evaluation = self.get_object()
+        text = read_csv_file(request)
+        if isinstance(text, Response):
+            return text
+        rows = parse_csv_rows(text)
+        if isinstance(rows, Response):
+            return rows
+        header = normalize_header(rows[0])
+        if header != ["nie", "nota"]:
+            return csv_error("La primera fila debe ser el encabezado `NIE,nota`.")
+        section = evaluation.period.assignment.section
+        active_by_nie = {
+            enrollment.student.nie: enrollment
+            for enrollment in Enrollment.objects.filter(
+                section=section, status=Enrollment.STATUS_ACTIVE
+            ).select_related("student")
+        }
+        errors = []
+        parsed = []
+        seen_nie = set()
+        for row_number, row in enumerate(rows[1:], start=2):
+            if is_blank_row(row):
+                continue
+            if len(row) != 2:
+                errors.append(
+                    {"row": row_number, "error": "La fila debe tener dos columnas (NIE,nota)."}
+                )
+                continue
+            nie = row[0].strip()
+            nota_raw = row[1].strip()
+            if nie in seen_nie:
+                errors.append({"row": row_number, "error": "NIE duplicado en el archivo."})
+                continue
+            seen_nie.add(nie)
+            enrollment = active_by_nie.get(nie)
+            if enrollment is None:
+                errors.append(
+                    {
+                        "row": row_number,
+                        "error": "El NIE no corresponde a una matrícula activa de la sección.",
+                    }
+                )
+                continue
+            if nota_raw == "":
+                value = None
+            else:
+                error = validate_grade_value(nota_raw)
+                if error:
+                    errors.append({"row": row_number, "error": error})
+                    continue
+                value = Decimal(nota_raw)
+            parsed.append((enrollment, value))
+        if errors:
+            return Response(
+                {
+                    "detail": "El CSV contiene errores y no se aplicó ningún cambio.",
+                    "errors": errors,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            existing = {grade.enrollment_id: grade for grade in evaluation.grades.all()}
+            for enrollment, value in parsed:
+                grade = existing.get(enrollment.pk)
+                if value is None:
+                    if grade is not None:
+                        grade.delete()
+                elif grade is not None:
+                    if grade.value != value:
+                        grade.value = value
+                        grade.save(update_fields=["value", "updated_at"])
+                else:
+                    Grade.objects.create(evaluation=evaluation, enrollment=enrollment, value=value)
+        return Response({"imported": len(parsed)})
+
+    @action(detail=True, methods=["post"], url_path="export-rubric")
+    def export_rubric(self, request, pk=None):
+        evaluation = self.get_object()
+        rubric = Rubric.objects.filter(evaluation=evaluation).first()
+        rows = []
+        if rubric is not None:
+            for criterion in rubric.criteria.all().prefetch_related("levels"):
+                for level in criterion.levels.all():
+                    rows.append(
+                        [
+                            criterion.name,
+                            format_decimal(criterion.weight),
+                            level.name,
+                            format_decimal(level.points),
+                            level.description,
+                        ]
+                    )
+        return csv_response(
+            "rubrica.csv", ["criterio", "peso", "nivel", "puntos", "descripcion"], rows
+        )
+
+    @action(detail=True, methods=["post"], url_path="import-rubric")
+    def import_rubric(self, request, pk=None):
+        evaluation = self.get_object()
+        text = read_csv_file(request)
+        if isinstance(text, Response):
+            return text
+        rows = parse_csv_rows(text)
+        if isinstance(rows, Response):
+            return rows
+        header = normalize_header(rows[0])
+        if header != ["criterio", "peso", "nivel", "puntos", "descripcion"]:
+            return csv_error(
+                "La primera fila debe ser el encabezado `criterio,peso,nivel,puntos,descripcion`."
+            )
+        criteria, errors = build_rubric_rows(rows[1:])
+        if errors:
+            return Response(
+                {
+                    "detail": "El CSV contiene errores y no se aplicó ningún cambio.",
+                    "errors": errors,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            old = Rubric.objects.filter(evaluation=evaluation).first()
+            new_version = 1 if old is None else old.version + 1
+            if old is not None:
+                old.criteria.all().delete()
+                old.delete()
+            rubric = Rubric.objects.create(evaluation=evaluation, version=new_version)
+            for criterion in criteria:
+                levels = criterion.pop("levels")
+                created = rubric.criteria.create(name=criterion["name"], weight=criterion["weight"])
+                RubricLevel.objects.bulk_create(
+                    [RubricLevel(criterion=created, **level) for level in levels]
+                )
+        serializer = RubricSerializer(rubric)
+        return Response(serializer.data)
+
 
 class GradeViewSet(viewsets.GenericViewSet):
     serializer_class = GradeSerializer
@@ -726,3 +919,417 @@ def apply_grade_cells(period, cells):
                 enrollment_id=cell["enrollment"],
                 value=value,
             )
+
+
+# --- CSV (E4) ----------------------------------------------------------------
+
+CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def csv_cell(value):
+    """Neutraliza celdas interpretables como fórmula (mitigación CSV)."""
+    text = "" if value is None else str(value)
+    if text.startswith(CSV_FORMULA_PREFIXES):
+        return "'" + text
+    return text
+
+
+def format_decimal(value):
+    """Formatea un Decimal sin ceros a la derecha para el CSV de rúbrica."""
+    text = format(Decimal(value), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def csv_response(filename, header, rows):
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n")
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow([csv_cell(cell) for cell in row])
+    response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def csv_error(detail):
+    return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
+
+
+def read_csv_file(request):
+    uploaded = request.FILES.get("file")
+    if uploaded is None:
+        return csv_error("Envía el archivo CSV en el campo `file`.")
+    try:
+        return uploaded.read().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return csv_error("El archivo debe estar codificado en UTF-8.")
+
+
+def parse_csv_rows(text):
+    try:
+        rows = list(csv.reader(io.StringIO(text)))
+    except csv.Error:
+        return csv_error("No se pudo interpretar el CSV.")
+    if not rows:
+        return csv_error("El archivo CSV está vacío.")
+    return rows
+
+
+def normalize_header(row):
+    return [cell.strip().lower() for cell in row]
+
+
+def is_blank_row(row):
+    return not row or all(cell.strip() == "" for cell in row)
+
+
+def build_rubric_rows(data_rows):
+    """Convierte filas de `import-rubric` en criterios; devuelve (criteria, errores)."""
+    criteria = []
+    by_name = {}
+    errors = []
+    for row_number, row in enumerate(data_rows, start=2):
+        if is_blank_row(row):
+            continue
+        if len(row) != 5:
+            errors.append(
+                {
+                    "row": row_number,
+                    "error": (
+                        "La fila debe tener cinco columnas "
+                        "(criterio,peso,nivel,puntos,descripcion)."
+                    ),
+                }
+            )
+            continue
+        name = row[0].strip()
+        weight_raw = row[1].strip()
+        level_name = row[2].strip()
+        points_raw = row[3].strip()
+        description = row[4].strip()
+        row_ok = True
+        if not name:
+            errors.append({"row": row_number, "error": "El nombre del criterio está vacío."})
+            row_ok = False
+        if not level_name:
+            errors.append({"row": row_number, "error": "El nombre del nivel está vacío."})
+            row_ok = False
+        weight_error = validate_weight(weight_raw)
+        if weight_error:
+            errors.append({"row": row_number, "error": weight_error})
+            row_ok = False
+        points_error = validate_grade_value(points_raw)
+        if points_error:
+            errors.append({"row": row_number, "error": points_error})
+            row_ok = False
+        if not row_ok:
+            continue
+        weight = Decimal(weight_raw)
+        points = Decimal(points_raw)
+        criterion = by_name.get(name)
+        if criterion is None:
+            criterion = {"name": name, "weight": weight, "levels": []}
+            by_name[name] = criterion
+            criteria.append(criterion)
+        elif criterion["weight"] != weight:
+            errors.append(
+                {
+                    "row": row_number,
+                    "error": "El peso del criterio no coincide con sus filas anteriores.",
+                }
+            )
+            continue
+        if any(level["name"] == level_name for level in criterion["levels"]):
+            errors.append(
+                {"row": row_number, "error": "Nivel duplicado dentro del mismo criterio."}
+            )
+            continue
+        criterion["levels"].append(
+            {"name": level_name, "description": description, "points": points}
+        )
+
+    if not errors:
+        if not criteria:
+            errors.append({"row": 1, "error": "El CSV no contiene criterios."})
+        else:
+            total = sum((criterion["weight"] for criterion in criteria), Decimal("0"))
+            if total != Decimal("100.00"):
+                errors.append(
+                    {
+                        "row": 1,
+                        "error": "Los pesos de los criterios deben sumar exactamente 100.",
+                    }
+                )
+    return criteria, errors
+
+
+# --- Rúbricas, valoraciones y recuperación (E4) ------------------------------
+
+
+def period_subtotal(period, enrollment):
+    """Subtotal sin recuperación de un período para una matrícula (None si pendiente)."""
+    evaluations = list(period.evaluations.all())
+    grades = {
+        grade.evaluation_id: grade.value
+        for grade in Grade.objects.filter(evaluation__period=period, enrollment=enrollment)
+    }
+    return period_total([(evaluation.pk, evaluation.weight) for evaluation in evaluations], grades)
+
+
+def recovery_not_eligible(detail):
+    return Response(
+        {"detail": detail, "code": "recovery_not_eligible"},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
+def validate_recovery_eligibility(period, enrollment):
+    rule = GradingRule.current()
+    passing = rule.passing_grade if rule is not None else DEFAULT_PASSING_GRADE
+    subtotal = period_subtotal(period, enrollment)
+    if subtotal is None or subtotal >= passing:
+        return recovery_not_eligible(
+            "La recuperación solo aplica cuando el período está completo "
+            "y su subtotal es menor que 6.00."
+        )
+    return None
+
+
+def validate_recovery_enrollment(period, enrollment):
+    if (
+        enrollment.status != Enrollment.STATUS_ACTIVE
+        or enrollment.section_id != period.assignment.section_id
+    ):
+        return {"enrollment": "La matrícula debe estar activa y pertenecer a la sección."}
+    return None
+
+
+class RubricViewSet(viewsets.GenericViewSet):
+    serializer_class = RubricSerializer
+    permission_classes = [GradingPermission]
+    http_method_names = ["get", "post", "put", "head", "options"]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Rubric.objects.select_related("evaluation__period__assignment")
+        if can_read_coordination_data(user):
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(evaluation__period__assignment__teacher=user)
+        else:
+            return queryset.none()
+        evaluation_id = self.request.query_params.get("evaluation")
+        if evaluation_id:
+            queryset = queryset.filter(evaluation_id=evaluation_id)
+        return queryset
+
+    def list(self, request):
+        queryset = self.get_queryset().prefetch_related("criteria__levels")
+        return Response(self.get_serializer(queryset, many=True).data)
+
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        evaluation = serializer.validated_data["evaluation"]
+        scope = grading_write_scope_error(request.user, evaluation.period.assignment)
+        if scope:
+            return scope
+        if Rubric.objects.filter(evaluation=evaluation).exists():
+            return Response(
+                {"detail": "Esta evaluación ya tiene una rúbrica."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        rubric = serializer.save()
+        return Response(self.get_serializer(rubric).data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, pk=None):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        rubric = serializer.save()
+        return Response(self.get_serializer(rubric).data)
+
+
+class RubricEvaluationViewSet(viewsets.GenericViewSet):
+    serializer_class = RubricEvaluationSerializer
+    permission_classes = [GradingPermission]
+    pagination_class = StandardPagination
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = RubricEvaluation.objects.select_related(
+            "evaluation__period__assignment", "enrollment__student"
+        )
+        if can_read_coordination_data(user):
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(evaluation__period__assignment__teacher=user)
+        else:
+            return queryset.none()
+        evaluation_id = self.request.query_params.get("evaluation")
+        if evaluation_id:
+            queryset = queryset.filter(evaluation_id=evaluation_id)
+        return queryset
+
+    def list(self, request):
+        queryset = self.get_queryset()
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    def create(self, request):
+        serializer = RubricEvaluationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        evaluation = (
+            Evaluation.objects.select_related("period__assignment")
+            .filter(pk=data["evaluation"])
+            .first()
+        )
+        if evaluation is None:
+            return Response(
+                {"detail": "No se encontró el recurso solicitado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        scope = grading_write_scope_error(request.user, evaluation.period.assignment)
+        if scope:
+            return scope
+        rubric = (
+            Rubric.objects.prefetch_related("criteria__levels")
+            .filter(evaluation=evaluation)
+            .first()
+        )
+        if rubric is None:
+            return Response(
+                {"detail": "Esta evaluación no tiene una rúbrica."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        enrollment = Enrollment.objects.filter(
+            pk=data["enrollment"],
+            section=evaluation.period.assignment.section,
+            status=Enrollment.STATUS_ACTIVE,
+        ).first()
+        if enrollment is None:
+            return Response(
+                {"enrollment": "La matrícula debe estar activa y pertenecer a la sección."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        criteria = list(rubric.criteria.all())
+        criteria_by_id = {criterion.pk: criterion for criterion in criteria}
+        levels = {level.pk: level for criterion in criteria for level in criterion.levels.all()}
+        chosen = {}
+        for selection in data["selections"]:
+            criterion_id = selection["criterion"]
+            level_id = selection["level"]
+            criterion = criteria_by_id.get(criterion_id)
+            level = levels.get(level_id)
+            if criterion is None or level is None or level.criterion_id != criterion_id:
+                return Response(
+                    {"selections": "Selección de criterio o nivel inválida."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if criterion_id in chosen:
+                return Response(
+                    {"selections": "Elige exactamente un nivel por criterio."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            chosen[criterion_id] = level
+        if set(chosen) != set(criteria_by_id):
+            return Response(
+                {"selections": "Debe elegir exactamente un nivel para cada criterio."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        ordered = [(criteria_by_id[cid], chosen[cid]) for cid in criteria_by_id]
+        score = rubric_score([(criterion.weight, level.points) for criterion, level in ordered])
+        snapshot = {
+            "rubric_version": rubric.version,
+            "criteria": [
+                {
+                    "criterion": criterion.pk,
+                    "name": criterion.name,
+                    "weight": str(criterion.weight),
+                    "level": level.pk,
+                    "level_name": level.name,
+                    "points": str(level.points),
+                }
+                for criterion, level in ordered
+            ],
+        }
+        with transaction.atomic():
+            evaluation_row, _ = RubricEvaluation.objects.update_or_create(
+                evaluation=evaluation,
+                enrollment=enrollment,
+                defaults={
+                    "rubric_version": rubric.version,
+                    "snapshot": snapshot,
+                    "score": score,
+                },
+            )
+            Grade.objects.update_or_create(
+                evaluation=evaluation,
+                enrollment=enrollment,
+                defaults={"value": score},
+            )
+        return Response(self.get_serializer(evaluation_row).data)
+
+
+class RecoveryViewSet(viewsets.GenericViewSet):
+    serializer_class = RecoverySerializer
+    permission_classes = [GradingPermission]
+    pagination_class = StandardPagination
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Recovery.objects.select_related("period__assignment", "enrollment__student")
+        if can_read_coordination_data(user):
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(period__assignment__teacher=user)
+        else:
+            return queryset.none()
+        period_id = self.request.query_params.get("period")
+        if period_id:
+            queryset = queryset.filter(period_id=period_id)
+        return queryset
+
+    def list(self, request):
+        queryset = self.get_queryset()
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        period = data["period"]
+        enrollment = data["enrollment"]
+        scope = grading_write_scope_error(request.user, period.assignment)
+        if scope:
+            return scope
+        enrollment_error = validate_recovery_enrollment(period, enrollment)
+        if enrollment_error:
+            return Response(enrollment_error, status=status.HTTP_400_BAD_REQUEST)
+        eligibility_error = validate_recovery_eligibility(period, enrollment)
+        if eligibility_error:
+            return eligibility_error
+        with transaction.atomic():
+            recovery, created = Recovery.objects.update_or_create(
+                period=period, enrollment=enrollment, defaults={"value": data["value"]}
+            )
+        return Response(
+            self.get_serializer(recovery).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+    def partial_update(self, request, pk=None):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        eligibility_error = validate_recovery_eligibility(instance.period, instance.enrollment)
+        if eligibility_error:
+            return eligibility_error
+        serializer.save()
+        return Response(self.get_serializer(instance).data)

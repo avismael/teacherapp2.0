@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0–E3 están disponibles para prueba técnica en Docker; E4–E8 siguen pendientes.** E1–E3 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
+**E0–E4 están disponibles para prueba técnica en Docker; E5–E8 siguen pendientes.** E1–E4 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
 
 ## E0 — Reconocer la aplicación
 
@@ -45,7 +45,13 @@ Si aparece «No se pudo guardar», no suponga que se guardó: revise la conexió
 
 ## E4 — Rúbricas, recuperación y CSV
 
-Valore cada criterio de la rúbrica y compruebe el resultado. En recuperación, revise nota original y efecto de la regla autorizada. Para CSV, use la plantilla vigente, revise la previsualización y corrija errores antes de confirmar; conserve el resumen del lote y no repita una importación sin consultar su estado.
+**Rúbrica:** en una evaluación abra «Rúbrica» y defina criterios (nombre y peso, suma 100%) y niveles (puntaje 0–10). La nota se calcula como la suma de `nivel × peso` entre 100. En «Valoraciones» elija un nivel por criterio para cada estudiante y guarde; la nota calculada se guarda como la nota de la evaluación. Al editar la definición se crea una versión nueva y las valoraciones ya emitidas conservan la suya.
+
+**Recuperación:** solo aparecen elegibles los estudiantes con subtotal menor que 6.00. Registre la nota de recuperación (se topa a 6.00 y solo reemplaza al subtotal si es mayor); la nota original no se borra y los intentos son ilimitados. Revise el resultado en «Resultados».
+
+**CSV:** puede exportar/importar notas (`NIE,nota`) o rúbricas. La importación es atómica: revise la previsualización y los errores por fila antes de confirmar; si hay cualquier error no se aplica nada. Use UTF-8 y coma; no repita una importación sin revisar su resumen.
+
+Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, contacte a coordinación. No compense una nota alterando otra ni importe archivos de origen desconocido.
 
 ## E5 — Reportar y cerrar
 

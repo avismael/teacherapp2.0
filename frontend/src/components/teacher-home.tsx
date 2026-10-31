@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, LoaderCircle, NotebookPen, Percent, Plus, RefreshCw, Save, Sigma, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Download, FileSpreadsheet, ListChecks, LoaderCircle, NotebookPen, Percent, Plus, RefreshCw, Save, Sigma, Trash2, Upload, Users, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError, api, listPath } from '@/lib/api'
@@ -15,6 +15,12 @@ import type {
   GradeBulkResponse,
   Paginated,
   Period,
+  Recovery,
+  Rubric,
+  RubricCriterion,
+  RubricEvaluation,
+  RubricLevel,
+  RubricSelection,
 } from '@/types'
 
 type RequestState<T> =
@@ -469,6 +475,97 @@ function formatGrade(value: number): string {
   return value.toFixed(2)
 }
 
+/* E4 — rúbricas, recuperación y CSV (funciones puras) */
+
+export function computeRubricScore(
+  criteria: { id: number; weight: number; levels: { id: number; points: number }[] }[],
+  selections: RubricSelection[],
+): number {
+  const byCriterion = new Map(criteria.map(criterion => [criterion.id, criterion]))
+  let numerator = 0
+  for (const selection of selections) {
+    const criterion = byCriterion.get(selection.criterion)
+    if (!criterion) continue
+    const level = criterion.levels.find(item => item.id === selection.level)
+    if (!level) continue
+    numerator += level.points * criterion.weight
+  }
+  return Math.round((numerator / 100) * 100) / 100
+}
+
+export function rubricSelectionsComplete(
+  criteria: { id: number }[],
+  selections: RubricSelection[],
+): boolean {
+  return criteria.length > 0 && criteria.every(criterion => (
+    selections.some(selection => selection.criterion === criterion.id)
+  ))
+}
+
+export function applyRecovery(original: number, recovery: number | null): number {
+  if (recovery == null) return original
+  return Math.max(original, Math.min(recovery, 6))
+}
+
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let inQuotes = false
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[index + 1] === '"') {
+          field += '"'
+          index += 1
+        } else {
+          inQuotes = false
+        }
+      } else {
+        field += char
+      }
+    } else if (char === '"') {
+      inQuotes = true
+    } else if (char === ',') {
+      row.push(field)
+      field = ''
+    } else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[index + 1] === '\n') index += 1
+      row.push(field)
+      field = ''
+      if (row.some(cell => cell.trim() !== '')) rows.push(row)
+      row = []
+    } else {
+      field += char
+    }
+  }
+  row.push(field)
+  if (row.some(cell => cell.trim() !== '')) rows.push(row)
+  return rows
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+export function periodSubtotal(
+  evaluations: { id: number; weight: number }[],
+  grades: { evaluation: number; enrollment: number; value: number | null }[],
+  enrollmentId: number,
+): number | null {
+  if (evaluations.length === 0) return null
+  const totalWeight = evaluations.reduce((sum, evaluation) => sum + evaluation.weight, 0)
+  if (Math.abs(totalWeight - 100) > 0.005) return null
+  let numerator = 0
+  for (const evaluation of evaluations) {
+    const grade = grades.find(item => item.evaluation === evaluation.id && item.enrollment === enrollmentId)
+    if (!grade || grade.value == null) return null
+    numerator += grade.value * evaluation.weight
+  }
+  return numerator / 100
+}
+
 function gradeBaseline(grades: Grade[]): Record<CellKey, GradeValue> {
   const record: Record<CellKey, GradeValue> = {}
   for (const grade of grades) record[cellKey(grade.evaluation, grade.enrollment)] = grade.value
@@ -549,6 +646,9 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
   const [saveResult, setSaveResult] = useState<'idle' | 'saved' | 'error' | 'conflict'>('idle')
   const [saveMessage, setSaveMessage] = useState('')
   const saveLock = useRef(false)
+
+  const [rubricEvaluation, setRubricEvaluation] = useState<Evaluation | null>(null)
+  const [csvEvaluation, setCsvEvaluation] = useState<Evaluation | null>(null)
 
   useEffect(() => {
     let active = true
@@ -663,6 +763,21 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
     api.get<AssignmentResults>(`assignments/${assignment.id}/results/`)
       .then(data => setResultsState({ kind: 'ready', data }))
       .catch(cause => setResultsState({ kind: 'error', message: describeError(cause) }))
+  }
+
+  function openRubric(evaluation: Evaluation) {
+    if (!confirmDiscard()) return
+    setRubricEvaluation(evaluation)
+  }
+
+  function openCsv(evaluation: Evaluation) {
+    if (!confirmDiscard()) return
+    setCsvEvaluation(evaluation)
+  }
+
+  function reloadAfterRubric() {
+    setAttempt(value => value + 1)
+    refreshResults()
   }
 
   async function createPeriod() {
@@ -943,9 +1058,15 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                   </div>
                   <ul className="eval-list">
                     {detailState.data.evaluations.map(evaluation => (
-                      <li key={evaluation.id} className="eval-row">
+                      <li key={evaluation.id} className="eval-row eval-row-actions">
                         <span className="eval-name">{evaluation.name}</span>
                         <Badge variant="default">{formatGrade(evaluation.weight)}%</Badge>
+                        <Button variant="outline" onClick={() => openRubric(evaluation)}>
+                          <ClipboardList aria-hidden="true" />Rúbrica
+                        </Button>
+                        <Button variant="outline" onClick={() => openCsv(evaluation)}>
+                          <FileSpreadsheet aria-hidden="true" />CSV
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -1026,12 +1147,22 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
             </section>
           )}
 
+          {selectedPeriod && selectedPeriod.complete && detailState.kind === 'ready' && (
+            <RecoveryPanel
+              period={selectedPeriod}
+              evaluations={detailState.data.evaluations}
+              grades={detailState.data.grades}
+              roster={baseState.data.roster}
+              onChanged={refreshResults}
+            />
+          )}
+
           <section className="gradebook-block" aria-labelledby="results-heading">
             <div className="resource-heading">
               <h3 id="results-heading">Resultados</h3>
               {resultsState.kind === 'ready' && <Badge variant="default">Regla v{resultsState.data.rule_version}</Badge>}
             </div>
-            <p className="resource-description">Subtotal por período (o «Pendiente») y nota final. Se aprueba desde 6.00; el resultado solo se informa cuando el total final está completo.</p>
+            <p className="resource-description">Subtotal por período (o «Pendiente») y nota final, ya con el efecto de la recuperación. Cuando hay recuperación se muestra su valor junto al subtotal. Se aprueba desde 6.00.</p>
             {resultsState.kind === 'loading' && <LoadingPanel message="Calculando resultados…" />}
             {resultsState.kind === 'error' && (
               <ErrorPanel message={resultsState.message} onRetry={refreshResults} />
@@ -1063,9 +1194,19 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                         </th>
                         {resultsState.data.periods.map(period => {
                           const total = student.period_totals[String(period.id)]
+                          const recovery = (student.recoveries ?? {})[String(period.id)] ?? null
                           return (
                             <td key={period.id} className={total == null ? 'grade-cell is-pending' : ''}>
-                              {total == null ? <span className="pending-label">Pendiente</span> : formatGrade(total)}
+                              {total == null ? (
+                                <span className="pending-label">Pendiente</span>
+                              ) : recovery != null ? (
+                                <span className="recovery-total">
+                                  <strong>{formatGrade(total)}</strong>
+                                  <small>recuperación {formatGrade(recovery)}</small>
+                                </span>
+                              ) : (
+                                formatGrade(total)
+                              )}
                             </td>
                           )
                         })}
@@ -1085,11 +1226,913 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                 </table>
               </div>
             )}
-            <p className="panel-note">Los totales son informativos en E3 y no constituyen publicación oficial.</p>
+            <p className="panel-note">Los totales son informativos y no constituyen publicación oficial. La regla de calificación se identifica por su versión.</p>
           </section>
         </>
       )}
+
+      {rubricEvaluation && (
+        <RubricPanel
+          evaluation={rubricEvaluation}
+          roster={baseState.kind === 'ready' ? baseState.data.roster : []}
+          onClose={() => setRubricEvaluation(null)}
+          onChanged={reloadAfterRubric}
+        />
+      )}
+
+      {csvEvaluation && (
+        <CsvPanel
+          evaluation={csvEvaluation}
+          roster={baseState.kind === 'ready' ? baseState.data.roster : []}
+          onClose={() => setCsvEvaluation(null)}
+          onChanged={reloadAfterRubric}
+        />
+      )}
     </section>
+  )
+}
+
+/* E4 — rúbricas */
+type RubricLevelDraft = { key: string; name: string; description: string; points: string }
+type RubricCriterionDraft = { key: string; name: string; weight: string; levels: RubricLevelDraft[] }
+
+let draftKeyCounter = 0
+function draftKey() {
+  draftKeyCounter += 1
+  return `draft-${draftKeyCounter}`
+}
+
+function rubricsPath(evaluationId: number) {
+  const params = new URLSearchParams({ page_size: '100', evaluation: String(evaluationId) })
+  return `rubrics/?${params.toString()}`
+}
+
+function rubricEvaluationsPath(evaluationId: number) {
+  const params = new URLSearchParams({ page_size: '100', evaluation: String(evaluationId) })
+  return `rubric-evaluations/?${params.toString()}`
+}
+
+function recoveriesPath(periodId: number) {
+  const params = new URLSearchParams({ page_size: '100', period: String(periodId) })
+  return `recoveries/?${params.toString()}`
+}
+
+function criteriaToDraft(criteria: RubricCriterion[]): RubricCriterionDraft[] {
+  return criteria.map(criterion => ({
+    key: draftKey(),
+    name: criterion.name,
+    weight: formatGrade(criterion.weight),
+    levels: criterion.levels.map((level: RubricLevel) => ({
+      key: draftKey(),
+      name: level.name,
+      description: level.description ?? '',
+      points: formatGrade(level.points),
+    })),
+  }))
+}
+
+function draftToPayload(draft: RubricCriterionDraft[]) {
+  return draft.map(criterion => ({
+    name: criterion.name.trim(),
+    weight: Number(criterion.weight),
+    levels: criterion.levels.map(level => ({
+      name: level.name.trim(),
+      description: level.description.trim(),
+      points: Number(level.points),
+    })),
+  }))
+}
+
+function validateDraft(draft: RubricCriterionDraft[]): string | null {
+  if (draft.length === 0) return 'Añade al menos un criterio con sus niveles.'
+  for (const criterion of draft) {
+    if (!criterion.name.trim()) return 'Cada criterio necesita un nombre.'
+    const weight = parseWeight(criterion.weight)
+    if (weight === 'invalid') {
+      return `El peso del criterio «${criterion.name.trim() || 'sin nombre'}» debe ser mayor que 0 y hasta 100, con hasta dos decimales.`
+    }
+    if (criterion.levels.length === 0) return `El criterio «${criterion.name.trim()}» necesita al menos un nivel.`
+    for (const level of criterion.levels) {
+      if (!level.name.trim()) return 'Cada nivel necesita un nombre.'
+      const points = parseGrade(level.points)
+      if (points === 'invalid' || points == null) {
+        return `Los puntos del nivel «${level.name.trim() || 'sin nombre'}» deben estar entre 0 y 10, con hasta dos decimales.`
+      }
+    }
+  }
+  const total = draft.reduce((sum, criterion) => sum + (parseWeight(criterion.weight) as number), 0)
+  if (Math.abs(total - 100) > 0.005) {
+    return `Los pesos deben sumar exactamente 100%. Ahora suman ${formatGrade(round2(total))}%.`
+  }
+  return null
+}
+
+function buildSelections(evaluations: RubricEvaluation[]): Record<number, Record<number, number>> {
+  const result: Record<number, Record<number, number>> = {}
+  for (const item of evaluations) {
+    const byCriterion: Record<number, number> = {}
+    for (const selection of item.selections) byCriterion[selection.criterion] = selection.level
+    result[item.enrollment] = byCriterion
+  }
+  return result
+}
+
+function upsertRubricEvaluation(list: RubricEvaluation[], next: RubricEvaluation): RubricEvaluation[] {
+  const others = list.filter(item => item.enrollment !== next.enrollment)
+  return [...others, next].sort((a, b) => a.student_name.localeCompare(b.student_name))
+}
+
+function triggerDownload(filename: string, text: string) {
+  try {
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  } catch {
+    // Entorno sin soporte de descargas (p. ej. pruebas): no hay más acción.
+  }
+}
+
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onClose])
+}
+
+function RubricPanel({ evaluation, roster, onClose, onChanged }: {
+  evaluation: Evaluation
+  roster: Enrollment[]
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const [state, setState] = useState<RequestState<{ rubric: Rubric | null; evaluations: RubricEvaluation[] }>>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [tab, setTab] = useState<'definition' | 'grading'>('definition')
+  const [draft, setDraft] = useState<RubricCriterionDraft[]>([])
+  const draftInitialized = useRef(false)
+  const [saving, setSaving] = useState(false)
+  const [saveResult, setSaveResult] = useState<'idle' | 'saved' | 'error'>('idle')
+  const [saveMessage, setSaveMessage] = useState('')
+  const [selections, setSelections] = useState<Record<number, Record<number, number>>>({})
+  const [savingStudent, setSavingStudent] = useState<number | null>(null)
+  const [gradingMessage, setGradingMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null)
+
+  useEscape(onClose)
+
+  useEffect(() => {
+    let active = true
+    setState({ kind: 'loading' })
+    Promise.all([
+      api.get<Rubric[]>(rubricsPath(evaluation.id)),
+      api.get<Paginated<RubricEvaluation>>(rubricEvaluationsPath(evaluation.id)),
+    ])
+      .then(([rubricList, evaluationsPage]) => {
+        if (!active) return
+        const rubric = rubricList[0] ?? null
+        setState({ kind: 'ready', data: { rubric, evaluations: evaluationsPage.results } })
+        if (!draftInitialized.current) {
+          setDraft(rubric ? criteriaToDraft(rubric.criteria) : [])
+          draftInitialized.current = true
+        }
+        setSelections(buildSelections(evaluationsPage.results))
+      })
+      .catch(cause => {
+        if (active) setState({ kind: 'error', message: describeError(cause) })
+      })
+    return () => {
+      active = false
+    }
+  }, [attempt, evaluation.id])
+
+  const rubric = state.kind === 'ready' ? state.data.rubric : null
+
+  function addCriterion() {
+    setDraft(current => [...current, {
+      key: draftKey(),
+      name: '',
+      weight: '',
+      levels: [{ key: draftKey(), name: '', description: '', points: '' }],
+    }])
+  }
+
+  function removeCriterion(index: number) {
+    setDraft(current => current.filter((_, itemIndex) => itemIndex !== index))
+  }
+
+  function updateCriterion(index: number, patch: Partial<RubricCriterionDraft>) {
+    setDraft(current => current.map((criterion, itemIndex) => (
+      itemIndex === index ? { ...criterion, ...patch } : criterion
+    )))
+  }
+
+  function addLevel(criterionIndex: number) {
+    setDraft(current => current.map((criterion, itemIndex) => (
+      itemIndex === criterionIndex
+        ? { ...criterion, levels: [...criterion.levels, { key: draftKey(), name: '', description: '', points: '' }] }
+        : criterion
+    )))
+  }
+
+  function removeLevel(criterionIndex: number, levelIndex: number) {
+    setDraft(current => current.map((criterion, itemIndex) => (
+      itemIndex === criterionIndex
+        ? { ...criterion, levels: criterion.levels.filter((_, index) => index !== levelIndex) }
+        : criterion
+    )))
+  }
+
+  function updateLevel(criterionIndex: number, levelIndex: number, patch: Partial<RubricLevelDraft>) {
+    setDraft(current => current.map((criterion, itemIndex) => (
+      itemIndex === criterionIndex
+        ? {
+            ...criterion,
+            levels: criterion.levels.map((level, index) => (
+              index === levelIndex ? { ...level, ...patch } : level
+            )),
+          }
+        : criterion
+    )))
+  }
+
+  async function saveDefinition() {
+    const error = validateDraft(draft)
+    if (error) {
+      setSaveResult('error')
+      setSaveMessage(error)
+      return
+    }
+    setSaving(true)
+    setSaveResult('idle')
+    setSaveMessage('')
+    const criteria = draftToPayload(draft)
+    try {
+      const saved = rubric
+        ? await api.put<Rubric>(`rubrics/${rubric.id}/`, { evaluation: evaluation.id, criteria })
+        : await api.post<Rubric>('rubrics/', { evaluation: evaluation.id, criteria })
+      setState(current => current.kind === 'ready'
+        ? { kind: 'ready', data: { ...current.data, rubric: saved } }
+        : current)
+      setDraft(criteriaToDraft(saved.criteria))
+      setSaveResult('saved')
+      setSaveMessage(`Rúbrica guardada como versión ${saved.version}. Las valoraciones ya emitidas conservan su versión.`)
+    } catch (cause) {
+      setSaveResult('error')
+      setSaveMessage(describeError(cause))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function saveGrading(enrollment: number) {
+    if (!rubric) return
+    const studentSelections = selections[enrollment] ?? {}
+    const selectionList: RubricSelection[] = rubric.criteria.map(criterion => ({
+      criterion: criterion.id,
+      level: studentSelections[criterion.id],
+    }))
+    if (!rubricSelectionsComplete(rubric.criteria, selectionList)) {
+      setGradingMessage({ kind: 'error', text: 'Elige un nivel en cada criterio antes de guardar.' })
+      return
+    }
+    setSavingStudent(enrollment)
+    setGradingMessage(null)
+    try {
+      const saved = await api.post<RubricEvaluation>('rubric-evaluations/', {
+        evaluation: evaluation.id,
+        enrollment,
+        selections: selectionList,
+      })
+      setState(current => current.kind === 'ready'
+        ? { kind: 'ready', data: { ...current.data, evaluations: upsertRubricEvaluation(current.data.evaluations, saved) } }
+        : current)
+      setSelections(current => ({ ...current, [enrollment]: buildSelections([saved])[enrollment] }))
+      setGradingMessage({ kind: 'saved', text: `Valoración guardada. Nota calculada: ${formatGrade(saved.score ?? 0)}.` })
+      onChanged()
+    } catch (cause) {
+      setGradingMessage({ kind: 'error', text: describeError(cause) })
+    } finally {
+      setSavingStudent(null)
+    }
+  }
+
+  return (
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`Rúbrica de ${evaluation.name}`}>
+      <div className="modal">
+        <div className="modal-header">
+          <div>
+            <p className="section-kicker">Rúbrica</p>
+            <h3>{evaluation.name}</h3>
+            {rubric && <Badge variant="default">Versión {rubric.version}</Badge>}
+          </div>
+          <Button variant="ghost" onClick={onClose} aria-label="Cerrar rúbrica"><X aria-hidden="true" /></Button>
+        </div>
+
+        <div className="admin-tabs" role="tablist" aria-label="Rúbrica">
+          <button type="button" role="tab" aria-selected={tab === 'definition'} className={`tab-button${tab === 'definition' ? ' is-active' : ''}`} onClick={() => setTab('definition')}>
+            <ClipboardList aria-hidden="true" />Definición
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'grading'} className={`tab-button${tab === 'grading' ? ' is-active' : ''}`} onClick={() => setTab('grading')}>
+            <ListChecks aria-hidden="true" />Valoraciones
+          </button>
+        </div>
+
+        {state.kind === 'loading' && <LoadingPanel message="Cargando rúbrica…" />}
+        {state.kind === 'error' && <ErrorPanel message={state.message} onRetry={() => setAttempt(value => value + 1)} />}
+
+        {state.kind === 'ready' && tab === 'definition' && (
+          <div className="rubric-body">
+            <p className="resource-description">Los pesos de los criterios suman 100%. La nota se calcula como la suma de (nivel × peso) dividida entre 100.</p>
+            {draft.map((criterion, criterionIndex) => (
+              <fieldset key={criterion.key} className="rubric-criterion">
+                <legend className="sr-only">Criterio {criterionIndex + 1}</legend>
+                <div className="rubric-criterion-head">
+                  <div className="field">
+                    <label htmlFor={`criterion-name-${criterion.key}`}>Nombre del criterio</label>
+                    <input id={`criterion-name-${criterion.key}`} value={criterion.name} onChange={event => updateCriterion(criterionIndex, { name: event.target.value })} autoComplete="off" />
+                  </div>
+                  <div className="field rubric-weight">
+                    <label htmlFor={`criterion-weight-${criterion.key}`}>Peso (%)</label>
+                    <input id={`criterion-weight-${criterion.key}`} inputMode="decimal" value={criterion.weight} onChange={event => updateCriterion(criterionIndex, { weight: event.target.value })} placeholder="p. ej. 50" />
+                  </div>
+                  <Button variant="ghost" onClick={() => removeCriterion(criterionIndex)} aria-label={`Quitar criterio ${criterionIndex + 1}`}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </div>
+                <div className="rubric-levels">
+                  {criterion.levels.map((level, levelIndex) => (
+                    <div key={level.key} className="rubric-level">
+                      <div className="field">
+                        <label htmlFor={`level-name-${level.key}`}>Nivel</label>
+                        <input id={`level-name-${level.key}`} value={level.name} onChange={event => updateLevel(criterionIndex, levelIndex, { name: event.target.value })} autoComplete="off" />
+                      </div>
+                      <div className="field rubric-points">
+                        <label htmlFor={`level-points-${level.key}`}>Puntos (0–10)</label>
+                        <input id={`level-points-${level.key}`} inputMode="decimal" value={level.points} onChange={event => updateLevel(criterionIndex, levelIndex, { points: event.target.value })} placeholder="p. ej. 10" />
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`level-desc-${level.key}`}>Descripción (opcional)</label>
+                        <input id={`level-desc-${level.key}`} value={level.description} onChange={event => updateLevel(criterionIndex, levelIndex, { description: event.target.value })} autoComplete="off" />
+                      </div>
+                      <Button variant="ghost" onClick={() => removeLevel(criterionIndex, levelIndex)} aria-label={`Quitar nivel ${levelIndex + 1}`}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button variant="outline" onClick={() => addLevel(criterionIndex)}><Plus aria-hidden="true" />Añadir nivel</Button>
+                </div>
+              </fieldset>
+            ))}
+            <Button variant="outline" onClick={addCriterion}><Plus aria-hidden="true" />Añadir criterio</Button>
+
+            <div className="weight-summary" aria-live="polite">
+              Suma de pesos: <strong>{formatGrade(round2(draft.reduce((sum, criterion) => sum + (parseWeight(criterion.weight) === 'invalid' ? 0 : (parseWeight(criterion.weight) as number)), 0)))}%</strong> de 100%.
+            </div>
+
+            {saveResult !== 'idle' && (
+              <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
+                {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+                <div><strong>{saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
+              </div>
+            )}
+
+            <Button onClick={saveDefinition} disabled={saving}>
+              {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
+              {saving ? 'Guardando…' : rubric ? 'Guardar rúbrica (nueva versión)' : 'Crear rúbrica'}
+            </Button>
+          </div>
+        )}
+
+        {state.kind === 'ready' && tab === 'grading' && (
+          <div className="rubric-body">
+            {!rubric && (
+              <div className="empty-panel">
+                <ClipboardList aria-hidden="true" size={30} />
+                <h3>Aún no hay rúbrica</h3>
+                <p>Define la rúbrica en la pestaña «Definición» antes de valorar.</p>
+              </div>
+            )}
+            {rubric && (
+              <>
+                <p className="resource-description">Elige un nivel por criterio. La nota se calcula y se guarda como nota de la evaluación.</p>
+                {roster.map(enrollment => {
+                  const studentSelections = selections[enrollment.id] ?? {}
+                  const selectionList: RubricSelection[] = rubric.criteria.map(criterion => ({
+                    criterion: criterion.id,
+                    level: studentSelections[criterion.id],
+                  }))
+                  const complete = rubricSelectionsComplete(rubric.criteria, selectionList)
+                  const score = complete ? computeRubricScore(rubric.criteria, selectionList) : null
+                  return (
+                    <fieldset key={enrollment.id} className="rubric-grading" disabled={savingStudent === enrollment.id}>
+                      <legend className="rubric-grading-legend">
+                        <span className="grade-student">{enrollment.student_name}</span>
+                        <small>NIE {enrollment.student_nie}</small>
+                      </legend>
+                      <div className="rubric-grading-criteria">
+                        {rubric.criteria.map(criterion => (
+                          <div key={criterion.id} className="rubric-grading-criterion">
+                            <span className="rubric-grading-name">{criterion.name} <small>{formatGrade(criterion.weight)}%</small></span>
+                            <div className="status-options rubric-options">
+                              {criterion.levels.map(level => {
+                                const id = `rubric-${enrollment.id}-${criterion.id}-${level.id}`
+                                const checked = studentSelections[criterion.id] === level.id
+                                return (
+                                  <label key={id} htmlFor={id} className="status-option">
+                                    <input
+                                      id={id}
+                                      type="radio"
+                                      name={`rubric-${enrollment.id}-${criterion.id}`}
+                                      checked={checked}
+                                      onChange={() => setSelections(current => ({
+                                        ...current,
+                                        [enrollment.id]: { ...current[enrollment.id], [criterion.id]: level.id },
+                                      }))}
+                                    />
+                                    <span>{level.name} · {formatGrade(level.points)}</span>
+                                  </label>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="rubric-grading-foot">
+                        <span className="rubric-score" aria-live="polite">
+                          {complete ? `Nota: ${formatGrade(score as number)}` : 'Elige un nivel en cada criterio.'}
+                        </span>
+                        <Button onClick={() => saveGrading(enrollment.id)} disabled={!complete || savingStudent === enrollment.id}>
+                          {savingStudent === enrollment.id ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
+                          {savingStudent === enrollment.id ? 'Guardando…' : 'Guardar valoración'}
+                        </Button>
+                      </div>
+                    </fieldset>
+                  )
+                })}
+                {gradingMessage && (
+                  <div className={`save-message is-${gradingMessage.kind}`} role={gradingMessage.kind === 'saved' ? 'status' : 'alert'}>
+                    {gradingMessage.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+                    <div><strong>{gradingMessage.kind === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{gradingMessage.text}</p></div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
+  period: Period
+  evaluations: Evaluation[]
+  grades: Grade[]
+  roster: Enrollment[]
+  onChanged: () => void
+}) {
+  const [listState, setListState] = useState<RequestState<Recovery[]>>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [recoveries, setRecoveries] = useState<Recovery[]>([])
+  const [values, setValues] = useState<Record<number, string>>({})
+  const [saving, setSaving] = useState<number | null>(null)
+  const [saveResult, setSaveResult] = useState<'idle' | 'saved' | 'error'>('idle')
+  const [saveMessage, setSaveMessage] = useState('')
+
+  useEffect(() => {
+    let active = true
+    setListState({ kind: 'loading' })
+    api.get<Paginated<Recovery>>(recoveriesPath(period.id))
+      .then(page => {
+        if (!active) return
+        setRecoveries(page.results)
+        setValues(Object.fromEntries(page.results.map(item => [item.enrollment, formatGrade(item.value)])))
+        setListState({ kind: 'ready', data: page.results })
+      })
+      .catch(cause => {
+        if (active) setListState({ kind: 'error', message: describeError(cause) })
+      })
+    return () => {
+      active = false
+    }
+  }, [attempt, period.id])
+
+  const eligible = roster.flatMap(student => {
+    const subtotal = periodSubtotal(evaluations, grades, student.id)
+    if (subtotal == null) return []
+    const original = round2(subtotal)
+    if (original >= 6) return []
+    return [{ student, original }]
+  })
+
+  async function saveRecovery(enrollment: number) {
+    const raw = values[enrollment] ?? ''
+    const parsed = parseGrade(raw)
+    if (parsed === 'invalid') {
+      setSaveResult('error')
+      setSaveMessage('La recuperación debe estar entre 0.00 y 10.00 con hasta dos decimales.')
+      return
+    }
+    if (parsed == null) {
+      setSaveResult('error')
+      setSaveMessage('Escribe una nota de recuperación antes de guardar.')
+      return
+    }
+    const value = Math.min(parsed, 6)
+    const existing = recoveries.find(item => item.enrollment === enrollment)
+    setSaving(enrollment)
+    setSaveResult('idle')
+    setSaveMessage('')
+    try {
+      const saved = existing
+        ? await api.patch<Recovery>(`recoveries/${existing.id}/`, { value })
+        : await api.post<Recovery>('recoveries/', { period: period.id, enrollment, value })
+      setRecoveries(current => [...current.filter(item => item.enrollment !== enrollment), saved]
+        .sort((a, b) => a.student_name.localeCompare(b.student_name)))
+      setValues(current => ({ ...current, [enrollment]: formatGrade(saved.value) }))
+      setSaveResult('saved')
+      setSaveMessage('Recuperación guardada. La nota original se conserva; el tope de 6.00 se aplica solo si mejora el subtotal.')
+      onChanged()
+    } catch (cause) {
+      setSaveResult('error')
+      setSaveMessage(describeError(cause))
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  return (
+    <section className="gradebook-block" aria-labelledby="recovery-heading">
+      <div className="resource-heading">
+        <h3 id="recovery-heading">Recuperación de {period.name}</h3>
+      </div>
+      <p className="resource-description">Solo quienes tienen un subtotal menor que 6.00 pueden recuperar. La nota se topa a 6.00 y reemplaza al subtotal únicamente si es mayor; la original no se borra.</p>
+      {listState.kind === 'loading' && <LoadingPanel message="Cargando recuperaciones…" />}
+      {listState.kind === 'error' && <ErrorPanel message={listState.message} onRetry={() => setAttempt(value => value + 1)} />}
+      {listState.kind === 'ready' && eligible.length === 0 && (
+        <p className="record-empty">Nadie es elegible: no hay subtotales menores que 6.00 en este período.</p>
+      )}
+      {listState.kind === 'ready' && eligible.length > 0 && (
+        <>
+          <ul className="recovery-list">
+            {eligible.map(({ student, original }) => {
+              const raw = values[student.id] ?? ''
+              const parsed = parseGrade(raw)
+              const invalid = parsed === 'invalid'
+              const effective = parsed == null || invalid ? null : Math.min(parsed, 6)
+              const finalTotal = parsed == null || invalid ? original : applyRecovery(original, parsed)
+              return (
+                <li key={student.id} className="recovery-row">
+                  <div className="recovery-student">
+                    <strong>{student.student_name}</strong>
+                    <small>NIE {student.student_nie} · subtotal {formatGrade(original)}</small>
+                  </div>
+                  <div className="recovery-field">
+                    <label htmlFor={`recovery-${student.id}`} className="sr-only">Recuperación de {student.student_name}</label>
+                    <input
+                      id={`recovery-${student.id}`}
+                      inputMode="decimal"
+                      value={raw}
+                      aria-invalid={invalid || undefined}
+                      onChange={event => {
+                        setValues(current => ({ ...current, [student.id]: event.target.value }))
+                        setSaveResult('idle')
+                        setSaveMessage('')
+                      }}
+                      placeholder="6.00"
+                      disabled={saving === student.id}
+                    />
+                    {invalid && <span className="field-error">Nota inválida.</span>}
+                  </div>
+                  <div className="recovery-effect" aria-live="polite">
+                    <span>Resultado</span>
+                    <strong>{effective == null ? formatGrade(original) : formatGrade(finalTotal)}</strong>
+                    {parsed != null && !invalid && parsed > 6 && <small>Se topa a 6.00</small>}
+                  </div>
+                  <Button onClick={() => saveRecovery(student.id)} disabled={saving === student.id}>
+                    {saving === student.id ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
+                    {saving === student.id ? 'Guardando…' : 'Guardar'}
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+          {saveResult !== 'idle' && (
+            <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
+              {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+              <div><strong>{saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+type GradePreviewRow = { row: number; nie: string; note: string; enrollment: Enrollment | null; error: string | null }
+type RubricPreviewLevel = { name: string; points: string; description: string; pointsError: string | null }
+type RubricPreviewCriterion = { name: string; weight: string; weightError: string | null; levels: RubricPreviewLevel[] }
+
+function previewGrades(text: string, roster: Enrollment[]): { headerOk: boolean; rows: GradePreviewRow[] } {
+  const parsed = parseCsv(text)
+  if (parsed.length === 0) return { headerOk: false, rows: [] }
+  const [header] = parsed
+  const headerOk = header[0]?.trim() === 'NIE' && header[1]?.trim() === 'nota'
+  const dataRows = parsed.slice(1)
+  const seen = new Set<string>()
+  const rows = dataRows.map((cells, index) => {
+    const nie = (cells[0] ?? '').trim()
+    const note = (cells[1] ?? '').trim()
+    const enrollment = roster.find(item => item.student_nie === nie) ?? null
+    let error: string | null = null
+    if (!nie) error = 'Falta el NIE.'
+    else if (seen.has(nie)) error = 'NIE repetido en el archivo.'
+    else if (enrollment == null) error = 'NIE fuera de la nómina activa.'
+    else if (note !== '') {
+      const grade = parseGrade(note)
+      if (grade === 'invalid') error = 'Nota inválida (0.00–10.00).'
+    }
+    if (nie) seen.add(nie)
+    return { row: index + 2, nie, note, enrollment, error }
+  })
+  return { headerOk, rows }
+}
+
+function previewRubric(text: string): { headerOk: boolean; criteria: RubricPreviewCriterion[]; totalWeight: number } {
+  const parsed = parseCsv(text)
+  if (parsed.length === 0) return { headerOk: false, criteria: [], totalWeight: 0 }
+  const [header] = parsed
+  const headerOk = header[0]?.trim() === 'criterio' && header[1]?.trim() === 'peso' && header[2]?.trim() === 'nivel' && header[3]?.trim() === 'puntos'
+  const criteria: RubricPreviewCriterion[] = []
+  const byName = new Map<string, RubricPreviewCriterion>()
+  for (const cells of parsed.slice(1)) {
+    const name = (cells[0] ?? '').trim()
+    const weight = (cells[1] ?? '').trim()
+    const levelName = (cells[2] ?? '').trim()
+    const points = (cells[3] ?? '').trim()
+    const description = (cells[4] ?? '').trim()
+    if (!name && !weight && !levelName && !points) continue
+    let criterion = byName.get(name)
+    if (!criterion) {
+      criterion = { name, weight, weightError: null, levels: [] }
+      byName.set(name, criterion)
+      criteria.push(criterion)
+    }
+    criterion.levels.push({
+      name: levelName,
+      points,
+      description,
+      pointsError: parseGrade(points) === 'invalid' || parseGrade(points) == null ? 'Puntos inválidos (0–10).' : null,
+    })
+  }
+  for (const criterion of criteria) {
+    criterion.weightError = parseWeight(criterion.weight) === 'invalid' ? 'Peso inválido (0–100).' : null
+  }
+  const totalWeight = criteria.reduce((sum, criterion) => (
+    sum + (parseWeight(criterion.weight) === 'invalid' ? 0 : (parseWeight(criterion.weight) as number))
+  ), 0)
+  return { headerOk, criteria, totalWeight: round2(totalWeight) }
+}
+
+function CsvPanel({ evaluation, roster, onClose, onChanged }: {
+  evaluation: Evaluation
+  roster: Enrollment[]
+  onClose: () => void
+  onChanged: () => void
+}) {
+  const [mode, setMode] = useState<'grades' | 'rubric'>('grades')
+  const [file, setFile] = useState<File | null>(null)
+  const [fileText, setFileText] = useState('')
+  const [fileError, setFileError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [confirmResult, setConfirmResult] = useState<'idle' | 'saved' | 'error'>('idle')
+  const [confirmMessage, setConfirmMessage] = useState('')
+  const [confirmErrors, setConfirmErrors] = useState<{ row: number; message: string }[]>([])
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+
+  useEscape(onClose)
+
+  function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0] ?? null
+    setConfirmResult('idle')
+    setConfirmMessage('')
+    setConfirmErrors([])
+    setExportError('')
+    setFileError('')
+    if (!selected) {
+      setFile(null)
+      setFileText('')
+      return
+    }
+    setFile(selected)
+    const reader = new FileReader()
+    reader.onload = () => {
+      setFileText(typeof reader.result === 'string' ? reader.result : '')
+    }
+    reader.onerror = () => {
+      setFileError('No pudimos leer el archivo. Guárdalo como UTF-8 (separado por coma) e inténtalo de nuevo.')
+    }
+    reader.readAsText(selected)
+  }
+
+  function resetImport() {
+    setFile(null)
+    setFileText('')
+    setFileError('')
+    setConfirmResult('idle')
+    setConfirmMessage('')
+    setConfirmErrors([])
+  }
+
+  async function confirmImport() {
+    if (!file) return
+    const endpoint = mode === 'grades'
+      ? `evaluations/${evaluation.id}/import-grades/`
+      : `evaluations/${evaluation.id}/import-rubric/`
+    const body = new FormData()
+    body.append('file', file)
+    setConfirming(true)
+    setConfirmResult('idle')
+    setConfirmMessage('')
+    setConfirmErrors([])
+    try {
+      await api.upload<unknown>(endpoint, body)
+      setConfirmResult('saved')
+      setConfirmMessage(mode === 'grades'
+        ? 'Notas importadas. Ninguna fila se aplicó por separado: el proceso fue atómico.'
+        : 'Rúbrica importada y versionada. Las valoraciones previas conservan su versión.')
+      resetFileKeepSuccess()
+      onChanged()
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.errors && cause.errors.length > 0) {
+        setConfirmResult('error')
+        setConfirmMessage('El archivo tiene errores. No se aplicó ningún cambio. Corrige las filas indicadas e inténtalo de nuevo.')
+        setConfirmErrors(cause.errors.map(item => ({ row: item.row ?? 0, message: item.message ?? 'Fila inválida.' })))
+      } else {
+        setConfirmResult('error')
+        setConfirmMessage(describeError(cause))
+      }
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  function resetFileKeepSuccess() {
+    setFile(null)
+    setFileText('')
+  }
+
+  async function exportFile() {
+    const endpoint = mode === 'grades'
+      ? `evaluations/${evaluation.id}/export-grades/`
+      : `evaluations/${evaluation.id}/export-rubric/`
+    setExporting(true)
+    setExportError('')
+    try {
+      const text = await api.exportCsv(endpoint)
+      const filename = mode === 'grades'
+        ? `notas-evaluacion-${evaluation.id}.csv`
+        : `rubrica-evaluacion-${evaluation.id}.csv`
+      triggerDownload(filename, text)
+    } catch (cause) {
+      setExportError(describeError(cause))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const gradesPreview = mode === 'grades' && fileText ? previewGrades(fileText, roster) : null
+  const rubricPreview = mode === 'rubric' && fileText ? previewRubric(fileText) : null
+  const previewErrors = mode === 'grades'
+    ? (gradesPreview ? gradesPreview.rows.filter(row => row.error) : [])
+    : (rubricPreview ? rubricPreview.criteria.filter(criterion => criterion.weightError || criterion.levels.some(level => level.pointsError)) : [])
+
+  return (
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`CSV de ${evaluation.name}`}>
+      <div className="modal">
+        <div className="modal-header">
+          <div>
+            <p className="section-kicker">CSV</p>
+            <h3>{evaluation.name}</h3>
+          </div>
+          <Button variant="ghost" onClick={onClose} aria-label="Cerrar CSV"><X aria-hidden="true" /></Button>
+        </div>
+
+        <div className="admin-tabs" role="tablist" aria-label="Tipo de CSV">
+          <button type="button" role="tab" aria-selected={mode === 'grades'} className={`tab-button${mode === 'grades' ? ' is-active' : ''}`} onClick={() => { setMode('grades'); resetImport() }}>
+            <FileSpreadsheet aria-hidden="true" />Notas
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'rubric'} className={`tab-button${mode === 'rubric' ? ' is-active' : ''}`} onClick={() => { setMode('rubric'); resetImport() }}>
+            <ClipboardList aria-hidden="true" />Rúbrica
+          </button>
+        </div>
+
+        <div className="csv-help">
+          Los archivos se leen y generan en <strong>UTF-8</strong> con <strong>coma</strong> como separador. Al exportar se neutralizan celdas interpretables como fórmula.
+        </div>
+
+        <div className="csv-actions">
+          <Button variant="outline" onClick={exportFile} disabled={exporting}>
+            {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
+            {exporting ? 'Exportando…' : mode === 'grades' ? 'Exportar notas' : 'Exportar rúbrica'}
+          </Button>
+          {exportError && <div className="form-error" role="alert">{exportError}</div>}
+        </div>
+
+        <div className="csv-import">
+          <label className="csv-file-label" htmlFor={`csv-file-${evaluation.id}-${mode}`}>
+            <Upload aria-hidden="true" />Elegir archivo para importar
+            <input id={`csv-file-${evaluation.id}-${mode}`} type="file" accept=".csv,text/csv" onChange={onFileChange} />
+          </label>
+          {fileError && <div className="form-error" role="alert">{fileError}</div>}
+        </div>
+
+        {fileText && mode === 'grades' && gradesPreview && (
+          <div className="csv-preview">
+            {!gradesPreview.headerOk && (
+              <div className="form-error" role="alert">El encabezado debe ser exactamente «NIE,nota» en UTF-8 con coma.</div>
+            )}
+            <p className="csv-preview-summary" aria-live="polite">
+              {gradesPreview.rows.length} fila{gradesPreview.rows.length === 1 ? '' : 's'} detectada{gradesPreview.rows.length === 1 ? '' : 's'}.
+              {previewErrors.length > 0 ? ` ${previewErrors.length} con error.` : ' Sin errores aparentes.'}
+            </p>
+            <table className="grade-table csv-table">
+              <thead><tr><th>Fila</th><th>NIE</th><th>Estudiante</th><th>Nota</th><th>Estado</th></tr></thead>
+              <tbody>
+                {gradesPreview.rows.map(row => (
+                  <tr key={row.row}>
+                    <td>{row.row}</td>
+                    <td>{row.nie || '—'}</td>
+                    <td>{row.enrollment ? row.enrollment.student_name : '—'}</td>
+                    <td>{row.note === '' ? <span className="pending-label">Pendiente</span> : row.note}</td>
+                    <td>{row.error ? <span className="csv-error">{row.error}</span> : <Badge variant="success">OK</Badge>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {fileText && mode === 'rubric' && rubricPreview && (
+          <div className="csv-preview">
+            {!rubricPreview.headerOk && (
+              <div className="form-error" role="alert">El encabezado debe ser «criterio,peso,nivel,puntos,descripcion» en UTF-8 con coma.</div>
+            )}
+            <p className="csv-preview-summary" aria-live="polite">
+              {rubricPreview.criteria.length} criterio{rubricPreview.criteria.length === 1 ? '' : 's'}; pesos suman {formatGrade(rubricPreview.totalWeight)}%.
+              {Math.abs(rubricPreview.totalWeight - 100) > 0.005 && <span className="csv-error"> Los pesos deben sumar 100%.</span>}
+            </p>
+            {rubricPreview.criteria.map(criterion => (
+              <div key={criterion.name || 'sin-nombre'} className="csv-criterion">
+                <strong>{criterion.name || 'Sin nombre'}</strong> <small>{criterion.weight}%</small>
+                {criterion.weightError && <span className="csv-error"> {criterion.weightError}</span>}
+                <ul>
+                  {criterion.levels.map((level, index) => (
+                    <li key={index}>{level.name || 'Sin nombre'} · {level.points} {level.pointsError && <span className="csv-error">{level.pointsError}</span>}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {file && (
+          <div className="csv-confirm">
+            <Button onClick={confirmImport} disabled={confirming}>
+              {confirming ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Upload aria-hidden="true" />}
+              {confirming ? 'Importando…' : 'Confirmar importación'}
+            </Button>
+            <Button variant="ghost" onClick={resetImport}>Cancelar</Button>
+          </div>
+        )}
+
+        {confirmResult !== 'idle' && (
+          <div className={`save-message is-${confirmResult}`} role={confirmResult === 'saved' ? 'status' : 'alert'}>
+            {confirmResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+            <div>
+              <strong>{confirmResult === 'saved' ? 'Importado' : 'No se importó'}</strong>
+              <p>{confirmMessage}</p>
+              {confirmErrors.length > 0 && (
+                <ul className="csv-error-list">
+                  {confirmErrors.map((item, index) => (
+                    <li key={index}>Fila {item.row}: {item.message}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 
