@@ -2,7 +2,7 @@
 
 Gestión docente para bachillerato en El Salvador. Se parte de un solo centro educativo y de docentes que hoy mantienen copias distintas del MVP. La nueva aplicación debe ofrecer una base compartida, permisos claros y entregas utilizables desde el arranque.
 
-**Estado:** E0 verificada técnicamente con Docker, PostgreSQL, hot reload y producción local; lista para prueba docente. E1–E8 pendientes. Dokploy/HTTPS real y CI remota aún no probados. Ver [evidencia E0](docs/acceptance/E0.md).
+**Estado:** E0 verificada técnicamente y E1 implementada/verificada con Docker, PostgreSQL, sesión, matrícula y asignaciones; la prueba de uso del centro sigue pendiente. E2–E8 pendientes. Dokploy/HTTPS real y CI remota aún no probados. Ver [evidencia E0](docs/acceptance/E0.md) y [evidencia E1](docs/acceptance/E1.md).
 
 ## Stack y arranque
 
@@ -22,7 +22,17 @@ docker compose --env-file .env -f compose.yaml -f compose.prod.yaml up -d --buil
 
 **Docker habilitado y arranque comprobado.** Desarrollo disponible en http://localhost:5173; los tres servicios tienen comprobación de salud. No ejecutar al mismo tiempo la vista previa sin Docker: comparte el puerto 5173.
 
-### Vista previa E0 opcional sin Docker
+### Acceso E1 y prueba desde móvil
+
+Con el stack dev activo, crear datos sintéticos y usuarios demo (requiere `DEBUG=true` y `DEMO_PASSWORD`; no hay contraseña fija en el repositorio):
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo
+```
+
+Los usuarios demo son `direccion`, `subdireccion`, `secretaria`, `docente.a`, `docente.b` e `inactivo`. La contraseña se entrega por entorno, no se versiona. Para abrir desde un teléfono en la misma red, ajustar `DEV_BIND_IP=0.0.0.0`, `VITE_ALLOWED_HOSTS`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con la IP LAN del host y visitar `http://<IP>:5173`. Es acceso solo de desarrollo; no acredita TLS ni Dokploy. Si la IP cambia, actualizar la configuración y recrear los servicios.
+
+### Vista previa opcional sin Docker
 
 Requiere Node 24+ y Python 3.14/uv. No usa datos del MVP:
 
@@ -32,7 +42,7 @@ uv sync --locked --project backend
 python scripts/dev-local.py
 ```
 
-Abrir **http://localhost:5173**. Esta vista previa usa SQLite explícito en `.local/e0.sqlite3`, solo para E0; no acredita PostgreSQL ni producción. `Ctrl+C` detiene ambos servidores. Permite comprobar conexión API, fallo/reintento y recarga; aún no hay módulos académicos. El administrador existe, pero no hay credenciales predeterminadas.
+Abrir **http://localhost:5173**. Esta vista previa usa SQLite explícito en `.local/e0.sqlite3`; no acredita PostgreSQL ni producción. `Ctrl+C` detiene ambos servidores. Permite probar E1, pero no crea usuarios demo automáticamente: ejecute `seed_demo` con las mismas variables o cree las cuentas por el admin. No hay credenciales predeterminadas.
 
 ## Navegación
 

@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0 está disponible para probar en Docker; E1–E8 siguen pendientes.** Las secciones futuras describen el uso previsto y sus nombres exactos se ajustarán al implementar. No asuma que una opción futura ya está disponible.
+**E0 y E1 están disponibles para probar en Docker; E2–E8 siguen pendientes.** Las secciones futuras describen el uso previsto y sus nombres exactos se ajustarán al implementar. No asuma que una opción futura ya está disponible.
 
 ## E0 — Reconocer la aplicación
 
@@ -10,7 +10,15 @@ En el equipo de desarrollo, abra **http://localhost:5173**. Debe aparecer «Serv
 
 ## E1 — Acceder y revisar el grupo
 
-Use su cuenta personal, seleccione año y asignación y contraste la nómina. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Coordinación prepara matrícula y asignaciones con los permisos concedidos.
+Entre con el usuario y la contraseña que le entregue coordinación. La pantalla de acceso no permite crear cuentas ni recuperar contraseñas; si no funciona, comuníquese con coordinación sin compartir su clave.
+
+**Docente:** después de entrar verá «Tus grupos» con sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
+
+**Secretaría:** en «Estudiantes y matrículas» registre NIE, nombres y apellidos; luego cree la matrícula eligiendo sección. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
+
+**Dirección/subdirección:** en «Catálogos» prepare años, secciones y materias; en «Asignaciones» vincule docente, materia y sección; en «Docentes» cree cuentas y active o desactive docentes. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
+
+Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordinación la asignación de rol; no use una cuenta técnica para tareas docentes.
 
 ## E2 — Registrar asistencia
 

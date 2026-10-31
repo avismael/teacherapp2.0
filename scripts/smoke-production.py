@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke HTTP de E0 tras arrancar Compose prod; no escribe datos ni simula TLS."""
+"""Smoke HTTP de E0/E1 tras arrancar Compose prod; no escribe datos ni simula TLS."""
 
 import argparse
 import json
@@ -39,6 +39,26 @@ def main():
     for path in ("/api/health/", "/api/ready/"):
         _, body = get(path)
         assert json.loads(body)["status"] == "ok", path
+
+    session_headers, session_body = get("/api/auth/session/")
+    session = json.loads(session_body)
+    assert session["authenticated"] is False, "Sesión anónima inesperada"
+    assert "csrftoken" in session_headers.get("Set-Cookie", ""), "Falta cookie CSRF"
+    get("/api/students/", expected=401)
+    request = Request(
+        urljoin(args.base_url, "/api/auth/login/"),
+        data=json.dumps({"username": "nadie", "password": "sin-token"}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        response = opener.open(request, timeout=10)
+    except HTTPError as error:
+        response = error
+    with response:
+        status, body = response.code, response.read()
+    assert status == 403, f"/api/auth/login/: HTTP {status}, esperado 403 sin CSRF"
+    assert json.loads(body)["code"] == "csrf_failed", body
     assets = re.findall(rb'(?:src|href)="(/assets/[^\"]+)"', html)
     assert assets, "No se encontraron assets compilados"
     for asset in assets:
@@ -50,8 +70,11 @@ def main():
             response_headers, _ = get(path, expected=308, headers=headers)
             assert response_headers["Location"] == path + "/", response_headers["Location"]
     get("/api/health/", expected=400, headers={"Host": "e0-untrusted.invalid"})
-    print("PASS: interfaz, assets, admin, readiness, redirects relativos y Host rechazado.")
-    print("No acredita TLS, sesión autenticada ni despliegue Dokploy.")
+    print(
+        "PASS: interfaz, assets, admin, readiness, sesión anónima, CSRF, "
+        "permiso anónimo, redirects relativos y Host rechazado."
+    )
+    print("No acredita TLS, login válido, datos privados ni despliegue Dokploy.")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Requisitos
 
-Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y está lista para probar. E1–E8 pendientes.
+Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y E1 está implementada/verificada técnicamente. La aceptación de uso del centro sigue pendiente; E2–E8 no implementadas.
 
 | ID | Entrega | Capacidad y resultado esperado |
 |---|---|---|

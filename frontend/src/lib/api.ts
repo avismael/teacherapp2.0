@@ -1,0 +1,91 @@
+export class ApiError extends Error {
+  status: number
+  code?: string
+  fields?: Record<string, string[]>
+
+  constructor(status: number, message: string, code?: string, fields?: Record<string, string[]>) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.fields = fields
+  }
+}
+
+let csrfToken = ''
+let unauthorizedHandler: (() => void) | null = null
+
+export function setCsrfToken(token: string) {
+  csrfToken = token
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler
+}
+
+function parseError(status: number, data: unknown): ApiError {
+  if (!data || typeof data !== 'object') {
+    return new ApiError(status, 'No pudimos completar la solicitud. Inténtalo de nuevo.')
+  }
+  const body = data as Record<string, unknown>
+  const fields: Record<string, string[]> = {}
+  for (const [key, value] of Object.entries(body)) {
+    if (key === 'detail' || key === 'code') continue
+    if (Array.isArray(value) && value.every(item => typeof item === 'string')) {
+      fields[key] = value as string[]
+    }
+  }
+  const detail = typeof body.detail === 'string' ? body.detail : null
+  const firstField = Object.values(fields)[0]?.[0]
+  const message = detail ?? firstField ?? 'Revisa los datos marcados e inténtalo de nuevo.'
+  return new ApiError(
+    status,
+    message,
+    typeof body.code === 'string' ? body.code : undefined,
+    Object.keys(fields).length ? fields : undefined,
+  )
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase()
+  const headers = new Headers(init.headers)
+  headers.set('Accept', 'application/json')
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && csrfToken) {
+    headers.set('X-CSRFToken', csrfToken)
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`/api/${path}`, {
+      ...init,
+      method,
+      headers,
+      credentials: 'same-origin',
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      'No pudimos conectar con el servicio. Revisa la conexión e inténtalo de nuevo.',
+    )
+  }
+
+  const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
+  if (!response.ok) {
+    if (response.status === 401 && path !== 'auth/login/') unauthorizedHandler?.()
+    throw parseError(response.status, data)
+  }
+  return data as T
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>(path),
+  post: <T>(path: string, body: unknown) =>
+    request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
+  patch: <T>(path: string, body: unknown) =>
+    request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+}
+
+export function listPath(path: string) {
+  return `${path}?page_size=100`
+}

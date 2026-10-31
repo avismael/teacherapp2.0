@@ -1,9 +1,24 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-from core import views
+from core import api, views
+
+router = DefaultRouter()
+router.register("academic-years", api.AcademicYearViewSet, basename="academic-year")
+router.register("sections", api.SectionViewSet, basename="section")
+router.register("subjects", api.SubjectViewSet, basename="subject")
+router.register("students", api.StudentViewSet, basename="student")
+router.register("enrollments", api.EnrollmentViewSet, basename="enrollment")
+router.register("assignments", api.AssignmentViewSet, basename="assignment")
+router.register("teachers", api.TeacherViewSet, basename="teacher")
 
 urlpatterns = [
     path("health/", views.health, name="health"),
     path("ready/", views.ready, name="ready"),
     path("overview/", views.overview, name="overview"),
+    path("auth/csrf/", api.CsrfView.as_view(), name="auth-csrf"),
+    path("auth/session/", api.SessionView.as_view(), name="auth-session"),
+    path("auth/login/", api.LoginView.as_view(), name="auth-login"),
+    path("auth/logout/", api.LogoutView.as_view(), name="auth-logout"),
+    path("", include(router.urls)),
 ]

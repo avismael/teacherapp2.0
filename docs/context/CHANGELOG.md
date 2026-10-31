@@ -16,6 +16,15 @@
 - Guiones, instrucciones operativas y matriz de tareas actualizados. E0 continúa en desarrollo por las verificaciones Docker pendientes.
 - Integración Graphify y perfiles de agentes locales creados; grafo final se genera sobre este estado documental.
 
+## 2026-10-30 — E1 acceso, matrícula y asignaciones
+
+- Contrato `docs/api-e1.md` y ADR 0002 con roles confirmados: dirección/subdirección gestionan asignaciones y docentes; secretaría gestiona estudiantes y matrículas; docentes solo consultan su ámbito.
+- Backend con sesión Django/CSRF same-origin, grupos de rol, API paginada, permisos por objeto, aislamiento docente, validaciones de integridad y semilla demo condicionada a DEBUG.
+- Frontend con acceso, cierre y expiración de sesión, panel administrativo por pestañas y vista «Tus grupos»/nómina para docentes; estados vacíos y errores amigables.
+- Verificación: 19 pruebas backend, 12 frontend, Ruff, TypeScript y build aprobados; recorrido Playwright móvil por LAN con creación de año/sección/materia, estudiante/matrícula, asignación, duplicado rechazado y nómina visible para el docente correcto.
+- Acceso LAN de desarrollo habilitado en `0.0.0.0:5173` con hosts/CSRF ajustados; la prueba en el teléfono real y la aceptación de uso del centro siguen pendientes.
+- Documentación, guía docente, permisos, modelo de datos y estado actualizados. Sin TLS/Dokploy real ni CI remota.
+
 ## 2026-10-30 — E0 verificada en Docker
 
 - Acceso al daemon confirmado; bloqueo inicial resuelto.

@@ -5,7 +5,9 @@ services:
     environment:
       DEBUG: "true"
       SECRET_KEY: ${SECRET_KEY:-local-development-only-not-for-production}
-      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,192.168.1.6}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://192.168.1.6:5173}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     command: [sh, -c, "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"]
     volumes:
       - ./backend:/app
@@ -15,9 +17,9 @@ services:
       target: development
     environment:
       API_PROXY_TARGET: http://backend:8000
-      VITE_ALLOWED_HOSTS: ${VITE_ALLOWED_HOSTS:-}
+      VITE_ALLOWED_HOSTS: ${VITE_ALLOWED_HOSTS:-*}
     ports:
-      - "127.0.0.1:5173:5173"
+      - "${DEV_BIND_IP:-0.0.0.0}:5173:5173"
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:5173/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 5s

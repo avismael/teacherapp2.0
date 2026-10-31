@@ -1,0 +1,315 @@
+import json
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from core.models import AcademicYear, Assignment, Enrollment, Section, Student, Subject
+from core.permissions import ROLE_DIRECTOR, ROLE_NAMES, ROLE_SECRETARY, ROLE_TEACHER
+
+User = get_user_model()
+PASSWORD = "ClaveSegura123"
+
+
+class E1Base(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        for name in ROLE_NAMES:
+            Group.objects.create(name=name)
+        cls.year = AcademicYear.objects.create(name="2026")
+        cls.section_a = Section.objects.create(academic_year=cls.year, grade="1°", name="A")
+        cls.section_b = Section.objects.create(academic_year=cls.year, grade="1°", name="B")
+        cls.math = Subject.objects.create(name="Matemática")
+        cls.language = Subject.objects.create(name="Lengua")
+        cls.student_a = Student.objects.create(
+            nie="900000001", first_name="Ana", last_name="Martínez"
+        )
+        cls.student_b = Student.objects.create(
+            nie="900000002", first_name="Luis", last_name="Ramírez"
+        )
+        cls.enroll_a = Enrollment.objects.create(student=cls.student_a, section=cls.section_a)
+        cls.enroll_b = Enrollment.objects.create(student=cls.student_b, section=cls.section_b)
+        cls.teacher_a = cls.make_user("docente.a", ROLE_TEACHER)
+        cls.teacher_b = cls.make_user("docente.b", ROLE_TEACHER)
+        cls.director = cls.make_user("direccion", ROLE_DIRECTOR)
+        cls.secretary = cls.make_user("secretaria", ROLE_SECRETARY)
+        cls.no_role = cls.make_user("sin.rol", None)
+        cls.inactive = cls.make_user("inactivo", ROLE_TEACHER, is_active=False)
+        cls.assign_a = Assignment.objects.create(
+            teacher=cls.teacher_a, subject=cls.math, section=cls.section_a
+        )
+        cls.assign_b = Assignment.objects.create(
+            teacher=cls.teacher_b, subject=cls.language, section=cls.section_b
+        )
+
+    @classmethod
+    def make_user(cls, username, role, is_active=True):
+        user = User.objects.create_user(
+            username=username, password=PASSWORD, first_name=username, is_active=is_active
+        )
+        if role:
+            user.groups.add(Group.objects.get(name=role))
+        return user
+
+    def login(self, username):
+        response = self.client.post(
+            reverse("auth-login"),
+            data=json.dumps({"username": username, "password": PASSWORD}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        return response
+
+
+class SessionTests(E1Base):
+    def test_anonymous_session_is_explicit(self):
+        response = self.client.get(reverse("auth-session"))
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["authenticated"])
+        self.assertIsNone(data["user"])
+        self.assertTrue(data["csrfToken"])
+
+    def test_login_logout_flow(self):
+        data = self.login("docente.a").json()
+        self.assertTrue(data["authenticated"])
+        self.assertEqual(data["user"]["roles"], [ROLE_TEACHER])
+        self.assertTrue(data["user"]["permissions"]["manage_catalogs"] is False)
+        self.assertEqual(self.client.get(reverse("assignment-list")).status_code, 200)
+
+        response = self.client.post(reverse("auth-logout"))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["authenticated"])
+        self.assertEqual(self.client.get(reverse("assignment-list")).status_code, 401)
+
+    def test_invalid_and_inactive_credentials_are_rejected(self):
+        response = self.client.post(
+            reverse("auth-login"),
+            data=json.dumps({"username": "docente.a", "password": "incorrecta"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["code"], "invalid_credentials")
+
+        response = self.client.post(
+            reverse("auth-login"),
+            data=json.dumps({"username": "inactivo", "password": PASSWORD}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_login_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            reverse("auth-login"),
+            data=json.dumps({"username": "docente.a", "password": PASSWORD}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["code"], "csrf_failed")
+
+        token = client.get(reverse("auth-csrf")).json()["csrfToken"]
+        response = client.post(
+            reverse("auth-login"),
+            data=json.dumps({"username": "docente.a", "password": PASSWORD}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["authenticated"])
+
+    def test_anonymous_academic_api_is_401(self):
+        for name in ("student-list", "enrollment-list", "assignment-list", "teacher-list"):
+            with self.subTest(resource=name):
+                self.assertEqual(self.client.get(reverse(name)).status_code, 401)
+
+
+class TeacherScopeTests(E1Base):
+    def test_teacher_only_reads_own_assignment_and_roster(self):
+        self.login("docente.a")
+        data = self.client.get(reverse("assignment-list")).json()
+        self.assertEqual([item["id"] for item in data["results"]], [self.assign_a.pk])
+
+        self.assertEqual(
+            self.client.get(reverse("assignment-detail", args=[self.assign_b.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse("assignment-roster", args=[self.assign_b.pk])).status_code,
+            404,
+        )
+
+        roster = self.client.get(reverse("assignment-roster", args=[self.assign_a.pk])).json()
+        self.assertEqual([item["id"] for item in roster["results"]], [self.enroll_a.pk])
+        self.assertEqual(roster["results"][0]["student_nie"], "900000001")
+
+    def test_teacher_reads_only_own_students_and_enrollments(self):
+        self.login("docente.a")
+        students = self.client.get(reverse("student-list")).json()
+        self.assertEqual([item["id"] for item in students["results"]], [self.student_a.pk])
+        enrollments = self.client.get(reverse("enrollment-list")).json()
+        self.assertEqual([item["id"] for item in enrollments["results"]], [self.enroll_a.pk])
+
+    def test_teacher_cannot_write_catalogs_or_enrollments(self):
+        self.login("docente.a")
+        self.assertEqual(
+            self.client.post(
+                reverse("academic-year-list"),
+                data=json.dumps({"name": "2027"}),
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("enrollment-list"),
+                data=json.dumps(
+                    {"student": self.student_a.pk, "section": self.section_b.pk, "status": "active"}
+                ),
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+
+
+class AdministrationTests(E1Base):
+    def test_secretary_creates_student_and_enrollment_without_duplicates(self):
+        self.login("secretaria")
+        response = self.client.post(
+            reverse("student-list"),
+            data=json.dumps({"nie": "900000099", "first_name": "Elena", "last_name": "Ortiz"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        student_id = response.json()["id"]
+
+        response = self.client.post(
+            reverse("enrollment-list"),
+            data=json.dumps(
+                {"student": student_id, "section": self.section_a.pk, "status": "active"}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["academic_year"], self.year.pk)
+
+        duplicate = self.client.post(
+            reverse("enrollment-list"),
+            data=json.dumps(
+                {"student": student_id, "section": self.section_b.pk, "status": "active"}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(duplicate.status_code, 400)
+        self.assertIn("student", duplicate.json())
+        self.assertEqual(
+            Enrollment.objects.filter(student_id=student_id, status="active").count(), 1
+        )
+
+    def test_secretary_can_read_but_not_manage_catalogs_or_assignments(self):
+        self.login("secretaria")
+        self.assertEqual(self.client.get(reverse("assignment-list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("teacher-list")).status_code, 200)
+        self.assertEqual(
+            self.client.post(
+                reverse("academic-year-list"),
+                data=json.dumps({"name": "2027"}),
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+        response = self.client.post(
+            reverse("assignment-list"),
+            data=json.dumps(
+                {
+                    "teacher": self.teacher_a.pk,
+                    "subject": self.language.pk,
+                    "section": self.section_a.pk,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_director_manages_assignments_and_rejects_invalid_teacher(self):
+        self.login("direccion")
+        self.assertEqual(
+            self.client.get(reverse("student-list")).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("enrollment-list"),
+                data=json.dumps(
+                    {"student": self.student_a.pk, "section": self.section_b.pk, "status": "active"}
+                ),
+                content_type="application/json",
+            ).status_code,
+            403,
+        )
+        for teacher in (self.inactive, self.no_role):
+            with self.subTest(teacher=teacher.username):
+                response = self.client.post(
+                    reverse("assignment-list"),
+                    data=json.dumps(
+                        {
+                            "teacher": teacher.pk,
+                            "subject": self.math.pk,
+                            "section": self.section_a.pk,
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("teacher", response.json())
+
+        duplicate = self.client.post(
+            reverse("assignment-list"),
+            data=json.dumps(
+                {
+                    "teacher": self.teacher_a.pk,
+                    "subject": self.math.pk,
+                    "section": self.section_a.pk,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(duplicate.status_code, 400)
+
+        valid = self.client.post(
+            reverse("assignment-list"),
+            data=json.dumps(
+                {
+                    "teacher": self.teacher_a.pk,
+                    "subject": self.language.pk,
+                    "section": self.section_a.pk,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(valid.status_code, 201, valid.content)
+        self.assertEqual(valid.json()["academic_year"], self.year.pk)
+
+    def test_director_can_deactivate_teacher_and_new_assignments_are_blocked(self):
+        self.login("direccion")
+        response = self.client.patch(
+            reverse("teacher-detail", args=[self.teacher_b.pk]),
+            data=json.dumps({"is_active": False}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.teacher_b.refresh_from_db()
+        self.assertFalse(self.teacher_b.is_active)
+        response = self.client.post(
+            reverse("assignment-list"),
+            data=json.dumps(
+                {
+                    "teacher": self.teacher_b.pk,
+                    "subject": self.math.pk,
+                    "section": self.section_b.pk,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)

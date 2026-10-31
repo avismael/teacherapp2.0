@@ -1,0 +1,217 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { AuthProvider } from '@/lib/auth'
+
+const anonymous = { authenticated: false, user: null, csrfToken: 'csrf-anon' }
+const teacherSession = {
+  authenticated: true,
+  csrfToken: 'csrf-teacher',
+  user: {
+    id: 4,
+    username: 'docente.a',
+    full_name: 'Docente Grupo A',
+    roles: ['teacher'],
+    permissions: {
+      manage_catalogs: false,
+      manage_enrollments: false,
+      manage_assignments: false,
+      manage_teachers: false,
+    },
+  },
+}
+const assignment = {
+  id: 1,
+  teacher: 4,
+  subject: 1,
+  section: 1,
+  teacher_name: 'Docente Grupo A',
+  subject_name: 'Matemática',
+  section_name: '1° A (2026)',
+  grade: '1°',
+  academic_year: 1,
+  academic_year_name: '2026',
+}
+const roster = {
+  count: 1,
+  next: null,
+  previous: null,
+  results: [
+    {
+      id: 1,
+      student: 1,
+      section: 1,
+      status: 'active',
+      academic_year: 1,
+      student_name: 'Ana Martínez',
+      student_nie: '900000001',
+      section_name: '1° A (2026)',
+    },
+  ],
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function renderApp() {
+  return render(
+    <AuthProvider>
+      <App />
+    </AuthProvider>,
+  )
+}
+
+describe('Acceso E1', () => {
+  it('inicia sesión y muestra solo la asignación del docente', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/roster/')) return json(roster)
+        if (url.includes('/api/assignments/')) {
+          return json({ count: 1, next: null, previous: null, results: [assignment] })
+        }
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    expect(await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Usuario'), 'docente.a')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
+    expect(screen.getByText('Matemática')).toBeInTheDocument()
+    expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Matemática/ }))
+    expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
+    expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
+    expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()
+  })
+
+  it('muestra un error comprensible con credenciales inválidas', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) {
+          return json({ detail: 'Usuario o contraseña incorrectos.', code: 'invalid_credentials' }, 401)
+        }
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'docente.a')
+    await user.type(screen.getByLabelText('Contraseña'), 'incorrecta')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Usuario o contraseña incorrectos, o la cuenta está inactiva.',
+    )
+    expect(screen.getByRole('heading', { name: 'Entra a tu espacio docente' })).toBeInTheDocument()
+  })
+
+  it('orienta al docente que todavía no tiene asignaciones', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/assignments/')) {
+          return json({ count: 0, next: null, previous: null, results: [] })
+        }
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'docente.a')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Aún no tienes asignaciones' })).toBeInTheDocument()
+    expect(screen.getByText(/Solicita a coordinación/)).toBeInTheDocument()
+  })
+
+  it('explica cuando la cuenta no tiene rol académico', async () => {
+    const user = userEvent.setup()
+    const noRoleSession = {
+      authenticated: true,
+      csrfToken: 'csrf-no-role',
+      user: {
+        id: 9,
+        username: 'sin.rol',
+        full_name: 'Sin Rol',
+        roles: [],
+        permissions: {
+          manage_catalogs: false,
+          manage_enrollments: false,
+          manage_assignments: false,
+          manage_teachers: false,
+        },
+      },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(noRoleSession)
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'sin.rol')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Tu cuenta no tiene un rol académico' }),
+    ).toBeInTheDocument()
+  })
+
+  it('vuelve al acceso cuando la sesión expira durante una consulta', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/assignments/')) {
+          return json({ detail: 'No autenticado.', code: 'not_authenticated' }, 401)
+        }
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'docente.a')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(await screen.findByText(/Tu sesión terminó por inactividad/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Entra a tu espacio docente' })).toBeInTheDocument()
+  })
+})

@@ -22,9 +22,9 @@ npm --prefix frontend run build
 npm --prefix frontend run test
 ```
 
-`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas. Las 7 pruebas backend usan SimpleTestCase y simulan conexión para readiness; no acreditan integración PostgreSQL.
+`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (12 pruebas). Las 19 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1 con base de pruebas; no sustituyen la integración PostgreSQL.
 
-Las pruebas de integración E0 sí comprobaron PostgreSQL real, persistencia y HTTP mediante Compose. Checks en servicios ya iniciados:
+Las pruebas de integración E0/E1 sí comprobaron PostgreSQL real, persistencia y HTTP mediante Compose. Checks en servicios ya iniciados:
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py check
@@ -35,6 +35,23 @@ docker compose -f compose.yaml -f compose.dev.yaml exec -T frontend npm run buil
 ```
 
 Para esperar el arranque de los tres servicios: agregar `-d --wait --wait-timeout 180` a `up --build`. Frontend dev tiene una sonda HTTP de Vite. Un puerto 5173 ocupado requiere detener la vista previa nativa antes; si un inicio fallido dejó un frontend sin binding, recrear solo ese servicio con `up -d --no-deps --force-recreate frontend`.
+
+### Datos demo y acceso LAN (solo desarrollo)
+
+Con el stack dev levantado y migrado:
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo
+```
+
+La semilla exige `DEBUG=true`, es no destructiva y usa `DEMO_PASSWORD`; si se omite, genera e imprime una contraseña aleatoria. No hay contraseña fija en el repositorio. Crea los usuarios `direccion`, `subdireccion`, `secretaria`, `docente.a`, `docente.b` e `inactivo`, con roles y datos sintéticos para probar los recorridos. No ejecutarla en producción.
+
+Para abrir desde un teléfono en la misma red:
+
+1. Obtener la IP LAN del host (por ejemplo `ip -4 addr show | grep inet`).
+2. Ajustar `DEV_BIND_IP=0.0.0.0`, `VITE_ALLOWED_HOSTS`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` en `.env`/`compose.dev.yaml` para incluir esa IP y el puerto 5173.
+3. Recrear `backend` y `frontend` y abrir `http://<IP>:5173` en el móvil.
+4. Si la IP cambia, repetir el ajuste. No publicar el puerto 8000 ni PostgreSQL en producción; este acceso es solo de desarrollo y no acredita TLS ni Dokploy.
 
 Comprobaciones backend sin escribir en una base real (E0):
 

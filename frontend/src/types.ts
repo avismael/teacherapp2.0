@@ -1,0 +1,90 @@
+export type Role = 'director' | 'subdirector' | 'secretary' | 'teacher'
+
+export type Permissions = {
+  manage_catalogs: boolean
+  manage_enrollments: boolean
+  manage_assignments: boolean
+  manage_teachers: boolean
+}
+
+export type SessionUser = {
+  id: number
+  username: string
+  full_name: string
+  roles: Role[]
+  permissions: Permissions
+}
+
+export type SessionResponse = {
+  authenticated: boolean
+  user: SessionUser | null
+  csrfToken: string
+}
+
+export type Paginated<T> = {
+  count: number
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export type AcademicYear = {
+  id: number
+  name: string
+  start_date: string | null
+  end_date: string | null
+}
+
+export type Section = {
+  id: number
+  name: string
+  grade: string
+  academic_year: number
+  academic_year_name: string
+}
+
+export type Subject = {
+  id: number
+  name: string
+}
+
+export type Student = {
+  id: number
+  nie: string
+  first_name: string
+  last_name: string
+  full_name: string
+}
+
+export type Enrollment = {
+  id: number
+  student: number
+  section: number
+  status: 'active' | 'withdrawn'
+  academic_year: number
+  student_name: string
+  student_nie: string
+  section_name: string
+}
+
+export type Assignment = {
+  id: number
+  teacher: number
+  subject: number
+  section: number
+  teacher_name: string
+  subject_name: string
+  section_name: string
+  grade: string
+  academic_year: number
+  academic_year_name: string
+}
+
+export type Teacher = {
+  id: number
+  username: string
+  first_name: string
+  last_name: string
+  full_name: string
+  is_active: boolean
+}

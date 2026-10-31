@@ -1,0 +1,270 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+
+from core.models import (
+    AcademicYear,
+    Assignment,
+    Enrollment,
+    Section,
+    Student,
+    Subject,
+)
+from core.permissions import ROLE_TEACHER
+
+User = get_user_model()
+
+
+def clean_date_range(attrs, instance=None):
+    start = attrs.get("start_date", getattr(instance, "start_date", None))
+    end = attrs.get("end_date", getattr(instance, "end_date", None))
+    if start and end and start > end:
+        raise serializers.ValidationError(
+            {"end_date": "La fecha final no puede ser anterior a la fecha de inicio."}
+        )
+    return attrs
+
+
+class AcademicYearSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AcademicYear
+        fields = ["id", "name", "start_date", "end_date"]
+
+    def validate(self, attrs):
+        return clean_date_range(attrs, self.instance)
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre del año lectivo.")
+        return value
+
+
+class SubjectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Subject
+        fields = ["id", "name"]
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre de la materia.")
+        return value
+
+
+class SectionSerializer(serializers.ModelSerializer):
+    academic_year_name = serializers.CharField(source="academic_year.name", read_only=True)
+
+    class Meta:
+        model = Section
+        fields = ["id", "name", "grade", "academic_year", "academic_year_name"]
+        validators = []
+
+    def validate(self, attrs):
+        year = attrs.get("academic_year", getattr(self.instance, "academic_year", None))
+        grade = attrs.get("grade", getattr(self.instance, "grade", None))
+        name = attrs.get("name", getattr(self.instance, "name", None))
+        if year and grade and name:
+            duplicate = Section.objects.filter(academic_year=year, grade=grade, name=name)
+            if self.instance:
+                duplicate = duplicate.exclude(pk=self.instance.pk)
+            if duplicate.exists():
+                raise serializers.ValidationError(
+                    {"name": "Ya existe una sección con ese grado y nombre en el año."}
+                )
+        if (
+            self.instance
+            and year is not None
+            and year.pk != self.instance.academic_year_id
+            and (self.instance.enrollments.exists() or self.instance.assignments.exists())
+        ):
+            raise serializers.ValidationError(
+                {
+                    "academic_year": (
+                        "No puedes cambiar el año de una sección con matrículas o asignaciones."
+                    )
+                }
+            )
+        return attrs
+
+
+class StudentSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Student
+        fields = ["id", "nie", "first_name", "last_name", "full_name"]
+
+    def validate_nie(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el NIE del estudiante.")
+        return value
+
+
+class EnrollmentSerializer(serializers.ModelSerializer):
+    academic_year = serializers.IntegerField(source="academic_year_id", read_only=True)
+    student_name = serializers.CharField(source="student.full_name", read_only=True)
+    student_nie = serializers.CharField(source="student.nie", read_only=True)
+    section_name = serializers.CharField(source="section.__str__", read_only=True)
+
+    class Meta:
+        model = Enrollment
+        fields = [
+            "id",
+            "student",
+            "section",
+            "status",
+            "academic_year",
+            "student_name",
+            "student_nie",
+            "section_name",
+        ]
+        validators = []
+
+    def validate(self, attrs):
+        student = attrs.get("student", getattr(self.instance, "student", None))
+        section = attrs.get("section", getattr(self.instance, "section", None))
+        status = attrs.get("status", getattr(self.instance, "status", Enrollment.STATUS_ACTIVE))
+        if student is None or section is None:
+            return attrs
+        if section.academic_year.start_date and section.academic_year.end_date:
+            try:
+                section.academic_year.clean()
+            except DjangoValidationError as error:
+                raise serializers.ValidationError({"section": error.messages}) from error
+        same_section = Enrollment.objects.filter(student=student, section=section)
+        if self.instance:
+            same_section = same_section.exclude(pk=self.instance.pk)
+        if same_section.exists():
+            raise serializers.ValidationError(
+                {
+                    "section": (
+                        "El estudiante ya tiene una matrícula en esta sección; "
+                        "edítala en lugar de duplicarla."
+                    )
+                }
+            )
+        if status == Enrollment.STATUS_ACTIVE:
+            active = Enrollment.objects.filter(
+                student=student,
+                academic_year=section.academic_year,
+                status=Enrollment.STATUS_ACTIVE,
+            )
+            if self.instance:
+                active = active.exclude(pk=self.instance.pk)
+            if active.exists():
+                raise serializers.ValidationError(
+                    {
+                        "student": (
+                            "El estudiante ya tiene una matrícula activa este año; "
+                            "retírala antes de trasladarlo."
+                        )
+                    }
+                )
+        return attrs
+
+
+def validate_teacher_account(teacher):
+    if not teacher.is_active:
+        raise serializers.ValidationError(
+            {"teacher": "Solo se pueden asignar docentes con la cuenta activa."}
+        )
+    if not teacher.groups.filter(name=ROLE_TEACHER).exists():
+        raise serializers.ValidationError(
+            {"teacher": "El usuario seleccionado no tiene el rol de docente."}
+        )
+
+
+class AssignmentSerializer(serializers.ModelSerializer):
+    teacher_name = serializers.SerializerMethodField()
+    subject_name = serializers.CharField(source="subject.name", read_only=True)
+    section_name = serializers.CharField(source="section.__str__", read_only=True)
+    grade = serializers.CharField(source="section.grade", read_only=True)
+    academic_year = serializers.IntegerField(source="academic_year_id", read_only=True)
+    academic_year_name = serializers.CharField(source="academic_year.name", read_only=True)
+
+    class Meta:
+        model = Assignment
+        fields = [
+            "id",
+            "teacher",
+            "subject",
+            "section",
+            "teacher_name",
+            "subject_name",
+            "section_name",
+            "grade",
+            "academic_year",
+            "academic_year_name",
+        ]
+        validators = []
+
+    def get_teacher_name(self, obj):
+        return obj.teacher.get_full_name() or obj.teacher.get_username()
+
+    def validate_teacher(self, value):
+        validate_teacher_account(value)
+        return value
+
+    def validate(self, attrs):
+        teacher = attrs.get("teacher", getattr(self.instance, "teacher", None))
+        subject = attrs.get("subject", getattr(self.instance, "subject", None))
+        section = attrs.get("section", getattr(self.instance, "section", None))
+        if teacher and subject and section:
+            duplicate = Assignment.objects.filter(teacher=teacher, subject=subject, section=section)
+            if self.instance:
+                duplicate = duplicate.exclude(pk=self.instance.pk)
+            if duplicate.exists():
+                raise serializers.ValidationError(
+                    {
+                        "teacher": (
+                            "Esta asignación ya existe para el docente, la materia y la sección."
+                        )
+                    }
+                )
+        return attrs
+
+
+class TeacherSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    password = serializers.CharField(write_only=True, required=False, allow_blank=False)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "full_name",
+            "is_active",
+            "password",
+        ]
+        read_only_fields = ["id", "full_name"]
+        extra_kwargs = {"first_name": {"required": True}, "last_name": {"required": True}}
+
+    def get_full_name(self, obj):
+        return obj.get_full_name() or obj.get_username()
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get("password"):
+            raise serializers.ValidationError({"password": "Indica una contraseña inicial."})
+        return attrs
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        user = User.objects.create_user(password=password, **validated_data)
+        group, _ = Group.objects.get_or_create(name=ROLE_TEACHER)
+        user.groups.add(group)
+        return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance

@@ -1,6 +1,6 @@
 # Despliegue: Compose y Dokploy
 
-Builds y ejecución local dev/prod verificados con Docker y PostgreSQL. Producción se ensayó en el proyecto aislado `teacherapp-e0-prod`, detenido al terminar sin borrar volúmenes. No hay despliegue Dokploy ni TLS real acreditados.
+Builds y ejecución local dev/prod verificados con Docker y PostgreSQL. Producción se ensayó en los proyectos aislados `teacherapp-e0-prod` y `teacherapp-e1-prod`, detenidos al terminar. No hay despliegue Dokploy ni TLS real acreditados.
 
 ## Producción prevista
 
@@ -22,12 +22,12 @@ Solo `frontend` publica `127.0.0.1:${WEB_PORT:-8080}:80`; DB/backend permanecen 
 Usa datos ficticios y un proyecto separado de desarrollo:
 
 ```sh
-docker compose -p teacherapp-e0-prod --env-file .env.example -f compose.yaml -f compose.prod.yaml up -d --build --wait --wait-timeout 180
+docker compose -p teacherapp-e1-prod --env-file .env.example -f compose.yaml -f compose.prod.yaml up -d --build --wait --wait-timeout 240
 python scripts/smoke-production.py
-docker compose -p teacherapp-e0-prod --env-file .env.example -f compose.yaml -f compose.prod.yaml down
+docker compose -p teacherapp-e1-prod --env-file .env.example -f compose.yaml -f compose.prod.yaml down
 ```
 
-El smoke comprueba interfaz, assets, admin/estáticos, readiness, Host inválido y redirects relativos sin escribir datos. El `down` conserva los volúmenes; no agregar `-v` si contienen información que deba conservarse. Para una URL distinta usar `--base-url`.
+El smoke comprueba interfaz, assets, admin/estáticos, readiness, sesión anónima, cookie CSRF, rechazo CSRF, 401 sin sesión, Host inválido y redirects relativos sin escribir datos. El `down` conserva los volúmenes; no agregar `-v` si contienen información que deba conservarse. Para una URL distinta usar `--base-url`. El ensayo E1 se ejecutó en `127.0.0.1:8081`.
 
 Durante E0 se verificaron también marcadores sintéticos en PostgreSQL/medios/estáticos tras recreación, DB caída con readiness 503 y recuperación 200, usuario no root y DNS con IP backend distinta sin reiniciar Nginx. Las rutas `/admin` y `/api` redirigen relativamente, conservando esquema y puerto del navegador.
 
