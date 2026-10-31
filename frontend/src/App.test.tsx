@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -32,6 +32,13 @@ const assignment = {
   grade: '1°',
   academic_year: 1,
   academic_year_name: '2026',
+}
+const dashboard = {
+  date: '2026-10-30',
+  shift: 'morning',
+  shift_label: 'Mañana',
+  teacher: { attendance: [], contents: [], grading: [] },
+  coordination: null,
 }
 const roster = {
   count: 1,
@@ -75,6 +82,7 @@ describe('Acceso E1', () => {
         const url = String(input)
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
         if (url.includes('/roster/')) return json(roster)
         if (url.includes('/api/academic-years/')) return json({ count: 1, next: null, previous: null, results: [{ id: 1, name: '2026', start_date: '2026-01-01', end_date: '2026-12-31' }] })
         if (url.includes('/api/attendance-sessions/')) return json({ count: 0, next: null, previous: null, results: [] })
@@ -92,6 +100,9 @@ describe('Acceso E1', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
+    expect(await screen.findByRole('heading', { name: 'Resumen del día' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Módulos' })
+    await user.click(within(nav).getByRole('button', { name: 'Mis grupos' }))
     expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
     expect(screen.getByText('Matemática')).toBeInTheDocument()
     expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
@@ -137,6 +148,7 @@ describe('Acceso E1', () => {
         const url = String(input)
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
         if (url.includes('/api/assignments/')) {
           return json({ count: 0, next: null, previous: null, results: [] })
         }
@@ -150,6 +162,8 @@ describe('Acceso E1', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
+    const nav = screen.getByRole('navigation', { name: 'Módulos' })
+    await user.click(within(nav).getByRole('button', { name: 'Mis grupos' }))
     expect(await screen.findByRole('heading', { name: 'Aún no tienes asignaciones' })).toBeInTheDocument()
     expect(screen.getByText(/Solicita a coordinación/)).toBeInTheDocument()
   })
@@ -201,6 +215,9 @@ describe('Acceso E1', () => {
         const url = String(input)
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) {
+          return json({ detail: 'No autenticado.', code: 'not_authenticated' }, 401)
+        }
         if (url.includes('/api/assignments/')) {
           return json({ detail: 'No autenticado.', code: 'not_authenticated' }, 401)
         }

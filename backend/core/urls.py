@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from core import api, views
 from core.curriculum import ContentPlanViewSet
+from core.dashboard import DashboardView
 from core.kanban import KanbanViewSet
 
 router = DefaultRouter()
@@ -27,6 +28,7 @@ urlpatterns = [
     path("health/", views.health, name="health"),
     path("ready/", views.ready, name="ready"),
     path("overview/", views.overview, name="overview"),
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("auth/csrf/", api.CsrfView.as_view(), name="auth-csrf"),
     path("auth/session/", api.SessionView.as_view(), name="auth-session"),
     path("auth/login/", api.LoginView.as_view(), name="auth-login"),

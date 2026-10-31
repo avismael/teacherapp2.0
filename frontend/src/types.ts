@@ -292,3 +292,72 @@ export type SectionReport = {
   assignments: SectionReportAssignment[]
   students: SectionReportStudent[]
 }
+
+export type DashboardCounts = {
+  present: number
+  absent: number
+  permission: number
+  escape: number
+  pending: number
+}
+
+export type DashboardSectionAttendance = {
+  section: number
+  section_name: string
+  subjects?: string[]
+  assignment?: number
+  registered: boolean
+  complete: boolean
+  session: number | null
+  counts: DashboardCounts
+  total: number
+}
+
+export type DashboardContentSection = {
+  assignment: number
+  section_name: string
+  completed: number
+  total: number
+  in_progress: string[]
+}
+
+export type DashboardContent = {
+  plan: number
+  subject_name: string
+  grade: string
+  academic_year_name: string
+  sections: DashboardContentSection[]
+}
+
+export type DashboardGrading = {
+  period: number
+  period_name: string
+  subject_name: string
+  section_name: string
+  captured: number
+  total: number
+}
+
+export type DashboardOpenPeriod = DashboardGrading & { missing: number }
+
+export type DashboardResponse = {
+  date: string
+  shift: string
+  shift_label: string
+  teacher: {
+    attendance: DashboardSectionAttendance[]
+    contents: DashboardContent[]
+    grading: DashboardGrading[]
+  } | null
+  coordination: {
+    totals: { students: number; sections: number; teachers: number; assignments: number }
+    attendance: DashboardSectionAttendance[]
+    alerts: { section: number; section_name: string; reason: string }[]
+    periods: {
+      open: number
+      closed: number
+      pending_grades: number
+      open_periods: DashboardOpenPeriod[]
+    }
+  } | null
+}

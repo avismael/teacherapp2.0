@@ -2,6 +2,14 @@
 
 **E0–E6 están disponibles para prueba técnica en Docker; E7–E8 siguen pendientes.** E6 espera aprobación del entregable; la aceptación de uso del centro y prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
 
+## Inicio y navegación
+
+Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. En móvil, usa la **barra inferior** con Inicio, Grupos, Contenidos, Tareas o Administración según tu rol.
+
+**Inicio (docente):** muestra la asistencia de hoy por sección (registrada o sin registrar, con conteos), los contenidos en desarrollo y las notas pendientes. Cambia la fecha o el turno para revisar otro momento. **Tomar asistencia** abre la jornada en esa fecha y turno.
+
+**Inicio (coordinación/secretaría):** totales del centro, asistencia de hoy por sección, alertas de secciones sin registro y períodos con notas pendientes.
+
 ## E0 — Reconocer la aplicación
 
 Abra la dirección proporcionada por el centro. Identifique TeacherApp 2.0 y el estado del servicio. Si aparece error, reintente; si continúa, comunique hora y mensaje sin enviar datos de estudiantes. E0 no permite todavía registrar información académica.
@@ -12,7 +20,7 @@ En el equipo de desarrollo, abra **http://localhost:5173**. Debe aparecer «Serv
 
 Entre con el usuario y la contraseña que le entregue coordinación. La pantalla de acceso no permite crear cuentas ni recuperar contraseñas; si no funciona, comuníquese con coordinación sin compartir su clave.
 
-**Docente:** después de entrar verá «Tus grupos» con sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
+**Docente:** después de entrar verá **Inicio**; abre **Mis grupos** para ver sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
 
 **Secretaría:** en «Estudiantes y matrículas» registre NIE, nombres y apellidos; luego cree la matrícula eligiendo sección. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
 
@@ -25,9 +33,10 @@ Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordina
 1. En **Tus grupos**, abra una asignación. El sistema usa la sección de esa asignación para la jornada.
 2. Elija fecha y turno. Solo se aceptan fechas no futuras dentro del año lectivo; si el calendario no tiene límites, solicite a coordinación que los complete.
 3. Para cada estudiante activo elija **Presente**, **Ausente**, **Permiso**, **Escape** o deje **Pendiente**. Pendiente no equivale a Ausente.
-4. Revise el contador y pulse **Guardar asistencia**. El guardado es explícito: espere **«Asistencia guardada y confirmada por el servidor»**. El botón queda bloqueado mientras se envía.
-5. Reabra la misma fecha y turno para comprobar lo persistido. La jornada es única para la sección, aunque exista más de una asignatura.
-6. Para corregir su historial, cambie los estados y pulse **Guardar corrección**. La pantalla muestra quién creó/actualizó, cuándo y la versión.
+4. El **panel de estadísticas** se actualiza en vivo con los conteos de cada estado. Pulse una tarjeta para **copiar la lista** de ese estado, **Copiar resumen** para el detalle completo o **Copiar para WhatsApp** para un mensaje corto con conteos y ausentes. Si hay cambios sin guardar, el texto copiado lo indica.
+5. Revise el contador y pulse **Guardar asistencia**. El guardado es explícito: espere **«Asistencia guardada y confirmada por el servidor»**. El botón queda bloqueado mientras se envía.
+6. Reabra la misma fecha y turno para comprobar lo persistido. La jornada es única para la sección, aunque exista más de una asignatura.
+7. Para corregir su historial, cambie los estados y pulse **Guardar corrección**. La pantalla muestra quién creó/actualizó, cuándo y la versión.
 
 Si aparece **«No se pudo guardar»**, no suponga que se guardó: restablezca la conexión y reintente. Si aparece **«Necesitas recargar»**, otra pestaña o persona guardó primero; pulse **Recargar registro**, revise la versión actual y repita solo los cambios necesarios. El sistema no sobrescribe automáticamente el cambio ajeno.
 

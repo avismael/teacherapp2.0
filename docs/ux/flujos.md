@@ -2,6 +2,12 @@
 
 Diseño previsto en español, con contexto de año/sección/materia visible. Mostrar solo módulos entregados; identificar explícitamente funciones pendientes.
 
+## Estructura de navegación
+
+- **Escritorio:** panel lateral plegable con Inicio, Mis grupos, Contenidos, Tareas personales y Administración según permisos. El estado plegado se recuerda.
+- **Móvil:** barra inferior con iconos y etiqueta corta, área táctil mínima de 44 px y respeto al área segura; máximo cinco destinos.
+- **Inicio:** resumen accionable del día (asistencia, contenidos, notas y, para coordinación, totales y alertas).
+
 | Entrega | Recorrido usable | Estado alternativo obligatorio |
 |---|---|---|
 | E0 | Abrir inicio → reconocer TeacherApp y estado → consultar ayuda. | API no disponible con reintento; sin simular conexión exitosa. |

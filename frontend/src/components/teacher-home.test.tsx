@@ -696,3 +696,44 @@ describe('E5 — reportes', () => {
     expect(exportUrl).toContain('/api/sections/3/report/export/')
   })
 })
+
+describe('Estadísticas y copiar en asistencia', () => {
+  it('resume la jornada y copia resumen, lista por estado y WhatsApp', async () => {
+    vi.stubGlobal('fetch', mockBase(async () => json({})))
+    const user = await openAttendance()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    await user.click(screen.getAllByRole('radio', { name: /^Presente$/ })[0])
+    await user.click(screen.getAllByRole('radio', { name: /^Ausente$/ })[1])
+
+    expect(screen.getByRole('button', { name: 'Copiar lista: Presentes' })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Copiar lista: Ausentes' })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Copiar lista: Pendientes' })).toHaveTextContent('0')
+    expect(screen.getAllByText('Cambios sin guardar').length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: 'Copiar resumen' }))
+    const summary = String(writeText.mock.calls.at(-1)?.[0])
+    expect(summary).toContain('Resumen de asistencia')
+    expect(summary).toContain('Materia: Matemática')
+    expect(summary).toContain('Presentes: 1')
+    expect(summary).toContain('Ausentes: 1')
+    expect(summary).toContain('- Luis Pérez')
+    expect(summary).toContain('(borrador con cambios sin guardar)')
+
+    await user.click(screen.getByRole('button', { name: 'Copiar para WhatsApp' }))
+    const whatsapp = String(writeText.mock.calls.at(-1)?.[0])
+    expect(whatsapp).toContain('*Asistencia Matemática · 1° A (2026)*')
+    expect(whatsapp).toContain('Total: 2')
+    expect(whatsapp).toContain('Ausentes: Luis Pérez')
+
+    await user.click(screen.getByRole('button', { name: 'Copiar lista: Ausentes' }))
+    const absent = String(writeText.mock.calls.at(-1)?.[0])
+    expect(absent).toContain('Ausentes (1):')
+    expect(absent).toContain('- Luis Pérez')
+    expect(await screen.findByText('Copiado: Ausentes')).toBeInTheDocument()
+  })
+})

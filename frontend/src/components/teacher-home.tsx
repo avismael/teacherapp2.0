@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError, api, listPath } from '@/lib/api'
+import { copyText } from '@/lib/clipboard'
 import type {
   AcademicYear,
   Assignment,
@@ -163,10 +164,13 @@ type Selection =
   | { assignment: Assignment; mode: 'attendance' | 'grades' | 'report' }
   | null
 
-export function TeacherHome({ userId }: { userId: number }) {
+export function TeacherHome({ userId, initialAssignmentId, initialDate, initialShift }: {
+  userId: number; initialAssignmentId?: number; initialDate?: string; initialShift?: string
+}) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [selection, setSelection] = useState<Selection>(null)
+  const autoOpened = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -174,8 +178,15 @@ export function TeacherHome({ userId }: { userId: number }) {
     api
       .get<Paginated<Assignment>>(listPath('assignments/'))
       .then(page => {
-        if (active) {
-          setState({ kind: 'ready', data: page.results.filter(item => item.teacher === userId) })
+        if (!active) return
+        const list = page.results.filter(item => item.teacher === userId)
+        setState({ kind: 'ready', data: list })
+        if (!autoOpened.current && initialAssignmentId) {
+          const target = list.find(item => item.id === initialAssignmentId)
+          if (target) {
+            autoOpened.current = true
+            setSelection({ assignment: target, mode: 'attendance' })
+          }
         }
       })
       .catch(cause => {
@@ -184,10 +195,10 @@ export function TeacherHome({ userId }: { userId: number }) {
     return () => {
       active = false
     }
-  }, [attempt, userId])
+  }, [attempt, userId, initialAssignmentId])
 
   if (selection?.mode === 'attendance') {
-    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} />
+    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} />
   }
   if (selection?.mode === 'grades') {
     return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} />
@@ -270,7 +281,7 @@ function dateBounds(assignment: Assignment, year?: AcademicYear) {
   return { min, max }
 }
 
-function initialDate(assignment: Assignment) {
+function defaultAttendanceDate(assignment: Assignment) {
   const { min, max } = dateBounds(assignment)
   if (min && max < min) return min
   return max || todayIso()
@@ -307,18 +318,26 @@ function formatTimestamp(value: string) {
     : new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium', timeStyle: 'short' }).format(parsed)
 }
 
-function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
+function AttendanceView({ assignment, onBack, initialDate: preferredDate, initialShift: preferredShift }: {
+  assignment: Assignment; onBack: () => void; initialDate?: string; initialShift?: string
+}) {
   const [state, setState] = useState<RequestState<{ roster: Enrollment[]; year?: AcademicYear; session: AttendanceSession | null }>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [date, setDate] = useState(() => initialDate(assignment))
-  const [shift, setShift] = useState(SHIFT_OPTIONS[0].value)
+  const [date, setDate] = useState(() => preferredDate ?? defaultAttendanceDate(assignment))
+  const [shift, setShift] = useState(preferredShift ?? SHIFT_OPTIONS[0].value)
   const [draft, setDraft] = useState<Record<number, DraftStatus>>({})
   const [baseline, setBaseline] = useState<Record<number, DraftStatus>>({})
   const [saving, setSaving] = useState(false)
   const [saveResult, setSaveResult] = useState<'idle' | 'saved' | 'error' | 'conflict'>('idle')
   const [saveMessage, setSaveMessage] = useState('')
+  const [copyMessage, setCopyMessage] = useState('')
+  const copyTimer = useRef<number | null>(null)
   const saveLock = useRef(false)
   const dirty = !sameDraft(draft, baseline)
+
+  useEffect(() => () => {
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -431,6 +450,79 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
     ? state.data.roster.filter(enrollment => draft[enrollment.id] == null).length
     : 0
 
+  const counts = { present: 0, absent: 0, permission: 0, escape: 0, pending: 0 }
+  if (state.kind === 'ready') {
+    for (const enrollment of state.data.roster) {
+      const status = draft[enrollment.id]
+      if (status) counts[status] += 1
+      else counts.pending += 1
+    }
+  }
+  const shiftLabel = SHIFT_OPTIONS.find(option => option.value === shift)?.label ?? shift
+  const displayDate = date.split('-').reverse().join('/')
+  const countLabels: Record<string, string> = {
+    pending: 'Pendientes', present: 'Presentes', absent: 'Ausentes',
+    permission: 'Permisos', escape: 'Escapes',
+  }
+  const keyFor = (value: DraftStatus) => value ?? 'pending'
+  const countFor = (value: DraftStatus) => (value ? counts[value] : counts.pending)
+  const rosterTotal = state.kind === 'ready' ? state.data.roster.length : 0
+  function namesFor(value: DraftStatus) {
+    if (state.kind !== 'ready') return []
+    return state.data.roster
+      .filter(enrollment => (draft[enrollment.id] ?? null) === value)
+      .map(enrollment => enrollment.student_name)
+  }
+  const draftNote = dirty ? '\n(borrador con cambios sin guardar)' : ''
+  function listText(value: DraftStatus) {
+    const names = namesFor(value)
+    return names.length ? names.map(name => `- ${name}`).join('\n') : '- Sin estudiantes en este estado'
+  }
+  function statusCopy(value: DraftStatus) {
+    return [
+      `${assignment.subject_name} · ${assignment.section_name}`,
+      `${displayDate} · Turno ${shiftLabel}`,
+      `${countLabels[keyFor(value)]} (${countFor(value)}):`,
+      listText(value),
+    ].join('\n') + draftNote
+  }
+  function summaryCopy() {
+    const lines = [
+      'Resumen de asistencia',
+      `Materia: ${assignment.subject_name}`,
+      `Sección: ${assignment.section_name}`,
+      `Fecha: ${displayDate} · Turno: ${shiftLabel}`,
+      `Total: ${rosterTotal}`,
+    ]
+    for (const option of ATTENDANCE_OPTIONS) {
+      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)}`)
+    }
+    lines.push('')
+    for (const option of ATTENDANCE_OPTIONS) {
+      lines.push(`${countLabels[keyFor(option.value)]} (${countFor(option.value)}):`, listText(option.value), '')
+    }
+    return lines.join('\n').trimEnd() + draftNote
+  }
+  function whatsappCopy() {
+    const lines = [
+      `*Asistencia ${assignment.subject_name} · ${assignment.section_name}*`,
+      `${displayDate} · Turno ${shiftLabel}`,
+      `Total: ${rosterTotal}`,
+    ]
+    for (const option of ATTENDANCE_OPTIONS) {
+      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)}`)
+    }
+    const absent = namesFor('absent')
+    lines.push('', `Ausentes: ${absent.length ? absent.join(', ') : 'ninguno'}`)
+    return lines.join('\n') + draftNote
+  }
+  async function copy(label: string, text: string) {
+    const ok = await copyText(text)
+    setCopyMessage(ok ? `Copiado: ${label}` : 'No se pudo copiar. Selecciona el texto manualmente.')
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+    copyTimer.current = window.setTimeout(() => setCopyMessage(''), 2500)
+  }
+
   return (
     <section className="content-section" aria-labelledby="attendance-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
@@ -490,6 +582,34 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
       )}
       {state.kind === 'ready' && state.data.roster.length > 0 && (
         <>
+          <div className="attendance-stats" aria-label="Estadísticas de la jornada">
+            <div className="attendance-stat-grid">
+              {ATTENDANCE_OPTIONS.map(option => {
+                const key = keyFor(option.value)
+                return <button
+                  type="button"
+                  key={key}
+                  className={`attendance-stat attendance-stat-${key}`}
+                  onClick={() => void copy(countLabels[key], statusCopy(option.value))}
+                  aria-label={`Copiar lista: ${countLabels[key]}`}
+                >
+                  <span>{countLabels[key]}</span>
+                  <strong>{countFor(option.value)}</strong>
+                  <small>Copiar lista</small>
+                </button>
+              })}
+            </div>
+            <div className="attendance-copy-actions">
+              <Button variant="outline" onClick={() => void copy('resumen', summaryCopy())}>
+                <Copy aria-hidden="true" />Copiar resumen
+              </Button>
+              <Button variant="outline" onClick={() => void copy('WhatsApp', whatsappCopy())}>
+                <MessageCircle aria-hidden="true" />Copiar para WhatsApp
+              </Button>
+              {dirty && <span className="attendance-dirty-note">Cambios sin guardar</span>}
+            </div>
+            {copyMessage && <p className="attendance-copy-feedback" role="status">{copyMessage}</p>}
+          </div>
           <div className="attendance-help">
             <strong>Pendiente no equivale a Ausente.</strong> Marca solo lo comprobado y guarda de forma explícita.
           </div>
