@@ -145,3 +145,120 @@ class Assignment(models.Model):
 
     def __str__(self):
         return f"{self.teacher} · {self.subject} · {self.section}"
+
+
+class AttendanceSession(models.Model):
+    SHIFT_MORNING = "morning"
+    SHIFT_AFTERNOON = "afternoon"
+    SHIFT_CHOICES = [
+        (SHIFT_MORNING, "Mañana"),
+        (SHIFT_AFTERNOON, "Tarde"),
+    ]
+
+    assignment = models.ForeignKey(
+        Assignment, on_delete=models.PROTECT, related_name="attendance_sessions"
+    )
+    section = models.ForeignKey(
+        Section, on_delete=models.PROTECT, related_name="attendance_sessions", editable=False
+    )
+    date = models.DateField()
+    shift = models.CharField(max_length=20, choices=SHIFT_CHOICES)
+    version = models.PositiveIntegerField(default=1)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_attendance_sessions",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-date", "shift", "section_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["section", "date", "shift"],
+                name="unique_attendance_session_section_date_shift",
+            ),
+            models.CheckConstraint(
+                condition=Q(shift__in=["morning", "afternoon"]),
+                name="attendance_session_shift_valid",
+            ),
+            models.CheckConstraint(condition=Q(version__gte=1), name="attendance_version_positive"),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.section = self.assignment.section
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.section} · {self.date} · {self.get_shift_display()}"
+
+
+class AttendanceEntry(models.Model):
+    STATUS_PRESENT = "present"
+    STATUS_ABSENT = "absent"
+    STATUS_PERMISSION = "permission"
+    STATUS_ESCAPE = "escape"
+    STATUS_CHOICES = [
+        (STATUS_PRESENT, "Presente"),
+        (STATUS_ABSENT, "Ausente"),
+        (STATUS_PERMISSION, "Permiso"),
+        (STATUS_ESCAPE, "Escape"),
+    ]
+
+    session = models.ForeignKey(
+        AttendanceSession, on_delete=models.CASCADE, related_name="attendance_entries"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.PROTECT, related_name="attendance_entries"
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["enrollment__student__last_name", "enrollment__student__first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "enrollment"], name="unique_attendance_entry_enrollment"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["present", "absent", "permission", "escape"]),
+                name="attendance_entry_status_valid",
+            ),
+        ]
+
+
+class AttendanceAudit(models.Model):
+    ACTION_CREATED = "created"
+    ACTION_CORRECTED = "corrected"
+    ACTION_CHOICES = [
+        (ACTION_CREATED, "Creación"),
+        (ACTION_CORRECTED, "Corrección"),
+    ]
+
+    session = models.ForeignKey(
+        AttendanceSession, on_delete=models.CASCADE, related_name="audit_trail"
+    )
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    version = models.PositiveIntegerField()
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="attendance_audits"
+    )
+    changes = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "version"], name="unique_attendance_audit_version"
+            ),
+            models.CheckConstraint(
+                condition=Q(action__in=["created", "corrected"]),
+                name="attendance_audit_action_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(version__gte=1), name="attendance_audit_version_positive"
+            ),
+        ]

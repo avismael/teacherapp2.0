@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -33,12 +34,28 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--password", help="Contraseña común para las cuentas de demostración.")
         parser.add_argument("--year", help="Nombre del año lectivo (por defecto, 2026).")
+        parser.add_argument(
+            "--start-date", type=date.fromisoformat, help="Inicio del año (AAAA-MM-DD)."
+        )
+        parser.add_argument("--end-date", type=date.fromisoformat, help="Fin del año (AAAA-MM-DD).")
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("seed_demo solo está permitido con DEBUG=true.")
         password = options["password"] or os.environ.get("DEMO_PASSWORD") or get_random_string(14)
         year_name = options["year"] or "2026"
+        start_date = options["start_date"]
+        end_date = options["end_date"]
+        if bool(start_date) != bool(end_date):
+            raise CommandError("Indica --start-date y --end-date juntos.")
+        if start_date is None:
+            if len(year_name) != 4 or not year_name.isdigit():
+                raise CommandError("Un año sin formato AAAA requiere --start-date y --end-date.")
+            numeric_year = int(year_name)
+            start_date = date(numeric_year, 1, 1)
+            end_date = date(numeric_year, 12, 31)
+        if start_date > end_date:
+            raise CommandError("La fecha final no puede ser anterior a la fecha de inicio.")
 
         group_names = (ROLE_TEACHER, ROLE_DIRECTOR, ROLE_SUBDIRECTOR, ROLE_SECRETARY)
         groups = {name: Group.objects.get_or_create(name=name)[0] for name in group_names}
@@ -56,6 +73,15 @@ class Command(BaseCommand):
             user.groups.set([groups[role] for role in roles])
 
         year, _ = AcademicYear.objects.get_or_create(name=year_name)
+        missing_dates = []
+        if year.start_date is None:
+            year.start_date = start_date
+            missing_dates.append("start_date")
+        if year.end_date is None:
+            year.end_date = end_date
+            missing_dates.append("end_date")
+        if missing_dates:
+            year.save(update_fields=missing_dates)
         section_a, _ = Section.objects.get_or_create(academic_year=year, grade="1°", name="A")
         section_b, _ = Section.objects.get_or_create(academic_year=year, grade="1°", name="B")
         math, _ = Subject.objects.get_or_create(name="Matemática")

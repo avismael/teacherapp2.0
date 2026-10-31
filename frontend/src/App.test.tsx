@@ -76,6 +76,8 @@ describe('Acceso E1', () => {
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
         if (url.includes('/roster/')) return json(roster)
+        if (url.includes('/api/academic-years/')) return json({ count: 1, next: null, previous: null, results: [{ id: 1, name: '2026', start_date: '2026-01-01', end_date: '2026-12-31' }] })
+        if (url.includes('/api/attendance-sessions/')) return json({ count: 0, next: null, previous: null, results: [] })
         if (url.includes('/api/assignments/')) {
           return json({ count: 1, next: null, previous: null, results: [assignment] })
         }
@@ -98,6 +100,7 @@ describe('Acceso E1', () => {
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
     expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar asistencia' })).toBeInTheDocument()
   })
 
   it('muestra un error comprensible con credenciales inválidas', async () => {

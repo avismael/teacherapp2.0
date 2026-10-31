@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0 y E1 están disponibles para probar en Docker; E2–E8 siguen pendientes.** Las secciones futuras describen el uso previsto y sus nombres exactos se ajustarán al implementar. No asuma que una opción futura ya está disponible.
+**E0–E2 están disponibles para prueba técnica en Docker; E3–E8 siguen pendientes.** E2 aún necesita aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
 
 ## E0 — Reconocer la aplicación
 
@@ -22,7 +22,16 @@ Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordina
 
 ## E2 — Registrar asistencia
 
-Compruebe asignación y fecha, marque los estados autorizados y revise pendientes. Guarde y espere confirmación; vuelva a consultar la fecha para verificar. Una casilla sin registrar no debe interpretarse como ausencia. Corrija por el flujo autorizado; si falla la red, no dé por guardados los cambios.
+1. En **Tus grupos**, abra una asignación. El sistema usa la sección de esa asignación para la jornada.
+2. Elija fecha y turno. Solo se aceptan fechas no futuras dentro del año lectivo; si el calendario no tiene límites, solicite a coordinación que los complete.
+3. Para cada estudiante activo elija **Presente**, **Ausente**, **Permiso**, **Escape** o deje **Pendiente**. Pendiente no equivale a Ausente.
+4. Revise el contador y pulse **Guardar asistencia**. El guardado es explícito: espere **«Asistencia guardada y confirmada por el servidor»**. El botón queda bloqueado mientras se envía.
+5. Reabra la misma fecha y turno para comprobar lo persistido. La jornada es única para la sección, aunque exista más de una asignatura.
+6. Para corregir su historial, cambie los estados y pulse **Guardar corrección**. La pantalla muestra quién creó/actualizó, cuándo y la versión.
+
+Si aparece **«No se pudo guardar»**, no suponga que se guardó: restablezca la conexión y reintente. Si aparece **«Necesitas recargar»**, otra pestaña o persona guardó primero; pulse **Recargar registro**, revise la versión actual y repita solo los cambios necesarios. El sistema no sobrescribe automáticamente el cambio ajeno.
+
+No existe eliminación de jornadas. Dirección/subdirección pueden corregir y secretaría puede consultar, pero no crear ni corregir. Si falta alguien o aparece una matrícula incorrecta, informe a coordinación/secretaría; no cree duplicados ni use otra sección. La asistencia no altera notas en E2.
 
 ## E3 — Registrar notas
 

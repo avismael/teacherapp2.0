@@ -68,14 +68,21 @@ assert not any('Docker bloqueado' in n['label'] for n in snapshot['nodes'])
 technical_results = [e for e in snapshot['edges'] if e['relation'] == 'has_recorded_technical_result']
 e0_technical_results = [e for e in technical_results if e['source_file'] == 'docs/acceptance/E0.md']
 e1_technical_results = [e for e in technical_results if e['source_file'] == 'docs/acceptance/E1.md']
+e2_technical_results = [e for e in technical_results if e['source_file'] == 'docs/acceptance/E2.md']
 assert len(e0_technical_results) == 4
 assert {e['source_line'] for e in e0_technical_results} == {85, 86, 87, 88}
 assert len(e1_technical_results) == 3
 assert {e['source_line'] for e in e1_technical_results} == {10, 22, 34}
+assert len(e2_technical_results) == 3
+assert {e['source_line'] for e in e2_technical_results} == {10, 20, 31}
 assert len([e for e in snapshot['edges'] if e['relation'] == 'work_supports_criterion'
             and e['source_file'] == 'docs/tasks/E1.md']) == 4
 assert len([e for e in snapshot['edges'] if e['relation'] == 'has_partial_e1_validation_scope']) == 4
+assert len([e for e in snapshot['edges'] if e['relation'] == 'work_supports_criterion'
+            and e['source_file'] == 'docs/tasks/E2.md']) == 6
+assert len([e for e in snapshot['edges'] if e['relation'] == 'has_partial_e2_validation_scope']) == 7
 assert any(n['label'] == 'Aceptación de uso E1 no firmada' for n in snapshot['nodes'])
+assert any(n['label'] == 'Aceptación de uso E2 y dispositivo físico pendientes' for n in snapshot['nodes'])
 
 queries = {}
 expected_labels = {
@@ -88,12 +95,16 @@ expected_labels = {
     'Aislamiento docente': 'Aislamiento docente de asignaciones y nómina',
     'Aceptación de uso E1': 'Aceptación de uso E1 no firmada',
     'TLS Dokploy E1': 'Dokploy y TLS real pendientes sin sesión autenticada acreditada',
+    'E2 verificada técnicamente': 'E2 implementada y verificada técnicamente con aceptación docente pendiente',
+    'Conflicto E2': 'Conflicto E2 409 sin sobrescritura',
+    'Aceptación de uso E2': 'Aceptación de uso E2 y dispositivo físico pendientes',
 }
 for terms in ('matrícula asignación', 'hot reload', 'privacidad migración',
                'Docker desbloqueado', 'Producción local aislada', 'CI preparada',
                'Histórico E0', 'Aceptación de uso docente',
                'E1 verificada técnicamente', 'Aislamiento docente',
-               'Aceptación de uso E1', 'TLS Dokploy E1'):
+                'Aceptación de uso E1', 'TLS Dokploy E1',
+                'E2 verificada técnicamente', 'Conflicto E2', 'Aceptación de uso E2'):
     capture = io.StringIO()
     with redirect_stdout(capture):
         runner.query(ROOT, terms)
@@ -110,7 +121,8 @@ audit = {'source_count': len(current), 'source_kinds': dict(Counter(h['kind'] fo
           'hashes_match': True, 'semantic_snapshot_hash_matches': True,
           'exports_nonempty': list(exports), 'html_document_present': True,
           'technical_e0_criteria_with_recorded_result': len(e0_technical_results),
-          'technical_e1_criteria_with_recorded_result': len(e1_technical_results),
+           'technical_e1_criteria_with_recorded_result': len(e1_technical_results),
+           'technical_e2_criteria_with_recorded_result': len(e2_technical_results),
          'graph_nodes': len(graph['nodes']), 'graph_edges': len(graph['links']),
          'extraction_nodes': len(extraction['nodes']), 'extraction_edges': len(extraction['edges']),
          'node_methods': dict(Counter(n.get('extraction_method') for n in extraction['nodes'])),
@@ -132,10 +144,10 @@ audit = {'source_count': len(current), 'source_kinds': dict(Counter(h['kind'] fo
          'published_graph_has_dangling_endpoints': False,
          'source_state_excluded': 'docs/context/STATE.md' not in current,
            'limits': ['Partial host semantics; E0/E1 technical checks are attributed to recorded evidence, not rerun by graph agent.',
-                      'Historical Docker permission block resolved; current E0 and E1 technical verification recorded.',
-                      'Center acceptance, real Dokploy/TLS, authenticated production session over TLS and remote GitHub CI not accredited.',
+                       'Historical Docker permission block resolved; current E0, E1 and E2 technical verification recorded.',
+                       'Center/use acceptance, physical-device E2 test, real Dokploy/TLS, authenticated production session over TLS and remote GitHub CI not accredited.',
                       'Compose YAML, Nginx config, Dockerfiles and CI YAML are not directly extracted; changes evidenced by acceptance documentation.',
-                      'Backup/restore and E2-E8 capabilities remain pending.',
+                       'E2 has technical evidence but no approved effect on grades; backup/restore and E3-E8 capabilities remain pending.',
                      'Raw AST external/unresolved endpoints and repeated-edge collapse retained in extraction/diagnostics.']}
 runner.dump(OUT / 'verification.json', audit)
 print(json.dumps({k: v for k, v in audit.items() if k not in ('ast_sources', 'dangling_raw_edges')}, indent=2, ensure_ascii=False))

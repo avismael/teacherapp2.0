@@ -80,6 +80,29 @@ export type Assignment = {
   academic_year_name: string
 }
 
+export type AttendanceStatus = 'present' | 'absent' | 'permission' | 'escape'
+
+export type AttendanceEntry = {
+  enrollment: number
+  student_name: string
+  student_nie: string
+  status: AttendanceStatus | null
+}
+
+export type AttendanceSession = {
+  id: number
+  assignment: number
+  section: number
+  date: string
+  shift: string
+  version: number
+  entries: AttendanceEntry[]
+  created_by_name: string
+  updated_by_name: string
+  created_at: string
+  updated_at: string
+}
+
 export type Teacher = {
   id: number
   username: string

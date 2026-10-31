@@ -1,12 +1,12 @@
 # Requisitos
 
-Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y E1 está implementada/verificada técnicamente. La aceptación de uso del centro sigue pendiente; E2–E8 no implementadas.
+Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y E1/E2 están implementadas/verificadas técnicamente. La aceptación de uso del centro sigue pendiente; E3–E8 no implementadas.
 
 | ID | Entrega | Capacidad y resultado esperado |
 |---|---|---|
 | R00 | E0 | Inicio navegable en español, estado del servicio y recuperación ante error; desarrollo reproducible. |
 | R01 | E1 | Acceso y cierre de sesión; alta de año, secciones, estudiantes, matrícula, materias y asignaciones; docente ve solo su ámbito. |
-| R02 | E2 | Registrar, corregir y consultar asistencia por fecha y matrícula, sin duplicados. |
+| R02 | E2 | Registrar, corregir y consultar asistencia por sección, fecha, turno y matrícula, sin duplicados ni sobrescritura concurrente. Implementación técnica verificada; aceptación docente pendiente. |
 | R03 | E3 | Registrar evaluaciones y notas con configuración aprobada; mostrar cálculo explicable y estado de guardado. |
 | R04 | E4 | Rúbricas, recuperación y CSV con previsualización y errores por fila; preservar notas anteriores. |
 | R05 | E5 | Reportes consistentes, cierre y reapertura autorizados y auditados. |

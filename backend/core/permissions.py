@@ -43,6 +43,10 @@ def is_teacher(user):
     return has_any_role(user, ROLE_TEACHER)
 
 
+def is_coordination(user):
+    return has_any_role(user, *COORDINATION_ROLES)
+
+
 def session_permissions(user):
     return {
         "manage_catalogs": can_manage_catalogs(user),
@@ -84,3 +88,25 @@ class AssignmentPermission(RolePermission):
 class TeacherPermission(RolePermission):
     read_roles = (ROLE_DIRECTOR, ROLE_SUBDIRECTOR, ROLE_SECRETARY)
     write_roles = COORDINATION_ROLES
+
+
+class AttendancePermission(RolePermission):
+    read_roles = ROLE_NAMES
+    write_roles = (*COORDINATION_ROLES, ROLE_TEACHER)
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        if getattr(view, "action", None) == "create":
+            return ROLE_TEACHER in user_roles(request.user)
+        return True
+
+    def has_object_permission(self, request, view, obj):
+        roles = user_roles(request.user)
+        if roles & set(COORDINATION_ROLES):
+            return True
+        if request.method in SAFE_METHODS and ROLE_SECRETARY in roles:
+            return True
+        if ROLE_TEACHER not in roles:
+            return False
+        return obj.section.assignments.filter(teacher=request.user).exists()

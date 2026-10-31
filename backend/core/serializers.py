@@ -6,6 +6,9 @@ from rest_framework import serializers
 from core.models import (
     AcademicYear,
     Assignment,
+    AttendanceAudit,
+    AttendanceEntry,
+    AttendanceSession,
     Enrollment,
     Section,
     Student,
@@ -268,3 +271,128 @@ class TeacherSerializer(serializers.ModelSerializer):
             instance.set_password(password)
         instance.save()
         return instance
+
+
+class AttendanceEntryInputSerializer(serializers.Serializer):
+    enrollment = serializers.IntegerField(min_value=1)
+    status = serializers.ChoiceField(
+        choices=AttendanceEntry.STATUS_CHOICES, allow_null=True, required=True
+    )
+
+
+class AttendanceSessionCreateSerializer(serializers.Serializer):
+    assignment = serializers.PrimaryKeyRelatedField(queryset=Assignment.objects.all())
+    date = serializers.DateField()
+    shift = serializers.ChoiceField(choices=AttendanceSession.SHIFT_CHOICES)
+    entries = AttendanceEntryInputSerializer(many=True, required=False, default=list)
+
+    def validate_entries(self, value):
+        enrollment_ids = [item["enrollment"] for item in value]
+        if len(enrollment_ids) != len(set(enrollment_ids)):
+            raise serializers.ValidationError("No repitas una matrícula en la misma jornada.")
+        return value
+
+
+class AttendanceSessionCorrectionSerializer(serializers.Serializer):
+    version = serializers.IntegerField(min_value=1, required=True)
+    entries = AttendanceEntryInputSerializer(many=True, required=True)
+
+    def validate_entries(self, value):
+        enrollment_ids = [item["enrollment"] for item in value]
+        if len(enrollment_ids) != len(set(enrollment_ids)):
+            raise serializers.ValidationError("No repitas una matrícula en la misma corrección.")
+        return value
+
+
+class AttendanceAuditSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+    action_label = serializers.CharField(source="get_action_display", read_only=True)
+
+    class Meta:
+        model = AttendanceAudit
+        fields = [
+            "id",
+            "action",
+            "action_label",
+            "version",
+            "actor",
+            "actor_name",
+            "changes",
+            "created_at",
+        ]
+
+    def get_actor_name(self, obj):
+        return obj.actor.get_full_name() or obj.actor.get_username()
+
+
+class AttendanceSessionSerializer(serializers.ModelSerializer):
+    section_name = serializers.CharField(source="section.__str__", read_only=True)
+    assignment_subject = serializers.CharField(source="assignment.subject.name", read_only=True)
+    shift_label = serializers.CharField(source="get_shift_display", read_only=True)
+    created_by_name = serializers.SerializerMethodField()
+    updated_by_name = serializers.SerializerMethodField()
+    entries = serializers.SerializerMethodField()
+    audit_trail = AttendanceAuditSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = AttendanceSession
+        fields = [
+            "id",
+            "assignment",
+            "assignment_subject",
+            "section",
+            "section_name",
+            "date",
+            "shift",
+            "shift_label",
+            "version",
+            "entries",
+            "created_by",
+            "created_by_name",
+            "updated_by_name",
+            "created_at",
+            "updated_at",
+            "audit_trail",
+        ]
+
+    def get_created_by_name(self, obj):
+        return obj.created_by.get_full_name() or obj.created_by.get_username()
+
+    def get_updated_by_name(self, obj):
+        audit = list(obj.audit_trail.all())
+        actor = audit[-1].actor if audit else obj.created_by
+        return actor.get_full_name() or actor.get_username()
+
+    def get_entries(self, obj):
+        details = {entry.enrollment_id: entry for entry in obj.attendance_entries.all()}
+        active = list(
+            obj.section.enrollments.filter(status=Enrollment.STATUS_ACTIVE).select_related(
+                "student"
+            )
+        )
+        active_ids = {enrollment.pk for enrollment in active}
+        historical = [
+            entry.enrollment
+            for enrollment_id, entry in details.items()
+            if enrollment_id not in active_ids
+        ]
+        enrollments = sorted(
+            [*active, *historical],
+            key=lambda item: (item.student.last_name, item.student.first_name, item.pk),
+        )
+        return [
+            {
+                "enrollment": enrollment.pk,
+                "student": enrollment.student_id,
+                "student_name": enrollment.student.full_name,
+                "student_nie": enrollment.student.nie,
+                "enrollment_status": enrollment.status,
+                "status": details[enrollment.pk].status if enrollment.pk in details else None,
+                "status_label": (
+                    details[enrollment.pk].get_status_display()
+                    if enrollment.pk in details
+                    else None
+                ),
+            }
+            for enrollment in enrollments
+        ]

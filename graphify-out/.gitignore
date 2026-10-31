@@ -2,3 +2,5 @@
 cache/
 .staging-*/
 __pycache__/
+# Estado transitorio de Graphify; los datos publicados (graph.json, informe, wiki) sí se versionan.
+.graphify_*

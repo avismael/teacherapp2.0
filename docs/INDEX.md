@@ -4,9 +4,9 @@
 
 1. `context/STATE.md`: estado operativo y evidencia, administrados por el coordinador; si no existe, pedir su actualización.
 2. [Tareas](tasks/README.md): alcance, dependencias, responsables por rol y criterios por entrega.
-3. Evidencia: [E0](acceptance/E0.md) verificada técnicamente; [E1](acceptance/E1.md) implementada/verificada técnicamente, con prueba de uso del centro pendiente. Guiones E2–E8: comprobaciones propuestas.
+3. Evidencia: [E0](acceptance/E0.md) verificada técnicamente; [E1](acceptance/E1.md) y [E2](acceptance/E2.md) implementadas/verificadas técnicamente, con aceptación de uso pendiente. Guiones E3–E8: comprobaciones propuestas.
 4. Decisiones: [stack](decisions/0001-stack.md) y [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md).
-5. [Contrato API E1](api-e1.md): sesión, recursos, permisos, errores e integridad implementados.
+5. Contratos: [API E1](api-e1.md) para sesión/organización y [API E2](api-e2.md) para jornadas, corrección versionada, permisos y errores.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 
@@ -24,4 +24,4 @@
 
 ## Convenciones
 
-E0 está **verificada técnicamente** y E1 **implementada/verificada técnicamente**; E2–E8 **pendientes**. La aceptación de uso del centro y la prueba en dispositivos reales siguen abiertas. Los IDs `E<n>-<nn>` identifican subtareas y `AC-E<n>-<nn>` criterios verificables. Los responsables de las fichas son roles por asignar, no personas que hayan aceptado trabajo. Toda verificación necesita fecha, ejecutor, entorno, resultado y evidencia sin datos personales.
+E0 está **verificada técnicamente** y E1/E2 **implementadas/verificadas técnicamente**; E3–E8 **pendientes**. La aceptación de uso del centro y la prueba en dispositivos físicos siguen abiertas. Los IDs `E<n>-<nn>` identifican subtareas y `AC-E<n>-<nn>` criterios verificables. Los enlaces requisito → tarea → criterio → evidencia delimitan cobertura; una referencia no acredita por sí sola cumplimiento. Toda verificación necesita fecha, ejecutor, entorno, resultado y evidencia sin datos personales.

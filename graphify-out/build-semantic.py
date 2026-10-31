@@ -25,8 +25,8 @@ concepts = [
     ('roles', 'Roles y aislamiento por ámbito', 'docs/permisos.md', 3),
     ('enrollment', 'Matrícula estudiante sección año', 'docs/modelo-datos.md', 13),
     ('assignment', 'Asignación docente materia sección año', 'docs/modelo-datos.md', 14),
-    ('grades', 'Consistencia de notas y versión de regla', 'docs/reglas-academicas.md', 20),
-    ('rules', 'Reglas académicas pendientes de aprobación', 'docs/reglas-academicas.md', 24),
+    ('grades', 'Consistencia de notas y versión de regla', 'docs/reglas-academicas.md', 33),
+    ('rules', 'Reglas académicas pendientes de aprobación', 'docs/reglas-academicas.md', 16),
     ('integrity', 'Integridad transaccional sin duplicados', 'docs/requisitos.md', 20),
     ('delivery', 'Entregas utilizables con aceptación', 'docs/producto.md', 17),
     ('infra', 'Infraestructura Compose dev prod y Dokploy', 'docs/decisions/0001-stack.md', 15),
@@ -61,6 +61,18 @@ concepts = [
     ('migration_e1', 'Migración E1 con restricción de matrícula activa anual', 'backend/core/migrations/0001_initial.py', 211),
     ('backend_tests_e1', 'Pruebas backend E1 de sesión aislamiento y permisos', 'backend/core/test_e1.py', 129),
     ('frontend_tests_e1', 'Pruebas frontend E1 de acceso nómina y sesión', 'frontend/src/App.test.tsx', 69),
+    # E2: implementation evidence remains distinct from teacher/use acceptance.
+    ('e2_technical', 'E2 implementada y verificada técnicamente con aceptación docente pendiente', 'docs/tasks/E2.md', 3),
+    ('e2_acceptance', 'Aceptación de uso E2 y dispositivo físico pendientes', 'docs/acceptance/E2.md', 61),
+    ('attendance_rules', 'Reglas aprobadas E2 de estados jornada fecha y corrección', 'docs/reglas-academicas.md', 7),
+    ('attendance_model', 'Modelo E2 de jornada detalle auditoría e índices', 'docs/modelo-datos.md', 15),
+    ('attendance_api', 'Contrato API E2 idempotente y versionado', 'docs/api-e2.md', 55),
+    ('attendance_scope', 'Permisos E2 docente coordinación y secretaría', 'docs/permisos.md', 35),
+    ('attendance_conflict', 'Conflicto E2 409 sin sobrescritura', 'docs/acceptance/E2.md', 22),
+    ('attendance_ui', 'Interfaz docente E2 responsive con guardado explícito', 'frontend/src/components/teacher-home.tsx', 167),
+    ('attendance_tests', 'Verificación E2 con 32 pruebas backend y 17 frontend', 'docs/acceptance/E2.md', 43),
+    ('attendance_migration', 'Migración core 0002 de asistencia aplicada en desarrollo', 'docs/modelo-datos.md', 5),
+    ('attendance_seed', 'Semilla demo completa calendario o exige límites', 'backend/core/management/commands/seed_demo.py', 51),
 ]
 nodes, edges, ids = [], [], {}
 
@@ -95,7 +107,10 @@ plans = [
     ('E1', 'E1-01', 'permissions_e1', 7), ('E1', 'E1-02', 'context', 8),
     ('E1', 'E1-02', 'admin_ui', 8), ('E1', 'E1-02', 'teacher_ui', 8),
     ('E1', 'E1-03', 'roles', 9), ('E1', 'E1-03', 'api_contract', 9),
-    ('E1', 'E1-03', 'frontend_session_ui', 9), ('E3', 'E3-01', 'rules', 7),
+    ('E1', 'E1-03', 'frontend_session_ui', 9),
+    ('E2', 'E2-01', 'attendance_model', 7), ('E2', 'E2-01', 'attendance_api', 7),
+    ('E2', 'E2-02', 'attendance_ui', 8), ('E2', 'E2-03', 'attendance_conflict', 9),
+    ('E2', 'E2-04', 'attendance_rules', 10), ('E3', 'E3-01', 'rules', 7),
     ('E3', 'E3-02', 'grades', 8), ('E3', 'E3-03', 'context', 9),
     ('E8', 'E8-01', 'migration', 7), ('E8', 'E8-02', 'migration', 8),
     ('E8', 'E8-03', 'infra', 9),
@@ -111,6 +126,9 @@ criteria = [
     ('E1', 'AC-E1-02', 'teacher_scope', 24), ('E1', 'AC-E1-02', 'session_csrf', 27),
     ('E1', 'AC-E1-03', 'enrollment_integrity', 36),
     ('E1', 'AC-E1-03', 'assignment_integrity', 37),
+    ('E2', 'AC-E2-01', 'attendance_model', 8),
+    ('E2', 'AC-E2-02', 'attendance_conflict', 18),
+    ('E2', 'AC-E2-03', 'attendance_ui', 29),
     ('E3', 'AC-E3-01', 'grades', 7), ('E3', 'AC-E3-02', 'grades', 8),
     ('E3', 'AC-E3-03', 'rules', 9), ('E3', 'AC-E3-03', 'roles', 9),
     ('E8', 'AC-E8-01', 'migration', 7), ('E8', 'AC-E8-02', 'migration', 8),
@@ -122,17 +140,21 @@ for delivery, criterion, concept, line in criteria:
 requirements = [
     ('R01', 'roles', 8), ('R01', 'enrollment', 8), ('R01', 'assignment', 8),
     ('R01', 'session_csrf', 8), ('R01', 'teacher_scope', 8),
+    ('R02', 'attendance_rules', 9), ('R02', 'attendance_model', 9),
+    ('R02', 'attendance_api', 9), ('R02', 'attendance_conflict', 9),
     ('R03', 'grades', 10), ('R03', 'rules', 10), ('R08', 'migration', 15),
     ('RT01', 'roles', 19), ('RT01', 'permissions_e1', 19),
     ('RT01', 'teacher_scope', 19), ('RT02', 'integrity', 20),
     ('RT02', 'enrollment_integrity', 20), ('RT02', 'assignment_integrity', 20),
-    ('RT04', 'privacy', 22), ('RT06', 'reload', 24),
+    ('RT04', 'privacy', 22), ('RT05', 'attendance_model', 23),
+    ('RT06', 'reload', 24), ('RT07', 'attendance_ui', 25),
 ]
 for req, concept, line in requirements:
     edge(runner.node_id('docs/requisitos.md', req), ids[concept], 'requires', 'docs/requisitos.md', line)
 
 for delivery, concept, line in [('E0', 'infra', 7), ('E1', 'enrollment', 8),
-                               ('E3', 'grades', 10), ('E8', 'migration', 15)]:
+                                ('E2', 'attendance_model', 9), ('E3', 'grades', 10),
+                                ('E8', 'migration', 15)]:
     edge(runner.node_id('docs/roadmap.md', delivery), ids[concept], 'plans_capability', 'docs/roadmap.md', line)
 
 # Cross-document interpretation is explicitly INFERRED and does not imply delivery.
@@ -214,6 +236,28 @@ edge(ids['backend_tests_e1'], ids['teacher_scope'], 'verifies_teacher_isolation'
 edge(ids['backend_tests_e1'], ids['tests_e1'], 'provides_backend_test_evidence', 'backend/core/test_e1.py', 129)
 edge(ids['frontend_tests_e1'], ids['tests_e1'], 'provides_frontend_test_evidence', 'frontend/src/App.test.tsx', 69)
 
+# E2 technical records and their explicit limits. These edges do not claim
+# teacher acceptance, physical-device coverage, deployment or academic effects.
+e2 = runner.node_id('docs/roadmap.md', 'E2')
+edge(e2, ids['e2_technical'], 'has_recorded_technical_status', 'docs/roadmap.md', 9)
+edge(e2, ids['e2_acceptance'], 'awaits_user_acceptance', 'docs/acceptance/E2.md', 61)
+edge(e2, ids['tls'], 'does_not_accredit_target_deployment', 'docs/acceptance/E2.md', 63)
+edge(e2, ids['attendance_tests'], 'has_recorded_automated_verification', 'docs/acceptance/E2.md', 43)
+edge(ids['e2_acceptance'], ids['e2_technical'], 'is_distinct_from_technical_verification', 'docs/acceptance/E2.md', 61, 'INFERRED', .95)
+edge(ids['e2_technical'], ids['attendance_rules'], 'records_approved_product_rules', 'docs/reglas-academicas.md', 3)
+edge(ids['e2_technical'], ids['attendance_model'], 'records_implemented_model', 'docs/modelo-datos.md', 15)
+edge(ids['e2_technical'], ids['attendance_api'], 'records_implemented_api', 'docs/api-e2.md', 55)
+edge(ids['e2_technical'], ids['attendance_scope'], 'records_permission_scope', 'docs/permisos.md', 35)
+edge(ids['e2_technical'], ids['attendance_conflict'], 'records_concurrency_evidence', 'docs/acceptance/E2.md', 22)
+edge(ids['e2_technical'], ids['attendance_ui'], 'records_frontend_flow', 'frontend/src/components/teacher-home.tsx', 167)
+edge(ids['e2_technical'], ids['attendance_migration'], 'records_applied_dev_migration', 'docs/modelo-datos.md', 5)
+edge(ids['e2_technical'], ids['attendance_seed'], 'records_demo_calendar_fix', 'docs/acceptance/E2.md', 57)
+edge(ids['attendance_api'], ids['attendance_model'], 'defines_operations_for', 'docs/api-e2.md', 55)
+edge(ids['attendance_api'], ids['attendance_conflict'], 'defines_optimistic_conflict', 'docs/api-e2.md', 65)
+edge(ids['attendance_scope'], ids['teacher_scope'], 'extends_teacher_isolation_to_attendance', 'docs/permisos.md', 40, 'INFERRED', .95)
+edge(ids['attendance_ui'], ids['attendance_conflict'], 'surfaces_conflict_without_overwrite', 'frontend/src/components/teacher-home.tsx', 276)
+edge(ids['attendance_migration'], ids['attendance_model'], 'materializes_attendance_constraints', 'backend/core/migrations/0002_attendancesession_attendanceentry_attendanceaudit_and_more.py', 16)
+
 # Requirement/task/criterion traceability: explicit task advancement is recorded,
 # while criterion-to-requirement mappings are interpretations, not full compliance.
 for criterion, line in [('AC-E0-01', 85), ('AC-E0-02', 86),
@@ -257,10 +301,35 @@ for req, criterion, line in [('R01', 'AC-E1-01', 8),
                              ('RT02', 'AC-E1-03', 20)]:
     edge(runner.node_id('docs/requisitos.md', req),
          runner.node_id('docs/acceptance/E1.md', criterion),
-         'has_partial_e1_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
+          'has_partial_e1_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
+
+# E2 requirement/task/criterion/evidence links are evidence-backed but scoped:
+# reference and partial validation are not total compliance or use acceptance.
+for criterion, line in [('AC-E2-01', 10), ('AC-E2-02', 20), ('AC-E2-03', 31)]:
+    edge(runner.node_id('docs/acceptance/E2.md', criterion), ids['e2_technical'],
+         'has_recorded_technical_result', 'docs/acceptance/E2.md', line)
+for task, criterion, line in [('E2-01', 'AC-E2-01', 7),
+                              ('E2-01', 'AC-E2-02', 7),
+                              ('E2-02', 'AC-E2-01', 8),
+                              ('E2-02', 'AC-E2-03', 8),
+                              ('E2-03', 'AC-E2-02', 9),
+                              ('E2-03', 'AC-E2-03', 9)]:
+    edge(runner.node_id('docs/tasks/E2.md', task),
+         runner.node_id('docs/acceptance/E2.md', criterion),
+         'work_supports_criterion', 'docs/tasks/E2.md', line, 'INFERRED', .85)
+for req, criterion, line in [('R02', 'AC-E2-01', 9),
+                              ('R02', 'AC-E2-02', 9),
+                              ('RT01', 'AC-E2-02', 19),
+                              ('RT02', 'AC-E2-02', 20),
+                              ('RT03', 'AC-E2-03', 21),
+                              ('RT05', 'AC-E2-02', 23),
+                              ('RT07', 'AC-E2-03', 25)]:
+    edge(runner.node_id('docs/requisitos.md', req),
+         runner.node_id('docs/acceptance/E2.md', criterion),
+         'has_partial_e2_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
 
 snapshot = {'source_manifest': {r: h['sha256'] for r, h in hashes.items()},
-            'scope': 'Curated partial host semantics with attributed E0 and E1 technical evidence; historical Docker block resolved. E1 technical verification does not imply center acceptance, remote CI or Dokploy/TLS.',
+            'scope': 'Curated partial host semantics with attributed E0, E1 and E2 technical evidence. E1/E2 technical verification does not imply center acceptance, physical-device coverage, remote CI or Dokploy/TLS.',
             'nodes': nodes, 'edges': edges, 'hyperedges': []}
 # Real schema/evidence gate before publication of the reproducible snapshot.
 path = out / 'host-semantic.snapshot.json'

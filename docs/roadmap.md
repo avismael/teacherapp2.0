@@ -6,7 +6,7 @@ Cada entrega debe poder demostrarse y usarse antes de iniciar su aceptación. La
 |---|---|---|---|---|
 | E0 Arranque | Lista para prueba docente; técnica verificada | — | Abrir inicio, conocer estado y ejecutar entorno reproducible. | [Tareas](tasks/E0.md) · [Guion](acceptance/E0.md) |
 | E1 Acceso/matrícula/asignaciones | Implementada/verificada técnicamente; uso del centro pendiente | E0 | Preparar centro y consultar ámbito docente. | [Tareas](tasks/E1.md) · [Guion](acceptance/E1.md) |
-| E2 Asistencia | Pendiente | E1 | Registrar jornada y recuperar registros. | [Tareas](tasks/E2.md) · [Guion](acceptance/E2.md) |
+| E2 Asistencia | Implementada/verificada técnicamente; uso docente pendiente | E1 | Registrar jornada, reabrir y corregir con auditoría/conflicto explícito. | [Tareas](tasks/E2.md) · [Evidencia](acceptance/E2.md) |
 | E3 Notas | Pendiente | E1; integrar E2 | Capturar notas con reglas aprobadas. | [Tareas](tasks/E3.md) · [Guion](acceptance/E3.md) |
 | E4 Rúbricas/recuperación/CSV | Pendiente | E3 | Evaluar con detalle e importar con control. | [Tareas](tasks/E4.md) · [Guion](acceptance/E4.md) |
 | E5 Reportes/cierres | Pendiente | E2–E4 | Revisar resultados y cerrar período. | [Tareas](tasks/E5.md) · [Guion](acceptance/E5.md) |

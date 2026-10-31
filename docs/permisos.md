@@ -1,6 +1,6 @@
 # Permisos
 
-Este documento distingue lo **implementado en E1** de lo que sigue **propuesto** para entregas posteriores. La decisión vigente de E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md).
+Este documento distingue lo implementado en E1/E2 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia en [reglas académicas](reglas-academicas.md).
 
 ## Roles E1 (implementados)
 
@@ -28,13 +28,24 @@ Reglas aplicadas:
 - Una matrícula activa por estudiante y año; se conserva el historial de matrículas trasladadas o inactivas.
 - El NIE identifica al estudiante y no se comparte entre registros.
 
-## Permisos propuestos para E2–E8
+## Permisos E2 implementados
+
+| Acción E2 | Docente | Secretaría | Dirección/Subdirección |
+|---|---|---|---|
+| Consultar jornadas | Solo secciones asignadas | Sí | Sí |
+| Crear jornada | Sí, desde asignación propia | No | No |
+| Corregir jornada | Todo el historial de secciones asignadas | No | Sí |
+| Eliminar jornada | No | No | No |
+
+El scoping se aplica en servidor. Un docente ajeno recibe 404 en detalle/corrección; una matrícula enviada debe estar activa y pertenecer a la sección. Secretaría tiene lectura sin escritura. Coordinación puede corregir, pero no abrir la jornada inicial. Un usuario con varios roles conserva la suma explícita de sus roles, no privilegios por ser superusuario.
+
+## Permisos propuestos para E3–E8
 
 Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |
 |---|---|---|---|
-| Asistencia y notas | Leer/escribir asignados abiertos | Consultar; edición excepcional por definir | No por defecto |
+| Notas | Leer/escribir asignados abiertos | Consultar; edición excepcional por definir | No por defecto |
 | Rúbricas y recuperación | Asignados según política | Supervisar/configurar según concesión | No por defecto |
 | Reportes | Propio ámbito | Ámbito autorizado del centro | No por defecto |
 | Cerrar/reabrir | Solicitar; concesión por confirmar | Concesión explícita y motivo | No por defecto |

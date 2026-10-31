@@ -1,5 +1,7 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.db import transaction
 from django.middleware.csrf import get_token, rotate_token
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import filters, status, viewsets
@@ -8,15 +10,27 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.models import AcademicYear, Assignment, Enrollment, Section, Student, Subject
+from core.models import (
+    AcademicYear,
+    Assignment,
+    AttendanceAudit,
+    AttendanceEntry,
+    AttendanceSession,
+    Enrollment,
+    Section,
+    Student,
+    Subject,
+)
 from core.pagination import StandardPagination
 from core.permissions import (
     ROLE_TEACHER,
     AssignmentPermission,
+    AttendancePermission,
     CatalogPermission,
     EnrollmentPermission,
     TeacherPermission,
     can_read_coordination_data,
+    is_coordination,
     is_teacher,
     session_permissions,
     user_roles,
@@ -24,6 +38,9 @@ from core.permissions import (
 from core.serializers import (
     AcademicYearSerializer,
     AssignmentSerializer,
+    AttendanceSessionCorrectionSerializer,
+    AttendanceSessionCreateSerializer,
+    AttendanceSessionSerializer,
     EnrollmentSerializer,
     SectionSerializer,
     StudentSerializer,
@@ -214,3 +231,209 @@ class TeacherViewSet(BaseResourceViewSet):
             .distinct()
             .order_by("last_name", "first_name", "username")
         )
+
+
+def attendance_conflict(detail, current_version=None):
+    data = {"detail": detail, "code": "attendance_conflict"}
+    if current_version is not None:
+        data["current_version"] = current_version
+    return Response(data, status=status.HTTP_409_CONFLICT)
+
+
+def validate_attendance_context(assignment, attendance_date, user):
+    if is_teacher(user) and not is_coordination(user) and assignment.teacher_id != user.pk:
+        return {"assignment": "La asignación no pertenece al docente autenticado."}
+    year = assignment.section.academic_year
+    if year.start_date is None or year.end_date is None:
+        return {
+            "date": (
+                "El año lectivo de la sección no tiene fechas de inicio y fin; "
+                "no se puede abrir asistencia."
+            )
+        }
+    if attendance_date < year.start_date or attendance_date > year.end_date:
+        return {"date": "La fecha debe estar dentro del año lectivo de la sección."}
+    if attendance_date > timezone.localdate():
+        return {"date": "No se puede registrar asistencia en una fecha futura."}
+    return None
+
+
+def normalized_attendance_entries(entries):
+    return {item["enrollment"]: item["status"] for item in entries if item["status"] is not None}
+
+
+def validate_active_enrollments(section, entries):
+    requested_ids = {item["enrollment"] for item in entries}
+    valid_ids = set(
+        Enrollment.objects.filter(
+            pk__in=requested_ids, section=section, status=Enrollment.STATUS_ACTIVE
+        ).values_list("pk", flat=True)
+    )
+    if requested_ids != valid_ids:
+        return {
+            "entries": (
+                "Todas las matrículas enviadas deben estar activas y pertenecer a la sección."
+            )
+        }
+    return None
+
+
+class AttendanceSessionViewSet(viewsets.GenericViewSet):
+    serializer_class = AttendanceSessionSerializer
+    permission_classes = [AttendancePermission]
+    pagination_class = StandardPagination
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_queryset(self):
+        queryset = AttendanceSession.objects.select_related(
+            "assignment__subject", "section__academic_year", "created_by"
+        ).prefetch_related("attendance_entries__enrollment__student", "audit_trail__actor")
+        if is_teacher(self.request.user) and not is_coordination(self.request.user):
+            queryset = queryset.filter(section__assignments__teacher=self.request.user).distinct()
+        elif not can_read_coordination_data(self.request.user):
+            return queryset.none()
+        assignment_id = self.request.query_params.get("assignment")
+        if assignment_id:
+            section_id = (
+                Assignment.objects.filter(pk=assignment_id)
+                .values_list("section_id", flat=True)
+                .first()
+            )
+            if section_id is None:
+                return queryset.none()
+            queryset = queryset.filter(section_id=section_id)
+        for parameter, field in (("section", "section_id"), ("date", "date"), ("shift", "shift")):
+            value = self.request.query_params.get(parameter)
+            if value:
+                queryset = queryset.filter(**{field: value})
+        return queryset
+
+    def list(self, request):
+        queryset = self.get_queryset()
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    def retrieve(self, request, pk=None):
+        return Response(self.get_serializer(self.get_object()).data)
+
+    def create(self, request):
+        serializer = AttendanceSessionCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        assignment = data["assignment"]
+        context_error = validate_attendance_context(assignment, data["date"], request.user)
+        if context_error:
+            return Response(context_error, status=status.HTTP_400_BAD_REQUEST)
+        entries_error = validate_active_enrollments(assignment.section, data["entries"])
+        if entries_error:
+            return Response(entries_error, status=status.HTTP_400_BAD_REQUEST)
+        requested_entries = normalized_attendance_entries(data["entries"])
+
+        with transaction.atomic():
+            Section.objects.select_for_update().get(pk=assignment.section_id)
+            existing = (
+                AttendanceSession.objects.select_for_update()
+                .filter(section=assignment.section, date=data["date"], shift=data["shift"])
+                .first()
+            )
+            if existing:
+                persisted = dict(existing.attendance_entries.values_list("enrollment_id", "status"))
+                if persisted != requested_entries:
+                    return attendance_conflict(
+                        "Ya existe una jornada en esa sección, fecha y turno "
+                        "con contenido distinto.",
+                        existing.version,
+                    )
+                response_status = status.HTTP_200_OK
+                session = existing
+            else:
+                session = AttendanceSession.objects.create(
+                    assignment=assignment,
+                    date=data["date"],
+                    shift=data["shift"],
+                    created_by=request.user,
+                )
+                AttendanceEntry.objects.bulk_create(
+                    [
+                        AttendanceEntry(
+                            session=session, enrollment_id=enrollment_id, status=entry_status
+                        )
+                        for enrollment_id, entry_status in requested_entries.items()
+                    ]
+                )
+                AttendanceAudit.objects.create(
+                    session=session,
+                    action=AttendanceAudit.ACTION_CREATED,
+                    version=1,
+                    actor=request.user,
+                    changes={
+                        "entries": [
+                            {"enrollment": enrollment_id, "status": entry_status}
+                            for enrollment_id, entry_status in sorted(requested_entries.items())
+                        ]
+                    },
+                )
+                response_status = status.HTTP_201_CREATED
+        session = self.get_queryset().get(pk=session.pk)
+        return Response(self.get_serializer(session).data, status=response_status)
+
+    def partial_update(self, request, pk=None):
+        visible_session = self.get_object()
+        serializer = AttendanceSessionCorrectionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            session = AttendanceSession.objects.select_for_update().get(pk=visible_session.pk)
+            if data["version"] != session.version:
+                return attendance_conflict(
+                    "La jornada fue modificada por otra persona. Recarga antes de corregir.",
+                    session.version,
+                )
+            entries_error = validate_active_enrollments(session.section, data["entries"])
+            if entries_error:
+                return Response(entries_error, status=status.HTTP_400_BAD_REQUEST)
+            existing = {
+                entry.enrollment_id: entry
+                for entry in AttendanceEntry.objects.select_for_update().filter(session=session)
+            }
+            desired = normalized_attendance_entries(data["entries"])
+            active_ids = set(
+                Enrollment.objects.filter(
+                    section=session.section, status=Enrollment.STATUS_ACTIVE
+                ).values_list("pk", flat=True)
+            )
+            changes = []
+            for enrollment_id in sorted(active_ids):
+                new_status = desired.get(enrollment_id)
+                entry = existing.get(enrollment_id)
+                old_status = entry.status if entry else None
+                if old_status == new_status:
+                    continue
+                changes.append({"enrollment": enrollment_id, "from": old_status, "to": new_status})
+                if new_status is None:
+                    if entry:
+                        entry.delete()
+                elif entry:
+                    entry.status = new_status
+                    entry.save(update_fields=["status", "updated_at"])
+                else:
+                    AttendanceEntry.objects.create(
+                        session=session, enrollment_id=enrollment_id, status=new_status
+                    )
+            if not changes:
+                return Response(
+                    {"entries": "La corrección no contiene cambios."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            session.version += 1
+            session.save(update_fields=["version", "updated_at"])
+            AttendanceAudit.objects.create(
+                session=session,
+                action=AttendanceAudit.ACTION_CORRECTED,
+                version=session.version,
+                actor=request.user,
+                changes={"entries": changes},
+            )
+        session = self.get_queryset().get(pk=session.pk)
+        return Response(self.get_serializer(session).data)

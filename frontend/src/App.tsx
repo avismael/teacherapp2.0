@@ -110,7 +110,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       </main>
 
       <footer className="page-width site-footer">
-        <span>TeacherApp <span aria-hidden="true">/</span> E1 · Acceso, matrícula y asignaciones</span>
+        <span>TeacherApp <span aria-hidden="true">/</span> E2 · Asistencia docente</span>
         <span>Bachillerato · El Salvador</span>
       </footer>
     </>

@@ -4,7 +4,7 @@
 |---|---|---|
 | [E0](E0.md) | Lista para prueba docente; técnica verificada | Infraestructura + frontend/backend |
 | [E1](E1.md) | Implementada/verificada técnicamente; uso pendiente | Backend + frontend |
-| [E2](E2.md) | Pendiente | Backend + frontend |
+| [E2](E2.md) | Implementada/verificada técnicamente; uso docente pendiente | Backend + frontend |
 | [E3](E3.md) | Pendiente | Backend + frontend + referente académico |
 | [E4](E4.md) | Pendiente | Backend + frontend + referente académico |
 | [E5](E5.md) | Pendiente | Backend + frontend + coordinación académica |
