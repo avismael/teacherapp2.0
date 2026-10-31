@@ -54,10 +54,7 @@ jobs:
       - name: Construir y arrancar configuración de producción
         run: docker compose --env-file .env.example -f compose.yaml -f compose.prod.yaml up --build -d --wait --wait-timeout 180
       - name: Verificar web y API a través de Nginx
-        run: |
-          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8080/healthz
-          curl --fail http://127.0.0.1:8080/api/ready/
-          curl --fail http://127.0.0.1:8080/
+        run: python3 scripts/smoke-production.py
       - name: Logs y cierre
         if: always()
         run: |

@@ -2,7 +2,7 @@
 
 | Ficha | Estado inicial | Responsable principal (rol por asignar) |
 |---|---|---|
-| [E0](E0.md) | En desarrollo | Infraestructura + frontend/backend |
+| [E0](E0.md) | Lista para prueba docente; técnica verificada | Infraestructura + frontend/backend |
 | [E1](E1.md) | Pendiente | Backend + frontend |
 | [E2](E2.md) | Pendiente | Backend + frontend |
 | [E3](E3.md) | Pendiente | Backend + frontend + referente académico |

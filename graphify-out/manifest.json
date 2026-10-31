@@ -3,15 +3,15 @@
   "mode": "AST + enlaces documentales EXTRACTED + semántica del anfitrión validada",
   "files": {
     "AGENTS.md": {
-      "sha256": "35acb4f14aaf5b453cd0869e921df3526dc1cb5b28fccc88f91ea7d5f330a3c2",
+      "sha256": "e0fed6851f211ecd43652a4bff7cb326becb5984d75663826c76c58b28481dc7",
       "kind": "document"
     },
     "README.md": {
-      "sha256": "b81a091cf08124668a85226c5bc099a3f5aaa50e5fa7c1f5fde7b08591b4fed8",
+      "sha256": "c532464860e7c8f4dab6570a6df517cf7ea035ffb716ec60672f4a4cc8927806",
       "kind": "document"
     },
     "backend/README.md": {
-      "sha256": "919e593b85a3f96a15e09cf8b7df310d292f6ea3c1ea7c1e12e1f61a56a08f7e",
+      "sha256": "e45fdba2d07c758bc53b9982a658218b634197a3db8abeffc7d6186f2b550714",
       "kind": "document"
     },
     "backend/config/__init__.py": {
@@ -55,11 +55,11 @@
       "kind": "code"
     },
     "docs/INDEX.md": {
-      "sha256": "b1dd0138b73fed48a6b8877de3bf993106bb0a3f44eb147b612b2a6a5248e934",
+      "sha256": "815d334746ff0f91e3ec7fe0f1ec06b91b6e7ff351030e1847a8092320ec7354",
       "kind": "document"
     },
     "docs/acceptance/E0.md": {
-      "sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
+      "sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
       "kind": "document"
     },
     "docs/acceptance/E1.md": {
@@ -95,27 +95,27 @@
       "kind": "document"
     },
     "docs/arquitectura.md": {
-      "sha256": "aab92a021977fcafea741fded49ad80484dc7eb16ce668a60f5bbdbb6a993565",
+      "sha256": "40cc0d8cc3868a9082ba42beb8891028b0565dad9757b9a48b9fb4b727d33121",
       "kind": "document"
     },
     "docs/context/CHANGELOG.md": {
-      "sha256": "cbc34f83ca16111a47723876931f05449c8e922d3bccde2b4c31087709df858a",
+      "sha256": "0f0eace9b4d2811a00d57b4eef56e1ca8688a3c28029bab66c5fb35b83380e74",
       "kind": "document"
     },
     "docs/decisions/0001-stack.md": {
-      "sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "kind": "document"
     },
     "docs/desarrollo.md": {
-      "sha256": "cc9d71bf15bf4f44ef4f7b79dc4dcb2e0115ff20f9f05c6698ff6de85d40e2ce",
+      "sha256": "0709bbc05c846f99ce9b38a233b400fa82a503195c609d02d3b7c1fc753d32de",
       "kind": "document"
     },
     "docs/despliegue.md": {
-      "sha256": "72f689662f9afe475f60408bfd59d2a0f55e79bf27551d2921852769ca8e8640",
+      "sha256": "bab30d50071b912b5052cceee9b9ad1796aeb7a9cc8768c8b0e5fe636105c030",
       "kind": "document"
     },
     "docs/guia-docente.md": {
-      "sha256": "e6f1c13e0711f1158d926781a9ccda430321be9508f728e31c78c520b57d4c03",
+      "sha256": "907c0e7ece231dcc278498ca5c0c86760ec268bc7adff9c926e339599efa322a",
       "kind": "document"
     },
     "docs/migracion.md": {
@@ -127,7 +127,7 @@
       "kind": "document"
     },
     "docs/operacion.md": {
-      "sha256": "7ab997edfc4f9083ab6ad728f7ed7105fef1224f0a412fbfc0eabb51111846a7",
+      "sha256": "2610d850c396c98026018f39ce7ae9d7b64602da8690bd1d542c1925f92a2484",
       "kind": "document"
     },
     "docs/paridad-mvp.md": {
@@ -147,15 +147,15 @@
       "kind": "document"
     },
     "docs/requisitos.md": {
-      "sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "kind": "document"
     },
     "docs/roadmap.md": {
-      "sha256": "0d29d994e52cc18a6d1ca99b8adb1b21cdd09d9826ec160dbc1ef3eb4605f8fa",
+      "sha256": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
       "kind": "document"
     },
     "docs/tasks/E0.md": {
-      "sha256": "476935774cb7efc58af0852fca22264fb8bc010245a821d75161128032be9bc7",
+      "sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
       "kind": "document"
     },
     "docs/tasks/E1.md": {
@@ -191,7 +191,7 @@
       "kind": "document"
     },
     "docs/tasks/README.md": {
-      "sha256": "a74fd097c627fa182fc5dc744e7ba55a8e29c09eb99668a9bdb9cab44262cc39",
+      "sha256": "7bb1d8886ca7bd4d3af61a84413ea9ab2cffbeb4d1b38623e305827894a5f371",
       "kind": "document"
     },
     "docs/ux/flujos.md": {
@@ -245,7 +245,11 @@
     "scripts/dev-local.py": {
       "sha256": "a2bffeb0791532c76235940f9ec04ee6df563327723ce4e05b34fa95931f6b63",
       "kind": "code"
+    },
+    "scripts/smoke-production.py": {
+      "sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8",
+      "kind": "code"
     }
   },
-  "host_semantic_sha256": "f295b9e5ca3ad469ba6d612052d7d650905df9706a3579d11f9526f68adfc778"
+  "host_semantic_sha256": "2928ff32245838175d4a89d88ddd6e9ce370370e7363184adaba31f1f5eca7ce"
 }

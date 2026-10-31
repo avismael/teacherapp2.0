@@ -30,12 +30,17 @@ concepts = [
     ('integrity', 'Integridad transaccional sin duplicados', 'docs/requisitos.md', 20),
     ('delivery', 'Entregas utilizables con aceptación', 'docs/producto.md', 17),
     ('infra', 'Infraestructura Compose dev prod y Dokploy', 'docs/decisions/0001-stack.md', 15),
-    ('reload', 'Hot reload React y Django en desarrollo', 'docs/desarrollo.md', 52),
+    ('reload', 'Hot reload React y Django en desarrollo', 'docs/acceptance/E0.md', 65),
     ('privacy', 'Privacidad y acceso a datos académicos', 'docs/permisos.md', 27),
     ('migration', 'Migración conciliada sin modificar fuentes', 'docs/migracion.md', 3),
-    ('ci', 'CI preparada sin ejecución en GitHub', 'docs/acceptance/E0.md', 49),
-    ('docker', 'Docker bloqueado por permisos del daemon', 'docs/acceptance/E0.md', 47),
-    ('local', 'Verificación técnica local parcial E0', 'docs/acceptance/E0.md', 53),
+    ('ci', 'CI preparada sin ejecución remota en GitHub', 'docs/acceptance/E0.md', 78),
+    ('docker', 'Docker desbloqueado y desarrollo PostgreSQL verificado', 'docs/desarrollo.md', 75),
+    ('local', 'E0 verificada técnicamente y lista para prueba docente', 'docs/acceptance/E0.md', 3),
+    ('historical', 'Histórico E0 antes de habilitar Docker no vigente', 'docs/acceptance/E0.md', 53),
+    ('production', 'Producción local aislada Gunicorn Nginx persistencia y recuperación', 'docs/acceptance/E0.md', 70),
+    ('tls', 'Dokploy y TLS real pendientes sin sesión autenticada acreditada', 'docs/acceptance/E0.md', 77),
+    ('teacher', 'Aceptación de uso docente pendiente', 'docs/acceptance/E0.md', 85),
+    ('smoke', 'Smoke HTTP producción sin datos ni simulación TLS', 'scripts/smoke-production.py', 2),
 ]
 nodes, edges, ids = [], [], {}
 
@@ -58,7 +63,8 @@ for alias, label, file, line in concepts:
     nodes.append({'id': nid, 'label': label, 'file_type': 'concept',
                   'rationale': 'Concepto documental; no acredita implementación ni aceptación.',
                   **evidence(file, line)})
-    edge(runner.node_id(file, 'document'), nid, 'describes', file, line)
+    if hashes[file]['kind'] == 'document':
+        edge(runner.node_id(file, 'document'), nid, 'describes', file, line)
 
 # Task plans and criterion expectations, never satisfaction/completion claims.
 plans = [
@@ -105,12 +111,54 @@ edge(ids['assignment'], ids['roles'], 'defines_scope_for', 'docs/permisos.md', 3
 edge(ids['enrollment'], ids['grades'], 'constrains', 'docs/modelo-datos.md', 14, 'INFERRED', .85)
 edge(ids['rules'], ids['grades'], 'gates_official_results', 'docs/reglas-academicas.md', 24, 'INFERRED', .85)
 edge(ids['migration'], ids['privacy'], 'requires_protection_of', 'docs/migracion.md', 7, 'INFERRED', .85)
-edge(ids['docker'], ids['infra'], 'blocks_runtime_validation_of', 'docs/despliegue.md', 3, 'INFERRED', .95)
-edge(ids['local'], ids['reload'], 'records_local_only_evidence_for', 'docs/acceptance/E0.md', 45, 'INFERRED', .95)
-edge(ids['ci'], runner.node_id('docs/acceptance/E0.md', 'AC-E0-03'), 'is_not_remote_validation_of', 'docs/acceptance/E0.md', 49, 'INFERRED', .85)
+edge(ids['ci'], runner.node_id('docs/acceptance/E0.md', 'AC-E0-03'), 'is_not_remote_validation_of', 'docs/acceptance/E0.md', 78, 'INFERRED', .85)
+
+# Current technical records are distinct from plans, historical limitations and
+# academic/user acceptance. Evidence is attributed to the coordinator/infra log;
+# this graph agent has not rerun Docker or browser checks.
+e0 = runner.node_id('docs/roadmap.md', 'E0')
+edge(e0, ids['local'], 'has_recorded_technical_status', 'docs/acceptance/E0.md', 3)
+edge(e0, ids['teacher'], 'awaits_teacher_acceptance', 'docs/acceptance/E0.md', 3)
+edge(e0, ids['tls'], 'does_not_accredit_target_deployment', 'docs/despliegue.md', 3)
+edge(ids['historical'], ids['docker'], 'historical_block_resolved_by_current_verification', 'docs/acceptance/E0.md', 53)
+edge(ids['docker'], ids['infra'], 'records_dev_runtime_evidence_for', 'docs/acceptance/E0.md', 61)
+edge(ids['docker'], ids['enrollment'], 'does_not_implement_academic_enrollment', 'docs/tasks/E0.md', 22, 'INFERRED', .95)
+edge(ids['local'], ids['reload'], 'records_container_reload_evidence_for', 'docs/acceptance/E0.md', 65)
+edge(ids['local'], ids['production'], 'records_isolated_production_verification', 'docs/despliegue.md', 3)
+edge(ids['production'], ids['tls'], 'does_not_accredit_tls_or_authenticated_session', 'docs/acceptance/E0.md', 77)
+edge(ids['production'], ids['infra'], 'records_relative_redirect_fix', 'docs/acceptance/E0.md', 73)
+edge(ids['production'], ids['infra'], 'records_persistence_evidence', 'docs/acceptance/E0.md', 74)
+edge(ids['production'], ids['infra'], 'records_db_recovery_evidence', 'docs/acceptance/E0.md', 75)
+edge(ids['production'], ids['infra'], 'records_dns_ip_change_evidence', 'docs/acceptance/E0.md', 76)
+edge(ids['smoke'], ids['production'], 'has_recorded_local_pass_against_final_image', 'docs/acceptance/E0.md', 78)
+edge(ids['smoke'], ids['ci'], 'integrated_without_remote_execution', 'docs/acceptance/E0.md', 78)
+
+# Requirement/task/criterion traceability: explicit task advancement is recorded,
+# while criterion-to-requirement mappings are interpretations, not full compliance.
+for criterion, line in [('AC-E0-01', 85), ('AC-E0-02', 86),
+                        ('AC-E0-03', 87), ('AC-E0-04', 88)]:
+    cid = runner.node_id('docs/acceptance/E0.md', criterion)
+    edge(cid, ids['local'], 'has_recorded_technical_result', 'docs/acceptance/E0.md', line)
+for task, line in [('E0-01', 26), ('E0-02', 26), ('E0-03', 26),
+                   ('E0-04', 27), ('E0-05', 28)]:
+    edge(runner.node_id('docs/tasks/E0.md', task), ids['local'],
+         'has_coordinator_recorded_advancement', 'docs/tasks/E0.md', line)
+for criterion, task, line in [('AC-E0-01', 'E0-03', 9),
+                               ('AC-E0-02', 'E0-04', 10),
+                               ('AC-E0-03', 'E0-03', 9),
+                               ('AC-E0-04', 'E0-01', 7)]:
+    edge(runner.node_id('docs/tasks/E0.md', task),
+         runner.node_id('docs/acceptance/E0.md', criterion),
+         'work_supports_criterion', 'docs/tasks/E0.md', line, 'INFERRED', .85)
+for req, criterion, line in [('R00', 'AC-E0-01', 7),
+                            ('RT03', 'AC-E0-03', 21),
+                            ('RT06', 'AC-E0-02', 24)]:
+    edge(runner.node_id('docs/requisitos.md', req),
+         runner.node_id('docs/acceptance/E0.md', criterion),
+         'has_partial_e0_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
 
 snapshot = {'source_manifest': {r: h['sha256'] for r, h in hashes.items()},
-            'scope': 'Curated partial host semantics, plans and expected criteria; no claim of acceptance.',
+            'scope': 'Curated partial host semantics and attributed E0 technical evidence; historical Docker block resolved. No teacher acceptance, remote CI or Dokploy/TLS claim.',
             'nodes': nodes, 'edges': edges, 'hyperedges': []}
 # Real schema/evidence gate before publication of the reproducible snapshot.
 path = out / 'host-semantic.snapshot.json'

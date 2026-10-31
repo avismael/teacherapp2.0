@@ -1,10 +1,12 @@
 # Guía docente por entrega
 
-Esta guía describe el uso previsto. **E0 está en desarrollo y E1–E8 pendientes**; los nombres exactos de controles se ajustarán al implementar. No asuma que una opción descrita ya está disponible.
+**E0 está disponible para probar en Docker; E1–E8 siguen pendientes.** Las secciones futuras describen el uso previsto y sus nombres exactos se ajustarán al implementar. No asuma que una opción futura ya está disponible.
 
 ## E0 — Reconocer la aplicación
 
 Abra la dirección proporcionada por el centro. Identifique TeacherApp 2.0 y el estado del servicio. Si aparece error, reintente; si continúa, comunique hora y mensaje sin enviar datos de estudiantes. E0 no permite todavía registrar información académica.
+
+En el equipo de desarrollo, abra **http://localhost:5173**. Debe aparecer «Servicio conectado» y la versión `0.1.0`. Pulse «Volver a comprobar»; use «Conocer los primeros pasos» para recorrer el inicio. El admin requiere una cuenta y no hay credenciales predeterminadas. El panel comprueba la API, no todos los módulos ni la disponibilidad de la base de datos.
 
 ## E1 — Acceder y revisar el grupo
 

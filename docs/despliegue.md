@@ -1,6 +1,6 @@
 # Despliegue: Compose y Dokploy
 
-Manifiestos implementados y combinaciones validadas con `config --quiet`. Construcción y ejecución de contenedores pendientes por permisos del daemon; no hay despliegue Dokploy acreditado.
+Builds y ejecución local dev/prod verificados con Docker y PostgreSQL. Producción se ensayó en el proyecto aislado `teacherapp-e0-prod`, detenido al terminar sin borrar volúmenes. No hay despliegue Dokploy ni TLS real acreditados.
 
 ## Producción prevista
 
@@ -11,11 +11,27 @@ docker compose --env-file .env -f compose.yaml -f compose.prod.yaml config --qui
 docker compose --env-file .env -f compose.yaml -f compose.prod.yaml up -d --build
 ```
 
-El primero pasó con `.env.example` ficticio; el segundo sigue bloqueado. Antes de producción reemplazar clave Django y contraseña de desarrollo por valores únicos. Configurar `ALLOWED_HOSTS` con el dominio y `CSRF_TRUSTED_ORIGINS=https://dominio`. Nunca usar el archivo de ejemplo como credenciales reales.
+Ambos comandos se comprobaron con `.env.example` ficticio y nombre de proyecto aislado para el ensayo. Antes de producción reemplazar clave Django y contraseña de desarrollo por valores únicos. Configurar `ALLOWED_HOSTS` con el dominio y `CSRF_TRUSTED_ORIGINS=https://dominio`. Nunca usar el archivo de ejemplo como credenciales reales.
 
 Servicios: `db` (PostgreSQL 17, volumen persistente), `migrate` (trabajo único), `backend` (Gunicorn, usuario no root), `frontend` (React compilado y Nginx). `migrate` espera PostgreSQL, aplica migraciones y ejecuta `collectstatic`; backend espera su finalización exitosa. Frontend espera readiness del backend. La sonda usa un Host permitido tomado de configuración.
 
 Solo `frontend` publica `127.0.0.1:${WEB_PORT:-8080}:80`; DB/backend permanecen internos. El HTTP local sirve para smoke técnico; el acceso autenticado de producción requiere HTTPS por las cookies seguras. El volumen `staticfiles` se llena desde `migrate`; Nginx lo monta en solo lectura. `private_media` no tiene una ruta pública.
+
+## Ensayo local reproducible de producción
+
+Usa datos ficticios y un proyecto separado de desarrollo:
+
+```sh
+docker compose -p teacherapp-e0-prod --env-file .env.example -f compose.yaml -f compose.prod.yaml up -d --build --wait --wait-timeout 180
+python scripts/smoke-production.py
+docker compose -p teacherapp-e0-prod --env-file .env.example -f compose.yaml -f compose.prod.yaml down
+```
+
+El smoke comprueba interfaz, assets, admin/estáticos, readiness, Host inválido y redirects relativos sin escribir datos. El `down` conserva los volúmenes; no agregar `-v` si contienen información que deba conservarse. Para una URL distinta usar `--base-url`.
+
+Durante E0 se verificaron también marcadores sintéticos en PostgreSQL/medios/estáticos tras recreación, DB caída con readiness 503 y recuperación 200, usuario no root y DNS con IP backend distinta sin reiniciar Nginx. Las rutas `/admin` y `/api` redirigen relativamente, conservando esquema y puerto del navegador.
+
+`/healthz` solo acredita Nginx; `/api/health/` acredita proceso Django; `/api/ready/` comprueba conexión DB. Liveness no implica disponibilidad completa. Pruebas CSRF con esquema HTTPS simulado rechazaron origen ajeno y ausencia de token; no equivalen a TLS real ni a una sesión de usuario autenticada.
 
 ## Secuencia de publicación
 

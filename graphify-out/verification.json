@@ -1,31 +1,42 @@
 {
-  "source_count": 61,
+  "source_count": 62,
   "source_kinds": {
     "document": 40,
-    "code": 21
+    "code": 22
   },
   "hashes_match": true,
   "semantic_snapshot_hash_matches": true,
-  "graph_nodes": 247,
-  "graph_edges": 558,
-  "extraction_nodes": 211,
-  "extraction_edges": 647,
+  "exports_nonempty": [
+    "graph.json",
+    "graph.html",
+    "GRAPH_REPORT.md",
+    "manifest.json",
+    "extraction.json",
+    "diagnostics.json",
+    "unresolved.json"
+  ],
+  "html_document_present": true,
+  "technical_e0_criteria_with_recorded_result": 4,
+  "graph_nodes": 263,
+  "graph_edges": 607,
+  "extraction_nodes": 223,
+  "extraction_edges": 711,
   "node_methods": {
     "document_links": 40,
     "explicit_identifier": 92,
-    "graphify_ast": 62,
-    "host_semantic": 17
+    "graphify_ast": 69,
+    "host_semantic": 22
   },
   "edge_methods": {
-    "document_links": 436,
-    "graphify_ast": 146,
-    "host_semantic": 65
+    "document_links": 451,
+    "graphify_ast": 162,
+    "host_semantic": 98
   },
   "semantic_confidences": {
-    "EXTRACTED": 58,
-    "INFERRED": 7
+    "EXTRACTED": 85,
+    "INFERRED": 13
   },
-  "ast_nodes": 62,
+  "ast_nodes": 69,
   "ast_sources": {
     "backend/config/__init__.py": 1,
     "backend/config/settings.py": 3,
@@ -33,7 +44,7 @@
     "backend/config/wsgi.py": 1,
     "backend/core/__init__.py": 1,
     "backend/core/apps.py": 2,
-    "": 6,
+    "": 7,
     "backend/core/tests.py": 11,
     "backend/core/urls.py": 1,
     "backend/core/views.py": 4,
@@ -48,7 +59,8 @@
     "frontend/src/test/setup.ts": 1,
     "frontend/vite.config.ts": 1,
     "scripts/check-docs.py": 2,
-    "scripts/dev-local.py": 4
+    "scripts/dev-local.py": 4,
+    "scripts/smoke-production.py": 6
   },
   "code_without_callable_declarations": [
     "backend/config/__init__.py",
@@ -771,6 +783,84 @@
       "source_sha256": "a2bffeb0791532c76235940f9ec04ee6df563327723ce4e05b34fa95931f6b63"
     },
     {
+      "source": "scripts_smoke_production",
+      "target": "argparse",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production",
+      "target": "json",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production",
+      "target": "re",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production",
+      "target": "urllib_error",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production",
+      "target": "urllib_parse",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production",
+      "target": "urllib_request",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
       "source": "scripts_dev_local_main",
       "target": "subprocess",
       "relation": "calls",
@@ -811,21 +901,63 @@
       "_origin": "ast",
       "extraction_method": "graphify_ast",
       "source_sha256": "a2bffeb0791532c76235940f9ec04ee6df563327723ce4e05b34fa95931f6b63"
+    },
+    {
+      "source": "scripts_smoke_production_main",
+      "target": "argparse",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L18",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production_main",
+      "target": "json",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L41",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+    },
+    {
+      "source": "scripts_smoke_production_main",
+      "target": "re",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "L42",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
     }
   ],
   "raw_dangling_review": {
-    "total_before_library_normalization": 57,
-    "external_stdlib_or_third_party": 56,
+    "total_before_library_normalization": 66,
+    "external_stdlib_or_third_party": 65,
     "existing_css_not_in_supported_corpus": 1
   },
   "library_diagnostics": {
-    "dangling_endpoint_edges": 34,
+    "dangling_endpoint_edges": 43,
     "external_reference_edges": 23,
     "missing_endpoint_edges": 0,
     "self_loop_edges": 0,
-    "directed_same_endpoint_collapsed_edges": 89
+    "directed_same_endpoint_collapsed_edges": 104
   },
-  "synthetic_nodes_added_by_library": 36,
+  "synthetic_nodes_added_by_library": 40,
   "unresolved_count": 1,
   "unresolved_links_review": [
     {
@@ -838,23 +970,53 @@
   ],
   "query_counts": {
     "matrícula asignación": {
-      "nodes": 52,
-      "edges": 186
+      "nodes": 56,
+      "edges": 200
     },
     "hot reload": {
-      "nodes": 14,
-      "edges": 36
+      "nodes": 26,
+      "edges": 76
     },
     "privacidad migración": {
-      "nodes": 31,
+      "nodes": 30,
+      "edges": 99
+    },
+    "Docker desbloqueado": {
+      "nodes": 41,
       "edges": 98
+    },
+    "Producción local aislada": {
+      "nodes": 46,
+      "edges": 104
+    },
+    "CI preparada": {
+      "nodes": 63,
+      "edges": 199
+    },
+    "Histórico E0": {
+      "nodes": 41,
+      "edges": 84
+    },
+    "Aceptación de uso docente": {
+      "nodes": 60,
+      "edges": 158
     }
+  },
+  "status_query_labels_verified": {
+    "Docker desbloqueado": "Docker desbloqueado y desarrollo PostgreSQL verificado",
+    "Producción local aislada": "Producción local aislada Gunicorn Nginx persistencia y recuperación",
+    "CI preparada": "CI preparada sin ejecución remota en GitHub",
+    "Histórico E0": "Histórico E0 antes de habilitar Docker no vigente",
+    "Aceptación de uso docente": "Aceptación de uso docente pendiente"
   },
   "published_graph_has_dangling_endpoints": false,
   "source_state_excluded": true,
   "limits": [
-    "Partial host semantics; no academic acceptance claims.",
-    "CI not executed in GitHub; Docker daemon permission block remains documented.",
+    "Partial host semantics; E0 technical checks attributed to coordinator/infra, not rerun by graph agent.",
+    "Historical Docker permission block resolved; current E0 technical verification recorded.",
+    "Teacher acceptance, real Dokploy/TLS, authenticated session and remote GitHub CI not accredited.",
+    "Compose YAML, Nginx config, Dockerfiles and CI YAML are not directly extracted; changes evidenced by acceptance documentation.",
+    "Backup/restore and E1-E8 academic capabilities remain pending.",
     "Raw AST external/unresolved endpoints and repeated-edge collapse retained in extraction/diagnostics."
   ]
 }

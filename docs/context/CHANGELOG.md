@@ -15,3 +15,13 @@
 - Vista previa local con SQLite explícito: HTTP real y navegador Chromium con recuperación de error, responsive y hot reload React/Django demostrados.
 - Guiones, instrucciones operativas y matriz de tareas actualizados. E0 continúa en desarrollo por las verificaciones Docker pendientes.
 - Integración Graphify y perfiles de agentes locales creados; grafo final se genera sobre este estado documental.
+
+## 2026-10-30 — E0 verificada en Docker
+
+- Acceso al daemon confirmado; bloqueo inicial resuelto.
+- Dev con PostgreSQL real, persistencia tras recreación, tests/checks/build y HMR/recarga Django probados.
+- Producción aislada con Gunicorn/Nginx, migración única y 157 estáticos; medios/estáticos/DB persistentes y recuperación tras caída DB comprobados.
+- Corregidos redirects de rutas sin barra para conservar esquema/puerto; sonda frontend dev añadida para espera de arranque fiable.
+- Resolución DNS con cambio real de IP backend y sin reiniciar Nginx aprobada.
+- Smoke de producción reutilizable añadido a CI; no se acredita ejecución remota ni TLS/Dokploy.
+- E0 lista para prueba docente; E1–E8 pendientes. Desarrollo Docker queda activo, producción de ensayo detenida sin eliminar volúmenes.

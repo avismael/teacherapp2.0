@@ -27,4 +27,4 @@ Ensayo: crear respaldo → restaurar en base aislada → comprobar esquema, cant
 
 Revisar cuentas activas y asignaciones al cambiar año o personal. Aprobar política de retención y exportación con el centro; en particular para registros anecdóticos. Rotar credenciales ante exposición. Las pruebas y tickets utilizan datos sintéticos o anonimizados.
 
-**Bloqueo inicial:** acceso al daemon Docker por permisos; el coordinador registra su resolución en `context/STATE.md`. No confundir este bloqueo de infraestructura con un fallo funcional de la aplicación.
+**Bloqueo inicial resuelto:** acceso Docker habilitado y comprobado; desarrollo y producción local de E0 ensayados con persistencia. El estado operativo y los límites de despliegue real permanecen en `context/STATE.md`.

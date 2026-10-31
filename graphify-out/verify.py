@@ -42,7 +42,8 @@ css_refs = [e for e in dangling if e['source'] == 'frontend_src_main' and e['tar
 assert len(css_refs) == 1 and "import './index.css'" in (ROOT / 'frontend/src/main.tsx').read_text()
 assert (ROOT / 'frontend/src/index.css').is_file()
 external = [e for e in dangling if e not in css_refs]
-stdlib = {'os', 'sys', 'pathlib', 'urllib_parse', 'unittest_mock', 'signal', 'subprocess', 'time', 're'}
+stdlib = {'os', 'sys', 'pathlib', 'urllib_parse', 'urllib_error', 'urllib_request',
+          'argparse', 'json', 'unittest_mock', 'signal', 'subprocess', 'time', 're'}
 assert all(e['target'] in stdlib or e['target'].startswith(('django_', 'rest_framework_', 'ref_')) for e in external)
 links = []
 for item in read('unresolved.json'):
@@ -57,9 +58,28 @@ assert diagnostics['missing_endpoint_edges'] == diagnostics['self_loop_edges'] =
 assert ast_nodes and all(n.get('source_sha256') == current[n['source_file']]['sha256']
                          for n in ast_nodes if n.get('source_file') in current)
 assert not [x for x in links if not x['exists'] and not x['intentional_exclusion']]
+exports = ('graph.json', 'graph.html', 'GRAPH_REPORT.md', 'manifest.json',
+           'extraction.json', 'diagnostics.json', 'unresolved.json')
+assert all((OUT / name).is_file() and (OUT / name).stat().st_size for name in exports)
+assert '<html' in (OUT / 'graph.html').read_text().lower()
+assert 'blocks_runtime_validation_of' not in {e['relation'] for e in snapshot['edges']}
+assert not any('Docker bloqueado' in n['label'] for n in snapshot['nodes'])
+technical_results = [e for e in snapshot['edges'] if e['relation'] == 'has_recorded_technical_result']
+assert len(technical_results) == 4
+assert {e['source_line'] for e in technical_results} == {85, 86, 87, 88}
+assert all(e['source_file'] == 'docs/acceptance/E0.md' for e in technical_results)
 
 queries = {}
-for terms in ('matrícula asignación', 'hot reload', 'privacidad migración'):
+expected_labels = {
+    'Docker desbloqueado': 'Docker desbloqueado y desarrollo PostgreSQL verificado',
+    'Producción local aislada': 'Producción local aislada Gunicorn Nginx persistencia y recuperación',
+    'CI preparada': 'CI preparada sin ejecución remota en GitHub',
+    'Histórico E0': 'Histórico E0 antes de habilitar Docker no vigente',
+    'Aceptación de uso docente': 'Aceptación de uso docente pendiente',
+}
+for terms in ('matrícula asignación', 'hot reload', 'privacidad migración',
+              'Docker desbloqueado', 'Producción local aislada', 'CI preparada',
+              'Histórico E0', 'Aceptación de uso docente'):
     capture = io.StringIO()
     with redirect_stdout(capture):
         runner.query(ROOT, terms)
@@ -67,11 +87,15 @@ for terms in ('matrícula asignación', 'hot reload', 'privacidad migración'):
     header, body = result.split('\n', 1)
     context = json.loads(body)
     assert context['nodes'] and context['edges'], terms
+    if terms in expected_labels:
+        assert expected_labels[terms] in {n['label'] for n in context['nodes']}, terms
     queries[terms] = {'selection': header, **context}
 runner.dump(OUT / 'query-results.json', queries)
 
 audit = {'source_count': len(current), 'source_kinds': dict(Counter(h['kind'] for h in current.values())),
-         'hashes_match': True, 'semantic_snapshot_hash_matches': True,
+          'hashes_match': True, 'semantic_snapshot_hash_matches': True,
+          'exports_nonempty': list(exports), 'html_document_present': True,
+          'technical_e0_criteria_with_recorded_result': len(technical_results),
          'graph_nodes': len(graph['nodes']), 'graph_edges': len(graph['links']),
          'extraction_nodes': len(extraction['nodes']), 'extraction_edges': len(extraction['edges']),
          'node_methods': dict(Counter(n.get('extraction_method') for n in extraction['nodes'])),
@@ -88,11 +112,15 @@ audit = {'source_count': len(current), 'source_kinds': dict(Counter(h['kind'] fo
                                  'missing_endpoint_edges', 'self_loop_edges', 'directed_same_endpoint_collapsed_edges')},
          'synthetic_nodes_added_by_library': len(graph['nodes']) - len(extraction['nodes']),
          'unresolved_count': len(read('unresolved.json')), 'unresolved_links_review': links,
-         'query_counts': {q: {'nodes': len(c['nodes']), 'edges': len(c['edges'])} for q, c in queries.items()},
+          'query_counts': {q: {'nodes': len(c['nodes']), 'edges': len(c['edges'])} for q, c in queries.items()},
+          'status_query_labels_verified': expected_labels,
          'published_graph_has_dangling_endpoints': False,
          'source_state_excluded': 'docs/context/STATE.md' not in current,
-         'limits': ['Partial host semantics; no academic acceptance claims.',
-                    'CI not executed in GitHub; Docker daemon permission block remains documented.',
+          'limits': ['Partial host semantics; E0 technical checks attributed to coordinator/infra, not rerun by graph agent.',
+                     'Historical Docker permission block resolved; current E0 technical verification recorded.',
+                     'Teacher acceptance, real Dokploy/TLS, authenticated session and remote GitHub CI not accredited.',
+                     'Compose YAML, Nginx config, Dockerfiles and CI YAML are not directly extracted; changes evidenced by acceptance documentation.',
+                     'Backup/restore and E1-E8 academic capabilities remain pending.',
                     'Raw AST external/unresolved endpoints and repeated-edge collapse retained in extraction/diagnostics.']}
 runner.dump(OUT / 'verification.json', audit)
 print(json.dumps({k: v for k, v in audit.items() if k not in ('ast_sources', 'dangling_raw_edges')}, indent=2, ensure_ascii=False))

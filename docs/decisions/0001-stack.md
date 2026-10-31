@@ -1,6 +1,6 @@
 # ADR 0001 — Stack y estructura inicial
 
-**Estado:** aceptada como dirección técnica; implementación y verificación pendientes de E0.
+**Estado:** aceptada; base E0 implementada y verificada técnicamente en Docker. Despliegue Dokploy real pendiente.
 **Fecha:** 2026-10-30.
 
 ## Contexto
@@ -20,4 +20,4 @@ TeacherApp 2.0 reemplaza progresivamente copias docentes diferentes, con un cent
 
 Separar contrato API y UI; controlar permisos y cálculos en backend. Mantener dos cadenas de dependencias y comprobar ambas. La recarga de desarrollo no sustituye compilación de producción ni pruebas. Compose/Dokploy requieren validar red, proxy, secretos y persistencia en el host real.
 
-Las versiones exactas, nombres de servicios y automatización de migraciones se fijan en E0. Roles, reglas académicas y formato de importación se resuelven en sus entregas. Cambios de stack o ampliaciones como multitenencia requieren otra decisión con contexto y consecuencias.
+Versiones, servicios y migraciones de E0 están fijados en manifiestos y documentados en desarrollo/despliegue. Roles, reglas académicas y formato de importación se resuelven en sus entregas. Cambios de stack o ampliaciones como multitenencia requieren otra decisión con contexto y consecuencias.

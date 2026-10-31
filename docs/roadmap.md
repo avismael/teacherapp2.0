@@ -4,7 +4,7 @@ Cada entrega debe poder demostrarse y usarse antes de iniciar su aceptación. La
 
 | Entrega | Estado | Depende de | Valor usable | Ficha / aceptación |
 |---|---|---|---|---|
-| E0 Arranque | En desarrollo | — | Abrir inicio, conocer estado y ejecutar entorno reproducible. | [Tareas](tasks/E0.md) · [Guion](acceptance/E0.md) |
+| E0 Arranque | Lista para prueba docente; técnica verificada | — | Abrir inicio, conocer estado y ejecutar entorno reproducible. | [Tareas](tasks/E0.md) · [Guion](acceptance/E0.md) |
 | E1 Acceso/matrícula/asignaciones | Pendiente | E0 | Preparar centro y consultar ámbito docente. | [Tareas](tasks/E1.md) · [Guion](acceptance/E1.md) |
 | E2 Asistencia | Pendiente | E1 | Registrar jornada y recuperar registros. | [Tareas](tasks/E2.md) · [Guion](acceptance/E2.md) |
 | E3 Notas | Pendiente | E1; integrar E2 | Capturar notas con reglas aprobadas. | [Tareas](tasks/E3.md) · [Guion](acceptance/E3.md) |

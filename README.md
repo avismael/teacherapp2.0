@@ -2,7 +2,7 @@
 
 Gestión docente para bachillerato en El Salvador. Se parte de un solo centro educativo y de docentes que hoy mantienen copias distintas del MVP. La nueva aplicación debe ofrecer una base compartida, permisos claros y entregas utilizables desde el arranque.
 
-**Estado:** E0 implementada parcialmente y verificada en ejecución local; E1–E8 pendientes. Docker y PostgreSQL en contenedores siguen pendientes por permisos del daemon. Ver [evidencia E0](docs/acceptance/E0.md).
+**Estado:** E0 verificada técnicamente con Docker, PostgreSQL, hot reload y producción local; lista para prueba docente. E1–E8 pendientes. Dokploy/HTTPS real y CI remota aún no probados. Ver [evidencia E0](docs/acceptance/E0.md).
 
 ## Stack y arranque
 
@@ -20,9 +20,9 @@ Abrir **http://localhost:5173**. Cambios de código tienen recarga automática; 
 docker compose --env-file .env -f compose.yaml -f compose.prod.yaml up -d --build
 ```
 
-**Bloqueo actual reportado:** permisos para acceder al daemon Docker. No se considera resuelto hasta que el coordinador actualice `docs/context/STATE.md`; el arranque no está verificado aquí.
+**Docker habilitado y arranque comprobado.** Desarrollo disponible en http://localhost:5173; los tres servicios tienen comprobación de salud. No ejecutar al mismo tiempo la vista previa sin Docker: comparte el puerto 5173.
 
-### Probar E0 mientras Docker está bloqueado
+### Vista previa E0 opcional sin Docker
 
 Requiere Node 24+ y Python 3.14/uv. No usa datos del MVP:
 

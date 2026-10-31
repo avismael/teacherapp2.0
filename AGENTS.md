@@ -5,6 +5,6 @@
 - `../teacherApp` es el MVP de referencia: no modificar, migrar ni ejecutar escrituras sobre sus datos.
 - Stack acordado: React + TypeScript + Vite + Tailwind + shadcn/ui; Django + DRF; PostgreSQL; uv; Docker Compose; Dokploy.
 - Entrega incrementos utilizables; no inventes reglas académicas ni declares pruebas sin evidencia. Registra bloqueos y decisiones pendientes.
-- Estado documental inicial: E0 en desarrollo, E1–E8 pendientes. Bloqueo reportado: permisos del daemon Docker; mantenerlo hasta actualización del coordinador.
+- El estado operativo vive en `docs/context/STATE.md`; Docker ya fue habilitado y E0 verificada técnicamente. No confundir validación local de producción con despliegue HTTPS en Dokploy.
 - El usuario autorizó commits por incremento después de verificar funcionamiento; registrar alcance y bloqueos, sin push salvo instrucción expresa. Respetar la propiedad de archivos asignada; `docs/context/**` y `docs/graph.md` son del coordinador/agente de grafo.
 - Verificaciones y comandos efectivos: `docs/desarrollo.md`. Compose dev requiere ambos archivos `compose.yaml` y `compose.dev.yaml`; producción usa `compose.prod.yaml`.

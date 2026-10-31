@@ -1,6 +1,6 @@
 # Requisitos
 
-Todos son objetivos pendientes de aceptación; E0 está en desarrollo.
+Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y está lista para probar. E1–E8 pendientes.
 
 | ID | Entrega | Capacidad y resultado esperado |
 |---|---|---|

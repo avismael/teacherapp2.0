@@ -1,8 +1,8 @@
 {
   "source_manifest": {
-    "AGENTS.md": "35acb4f14aaf5b453cd0869e921df3526dc1cb5b28fccc88f91ea7d5f330a3c2",
-    "README.md": "b81a091cf08124668a85226c5bc099a3f5aaa50e5fa7c1f5fde7b08591b4fed8",
-    "backend/README.md": "919e593b85a3f96a15e09cf8b7df310d292f6ea3c1ea7c1e12e1f61a56a08f7e",
+    "AGENTS.md": "e0fed6851f211ecd43652a4bff7cb326becb5984d75663826c76c58b28481dc7",
+    "README.md": "c532464860e7c8f4dab6570a6df517cf7ea035ffb716ec60672f4a4cc8927806",
+    "backend/README.md": "e45fdba2d07c758bc53b9982a658218b634197a3db8abeffc7d6186f2b550714",
     "backend/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "backend/config/settings.py": "c365f5fd1b634db16fd2b3d7709b75bef4b5af9bb42a3c7f997bf7ec35978da2",
     "backend/config/urls.py": "11dca2978fd2dc5cbc29969fe105584eabc76b15f34467d53fbf529ea2b869ce",
@@ -13,8 +13,8 @@
     "backend/core/urls.py": "6d8138763a758df1219e7f374a5ba5df99bad14a57f3dce68a5f15a0ae362787",
     "backend/core/views.py": "e6c45f5b7f7adfd508c6418dcad244f82ef38a48103a5b925002b9c37757bd6a",
     "backend/manage.py": "cd72243a661590a6b54a22e6a1afe7066d0a17b1187f4e083ff8e69d804b708b",
-    "docs/INDEX.md": "b1dd0138b73fed48a6b8877de3bf993106bb0a3f44eb147b612b2a6a5248e934",
-    "docs/acceptance/E0.md": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
+    "docs/INDEX.md": "815d334746ff0f91e3ec7fe0f1ec06b91b6e7ff351030e1847a8092320ec7354",
+    "docs/acceptance/E0.md": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
     "docs/acceptance/E1.md": "331e2ff14614c239b6b219dfd162e6d4433ea94bbbf01444b71df7b348a0f576",
     "docs/acceptance/E2.md": "9c877e52f0af500a747c5a413f3cdce8ef704acb59b97e0da7b98978cd0e8f7e",
     "docs/acceptance/E3.md": "13b8ceb997070642591e799ba4b866f19c3f15c744da3ee60753914419785078",
@@ -23,22 +23,22 @@
     "docs/acceptance/E6.md": "1f9848ae45824e4a22e6547f038d5f9d83c0dc4b2504625fa94aca20143781ab",
     "docs/acceptance/E7.md": "12a098b744dad2b07f3f412b71b1f4acc33e3dce75d3ed55f5eb7f8af1deb976",
     "docs/acceptance/E8.md": "749d310136e04bce8e07448f663cedcbaed903511f01caf2ad23a7b1c9aa2177",
-    "docs/arquitectura.md": "aab92a021977fcafea741fded49ad80484dc7eb16ce668a60f5bbdbb6a993565",
-    "docs/context/CHANGELOG.md": "cbc34f83ca16111a47723876931f05449c8e922d3bccde2b4c31087709df858a",
-    "docs/decisions/0001-stack.md": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
-    "docs/desarrollo.md": "cc9d71bf15bf4f44ef4f7b79dc4dcb2e0115ff20f9f05c6698ff6de85d40e2ce",
-    "docs/despliegue.md": "72f689662f9afe475f60408bfd59d2a0f55e79bf27551d2921852769ca8e8640",
-    "docs/guia-docente.md": "e6f1c13e0711f1158d926781a9ccda430321be9508f728e31c78c520b57d4c03",
+    "docs/arquitectura.md": "40cc0d8cc3868a9082ba42beb8891028b0565dad9757b9a48b9fb4b727d33121",
+    "docs/context/CHANGELOG.md": "0f0eace9b4d2811a00d57b4eef56e1ca8688a3c28029bab66c5fb35b83380e74",
+    "docs/decisions/0001-stack.md": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
+    "docs/desarrollo.md": "0709bbc05c846f99ce9b38a233b400fa82a503195c609d02d3b7c1fc753d32de",
+    "docs/despliegue.md": "bab30d50071b912b5052cceee9b9ad1796aeb7a9cc8768c8b0e5fe636105c030",
+    "docs/guia-docente.md": "907c0e7ece231dcc278498ca5c0c86760ec268bc7adff9c926e339599efa322a",
     "docs/migracion.md": "26f3f717ffd8b871c284bb01073f6dda165150f8b3aa578b54075818f5a1d029",
     "docs/modelo-datos.md": "15704005e7fe93370ac2ab6d8c76cec9b796edc49295279bceb2823d7fff6ca9",
-    "docs/operacion.md": "7ab997edfc4f9083ab6ad728f7ed7105fef1224f0a412fbfc0eabb51111846a7",
+    "docs/operacion.md": "2610d850c396c98026018f39ce7ae9d7b64602da8690bd1d542c1925f92a2484",
     "docs/paridad-mvp.md": "b9e6931ab7fda03b6c151b54e08e4389a88e485ad7d81757d84b4644a612148d",
     "docs/permisos.md": "88c68ec296cb0c13d3d28304f9cf1bc8bb3737a9e688388d07c2e9ede2204087",
     "docs/producto.md": "2d8caa434128f5b3c3eb537add06fea86641812cb8922d1e20cd968754e9e3c8",
     "docs/reglas-academicas.md": "d490b595799f9db685b887f8eceb20fda54f4c7cac985579ea6cf47b69c00e5b",
-    "docs/requisitos.md": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
-    "docs/roadmap.md": "0d29d994e52cc18a6d1ca99b8adb1b21cdd09d9826ec160dbc1ef3eb4605f8fa",
-    "docs/tasks/E0.md": "476935774cb7efc58af0852fca22264fb8bc010245a821d75161128032be9bc7",
+    "docs/requisitos.md": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
+    "docs/roadmap.md": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
+    "docs/tasks/E0.md": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
     "docs/tasks/E1.md": "ba5a1e394f3e552276954b98523f30539f8890ec069f15110d9f0abdaebb82d3",
     "docs/tasks/E2.md": "5d1098410716f2f965029f54d9ae0e591da863e5964c77027b7143b7eb61883b",
     "docs/tasks/E3.md": "2c6e30fac1b6d751905fe673915ec8a821499a06da7f5b153e9d2930b0c437e1",
@@ -47,7 +47,7 @@
     "docs/tasks/E6.md": "68ea1ff1ec56f82d628fbedb7971d9f38c9a9a9aa360f762268d78e727eaf4ec",
     "docs/tasks/E7.md": "1dd0d3e002d0dbc59184a866495c157a4f44f61bfc9c8c66ffbd5fb68df7b6b9",
     "docs/tasks/E8.md": "2f8d9c7a0a4f698605f1614835174564e32230aa9aaa300ee30302b3e1ee48ec",
-    "docs/tasks/README.md": "a74fd097c627fa182fc5dc744e7ba55a8e29c09eb99668a9bdb9cab44262cc39",
+    "docs/tasks/README.md": "7bb1d8886ca7bd4d3af61a84413ea9ab2cffbeb4d1b38623e305827894a5f371",
     "docs/ux/flujos.md": "07260121008f2827741782724e7948518bf7349b71ca067e2ecb739d9b9d35c9",
     "docs/ux/sistema-diseno.md": "18a082265eb704fac8bbbaffa214e1864d29b0ada6bf0a8c46e5754697e3fe49",
     "frontend/src/App.tsx": "4b22724973532b4c29c56d97956abe2774bea9fcceb083ea09fbc6c56a41b1e5",
@@ -60,9 +60,10 @@
     "frontend/src/test/setup.ts": "c8b41359f6ea9ba0e95967c27a9fe97abde2a5f7e6d2319e545f271ca52689f1",
     "frontend/vite.config.ts": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508",
     "scripts/check-docs.py": "be74c74bff1e63c8388992d38015cde71e2d8c4ab0c07525e147aec935e3ce00",
-    "scripts/dev-local.py": "a2bffeb0791532c76235940f9ec04ee6df563327723ce4e05b34fa95931f6b63"
+    "scripts/dev-local.py": "a2bffeb0791532c76235940f9ec04ee6df563327723ce4e05b34fa95931f6b63",
+    "scripts/smoke-production.py": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
   },
-  "scope": "Curated partial host semantics, plans and expected criteria; no claim of acceptance.",
+  "scope": "Curated partial host semantics and attributed E0 technical evidence; historical Docker block resolved. No teacher acceptance, remote CI or Dokploy/TLS claim.",
   "nodes": [
     {
       "id": "docs_decisions_0001_stack_stack_frontend_react_typescript_vite_tailwind_shadcn",
@@ -72,7 +73,7 @@
       "source_file": "docs/decisions/0001-stack.md",
       "source_location": "docs/decisions/0001-stack.md:12",
       "source_line": 12,
-      "source_sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "source_sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "evidence": "- Monorepo con `frontend/` en React + TypeScript + Vite + Tailwind + shadcn/ui."
     },
     {
@@ -83,7 +84,7 @@
       "source_file": "docs/decisions/0001-stack.md",
       "source_location": "docs/decisions/0001-stack.md:13",
       "source_line": 13,
-      "source_sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "source_sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "evidence": "- `backend/` con Django + Django REST Framework; PostgreSQL como base de datos compartida."
     },
     {
@@ -160,7 +161,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:20",
       "source_line": 20,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "- RT02: integridad transaccional; evitar doble envío y duplicados; errores comprensibles sin revelar información interna."
     },
     {
@@ -182,19 +183,19 @@
       "source_file": "docs/decisions/0001-stack.md",
       "source_location": "docs/decisions/0001-stack.md:15",
       "source_line": 15,
-      "source_sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "source_sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "evidence": "- Docker Compose base más variantes dev/prod. Recarga automática en dev; imágenes y servidor adecuados a producción en prod."
     },
     {
-      "id": "docs_desarrollo_hot_reload_react_y_django_en_desarrollo",
+      "id": "docs_acceptance_e0_hot_reload_react_y_django_en_desarrollo",
       "label": "Hot reload React y Django en desarrollo",
       "file_type": "concept",
       "rationale": "Concepto documental; no acredita implementación ni aceptación.",
-      "source_file": "docs/desarrollo.md",
-      "source_location": "docs/desarrollo.md:52",
-      "source_line": 52,
-      "source_sha256": "cc9d71bf15bf4f44ef4f7b79dc4dcb2e0115ff20f9f05c6698ff6de85d40e2ce",
-      "evidence": "El modo dev debe montar código y recargar React y Django sin reconstruir por cada edición. Cambios de dependencias o imágenes pueden requerir reconstrucción. Comprobar que datos persistidos sobreviven al reinicio. No eliminar volúmenes para resolver un error sin identificar y respaldar los datos."
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:65",
+      "source_line": 65,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- En Chromium, cambios temporales de título y versión API aparecieron por HMR/recarga Django sin reiniciar contenedores. Archivos restaurados; API de nuevo en versión `0.1.0`."
     },
     {
       "id": "docs_permisos_privacidad_y_acceso_a_datos_acad_micos",
@@ -219,37 +220,92 @@
       "evidence": "E8 está pendiente. `../teacherApp` y las demás copias docentes son fuentes de lectura; no se modifican. Migrar no significa mezclar automáticamente copias distintas."
     },
     {
-      "id": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_en_github",
-      "label": "CI preparada sin ejecución en GitHub",
+      "id": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_remota_en_github",
+      "label": "CI preparada sin ejecución remota en GitHub",
       "file_type": "concept",
       "rationale": "Concepto documental; no acredita implementación ni aceptación.",
       "source_file": "docs/acceptance/E0.md",
-      "source_location": "docs/acceptance/E0.md:49",
-      "source_line": 49,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "| CI GitHub Actions | Workflow creado; no ejecutado en GitHub ni presentado como aprobado |"
+      "source_location": "docs/acceptance/E0.md:78",
+      "source_line": 78,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- `python scripts/smoke-production.py` aprobado contra la imagen final, cubriendo redirects, inicio/assets, admin/estáticos, readiness y Host rechazado. Integrado en workflow; GitHub Actions sigue sin ejecución remota."
     },
     {
-      "id": "docs_acceptance_e0_docker_bloqueado_por_permisos_del_daemon",
-      "label": "Docker bloqueado por permisos del daemon",
+      "id": "docs_desarrollo_docker_desbloqueado_y_desarrollo_postgresql_verificado",
+      "label": "Docker desbloqueado y desarrollo PostgreSQL verificado",
+      "file_type": "concept",
+      "rationale": "Concepto documental; no acredita implementación ni aceptación.",
+      "source_file": "docs/desarrollo.md",
+      "source_location": "docs/desarrollo.md:75",
+      "source_line": 75,
+      "source_sha256": "0709bbc05c846f99ce9b38a233b400fa82a503195c609d02d3b7c1fc753d32de",
+      "evidence": "**Bloqueo de permisos resuelto y comprobado:** el usuario pertenece al grupo docker y `docker ps`/Compose funcionan en esta sesión. Si otra sesión conserva grupos anteriores, reiniciarla desde una terminal con el grupo activo. No cambiar el socket a acceso mundial."
+    },
+    {
+      "id": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "label": "E0 verificada técnicamente y lista para prueba docente",
       "file_type": "concept",
       "rationale": "Concepto documental; no acredita implementación ni aceptación.",
       "source_file": "docs/acceptance/E0.md",
-      "source_location": "docs/acceptance/E0.md:47",
-      "source_line": 47,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "| Docker / PostgreSQL / persistencia de volumen | Bloqueados: permiso denegado sobre `/var/run/docker.sock` |"
+      "source_location": "docs/acceptance/E0.md:3",
+      "source_line": 3,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "**Entrega:** verificada técnicamente con Docker; lista para prueba docente. **Bloqueo Docker resuelto.** Pendientes TLS/Dokploy real y aceptación de uso por el docente. [Ficha y criterios](../tasks/E0.md)."
     },
     {
-      "id": "docs_acceptance_e0_verificaci_n_t_cnica_local_parcial_e0",
-      "label": "Verificación técnica local parcial E0",
+      "id": "docs_acceptance_e0_hist_rico_e0_antes_de_habilitar_docker_no_vigente",
+      "label": "Histórico E0 antes de habilitar Docker no vigente",
       "file_type": "concept",
       "rationale": "Concepto documental; no acredita implementación ni aceptación.",
       "source_file": "docs/acceptance/E0.md",
       "source_location": "docs/acceptance/E0.md:53",
       "source_line": 53,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "**AC-E0-01:** verificado técnicamente en vista previa. **AC-E0-02:** parcial (recarga local sí, contenedores/persistencia no). **AC-E0-03:** parcial (checks y navegador sí; no auditoría completa de accesibilidad). **AC-E0-04:** parcial (Compose válido; ejecución de producción pendiente). No cerrar E0 hasta resolver Docker y repetir pruebas con PostgreSQL."
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "Este registro inicial era parcial; su bloqueo queda resuelto por las verificaciones siguientes. No se reinterpreta la prueba SQLite como prueba PostgreSQL."
+    },
+    {
+      "id": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "label": "Producción local aislada Gunicorn Nginx persistencia y recuperación",
+      "file_type": "concept",
+      "rationale": "Concepto documental; no acredita implementación ni aceptación.",
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:70",
+      "source_line": 70,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Build de targets production y `up --wait` aprobados. Migración única `Exited (0)`, Gunicorn como UID 10001 y Nginx con configuración válida (`nginx -t`)."
+    },
+    {
+      "id": "docs_acceptance_e0_dokploy_y_tls_real_pendientes_sin_sesi_n_autenticada_acreditada",
+      "label": "Dokploy y TLS real pendientes sin sesión autenticada acreditada",
+      "file_type": "concept",
+      "rationale": "Concepto documental; no acredita implementación ni aceptación.",
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:77",
+      "source_line": 77,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Cookies Secure y validación CSRF probadas con Django TestClient: origen autorizado/token válido supera CSRF; origen ajeno y token ausente reciben 403. Se usaron credenciales inválidas; no se acredita sesión autenticada ni TLS real. Propagación Nginx→Django de la cabecera HTTPS comprobada por HTTP."
+    },
+    {
+      "id": "docs_acceptance_e0_aceptaci_n_de_uso_docente_pendiente",
+      "label": "Aceptación de uso docente pendiente",
+      "file_type": "concept",
+      "rationale": "Concepto documental; no acredita implementación ni aceptación.",
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:85",
+      "source_line": 85,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "| AC-E0-01 | Aprobado en navegador; prueba de uso docente pendiente |"
+    },
+    {
+      "id": "scripts_smoke_production_smoke_http_producci_n_sin_datos_ni_simulaci_n_tls",
+      "label": "Smoke HTTP producción sin datos ni simulación TLS",
+      "file_type": "concept",
+      "rationale": "Concepto documental; no acredita implementación ni aceptación.",
+      "source_file": "scripts/smoke-production.py",
+      "source_location": "scripts/smoke-production.py:2",
+      "source_line": 2,
+      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8",
+      "evidence": "\"\"\"Smoke HTTP de E0 tras arrancar Compose prod; no escribe datos ni simula TLS.\"\"\""
     }
   ],
   "edges": [
@@ -263,7 +319,7 @@
       "source_file": "docs/decisions/0001-stack.md",
       "source_location": "docs/decisions/0001-stack.md:12",
       "source_line": 12,
-      "source_sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "source_sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "evidence": "- Monorepo con `frontend/` en React + TypeScript + Vite + Tailwind + shadcn/ui."
     },
     {
@@ -276,7 +332,7 @@
       "source_file": "docs/decisions/0001-stack.md",
       "source_location": "docs/decisions/0001-stack.md:13",
       "source_line": 13,
-      "source_sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "source_sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "evidence": "- `backend/` con Django + Django REST Framework; PostgreSQL como base de datos compartida."
     },
     {
@@ -367,7 +423,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:20",
       "source_line": 20,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "- RT02: integridad transaccional; evitar doble envío y duplicados; errores comprensibles sin revelar información interna."
     },
     {
@@ -393,21 +449,21 @@
       "source_file": "docs/decisions/0001-stack.md",
       "source_location": "docs/decisions/0001-stack.md:15",
       "source_line": 15,
-      "source_sha256": "ff7cb11609dfa9327470535e6d9b6877ecb89f13c345962f6f11d725e3ab7d8a",
+      "source_sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "evidence": "- Docker Compose base más variantes dev/prod. Recarga automática en dev; imágenes y servidor adecuados a producción en prod."
     },
     {
-      "source": "docs_desarrollo_document",
-      "target": "docs_desarrollo_hot_reload_react_y_django_en_desarrollo",
+      "source": "docs_acceptance_e0_document",
+      "target": "docs_acceptance_e0_hot_reload_react_y_django_en_desarrollo",
       "relation": "describes",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "weight": 1.0,
-      "source_file": "docs/desarrollo.md",
-      "source_location": "docs/desarrollo.md:52",
-      "source_line": 52,
-      "source_sha256": "cc9d71bf15bf4f44ef4f7b79dc4dcb2e0115ff20f9f05c6698ff6de85d40e2ce",
-      "evidence": "El modo dev debe montar código y recargar React y Django sin reconstruir por cada edición. Cambios de dependencias o imágenes pueden requerir reconstrucción. Comprobar que datos persistidos sobreviven al reinicio. No eliminar volúmenes para resolver un error sin identificar y respaldar los datos."
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:65",
+      "source_line": 65,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- En Chromium, cambios temporales de título y versión API aparecieron por HMR/recarga Django sin reiniciar contenedores. Archivos restaurados; API de nuevo en versión `0.1.0`."
     },
     {
       "source": "docs_permisos_document",
@@ -437,33 +493,46 @@
     },
     {
       "source": "docs_acceptance_e0_document",
-      "target": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_en_github",
+      "target": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_remota_en_github",
       "relation": "describes",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "weight": 1.0,
       "source_file": "docs/acceptance/E0.md",
-      "source_location": "docs/acceptance/E0.md:49",
-      "source_line": 49,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "| CI GitHub Actions | Workflow creado; no ejecutado en GitHub ni presentado como aprobado |"
+      "source_location": "docs/acceptance/E0.md:78",
+      "source_line": 78,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- `python scripts/smoke-production.py` aprobado contra la imagen final, cubriendo redirects, inicio/assets, admin/estáticos, readiness y Host rechazado. Integrado en workflow; GitHub Actions sigue sin ejecución remota."
+    },
+    {
+      "source": "docs_desarrollo_document",
+      "target": "docs_desarrollo_docker_desbloqueado_y_desarrollo_postgresql_verificado",
+      "relation": "describes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/desarrollo.md",
+      "source_location": "docs/desarrollo.md:75",
+      "source_line": 75,
+      "source_sha256": "0709bbc05c846f99ce9b38a233b400fa82a503195c609d02d3b7c1fc753d32de",
+      "evidence": "**Bloqueo de permisos resuelto y comprobado:** el usuario pertenece al grupo docker y `docker ps`/Compose funcionan en esta sesión. Si otra sesión conserva grupos anteriores, reiniciarla desde una terminal con el grupo activo. No cambiar el socket a acceso mundial."
     },
     {
       "source": "docs_acceptance_e0_document",
-      "target": "docs_acceptance_e0_docker_bloqueado_por_permisos_del_daemon",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
       "relation": "describes",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "weight": 1.0,
       "source_file": "docs/acceptance/E0.md",
-      "source_location": "docs/acceptance/E0.md:47",
-      "source_line": 47,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "| Docker / PostgreSQL / persistencia de volumen | Bloqueados: permiso denegado sobre `/var/run/docker.sock` |"
+      "source_location": "docs/acceptance/E0.md:3",
+      "source_line": 3,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "**Entrega:** verificada técnicamente con Docker; lista para prueba docente. **Bloqueo Docker resuelto.** Pendientes TLS/Dokploy real y aceptación de uso por el docente. [Ficha y criterios](../tasks/E0.md)."
     },
     {
       "source": "docs_acceptance_e0_document",
-      "target": "docs_acceptance_e0_verificaci_n_t_cnica_local_parcial_e0",
+      "target": "docs_acceptance_e0_hist_rico_e0_antes_de_habilitar_docker_no_vigente",
       "relation": "describes",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
@@ -471,8 +540,47 @@
       "source_file": "docs/acceptance/E0.md",
       "source_location": "docs/acceptance/E0.md:53",
       "source_line": 53,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "**AC-E0-01:** verificado técnicamente en vista previa. **AC-E0-02:** parcial (recarga local sí, contenedores/persistencia no). **AC-E0-03:** parcial (checks y navegador sí; no auditoría completa de accesibilidad). **AC-E0-04:** parcial (Compose válido; ejecución de producción pendiente). No cerrar E0 hasta resolver Docker y repetir pruebas con PostgreSQL."
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "Este registro inicial era parcial; su bloqueo queda resuelto por las verificaciones siguientes. No se reinterpreta la prueba SQLite como prueba PostgreSQL."
+    },
+    {
+      "source": "docs_acceptance_e0_document",
+      "target": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "relation": "describes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:70",
+      "source_line": 70,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Build de targets production y `up --wait` aprobados. Migración única `Exited (0)`, Gunicorn como UID 10001 y Nginx con configuración válida (`nginx -t`)."
+    },
+    {
+      "source": "docs_acceptance_e0_document",
+      "target": "docs_acceptance_e0_dokploy_y_tls_real_pendientes_sin_sesi_n_autenticada_acreditada",
+      "relation": "describes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:77",
+      "source_line": 77,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Cookies Secure y validación CSRF probadas con Django TestClient: origen autorizado/token válido supera CSRF; origen ajeno y token ausente reciben 403. Se usaron credenciales inválidas; no se acredita sesión autenticada ni TLS real. Propagación Nginx→Django de la cabecera HTTPS comprobada por HTTP."
+    },
+    {
+      "source": "docs_acceptance_e0_document",
+      "target": "docs_acceptance_e0_aceptaci_n_de_uso_docente_pendiente",
+      "relation": "describes",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:85",
+      "source_line": 85,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "| AC-E0-01 | Aprobado en navegador; prueba de uso docente pendiente |"
     },
     {
       "source": "docs_tasks_e0_e0_01",
@@ -484,7 +592,7 @@
       "source_file": "docs/tasks/E0.md",
       "source_location": "docs/tasks/E0.md:7",
       "source_line": 7,
-      "source_sha256": "476935774cb7efc58af0852fca22264fb8bc010245a821d75161128032be9bc7",
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
       "evidence": "- **E0-01 · Infraestructura:** crear `.env.example`, reglas de exclusión de secretos, `compose.yaml`, `compose.dev.yaml`, `compose.prod.yaml` y Dockerfiles de `backend/`/`frontend/`; fijar versiones, salud, volúmenes y separación dev/prod."
     },
     {
@@ -497,7 +605,7 @@
       "source_file": "docs/tasks/E0.md",
       "source_location": "docs/tasks/E0.md:8",
       "source_line": 8,
-      "source_sha256": "476935774cb7efc58af0852fca22264fb8bc010245a821d75161128032be9bc7",
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
       "evidence": "- **E0-02 · Backend:** crear `backend/pyproject.toml`, `backend/uv.lock`, `backend/manage.py` y configuración Django/DRF; conectar PostgreSQL y exponer estado básico sin datos internos."
     },
     {
@@ -510,12 +618,12 @@
       "source_file": "docs/tasks/E0.md",
       "source_location": "docs/tasks/E0.md:9",
       "source_line": 9,
-      "source_sha256": "476935774cb7efc58af0852fca22264fb8bc010245a821d75161128032be9bc7",
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
       "evidence": "- **E0-03 · Frontend:** crear manifiesto/lockfile, configuración Vite/TS/Tailwind/shadcn y `frontend/src/` inicial; inicio en español, consulta real de estado, error y reintento. Implementar scripts `check`, `build`, `test` con significado documentado."
     },
     {
       "source": "docs_tasks_e0_e0_04",
-      "target": "docs_desarrollo_hot_reload_react_y_django_en_desarrollo",
+      "target": "docs_acceptance_e0_hot_reload_react_y_django_en_desarrollo",
       "relation": "plans_work_on",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
@@ -523,7 +631,7 @@
       "source_file": "docs/tasks/E0.md",
       "source_location": "docs/tasks/E0.md:10",
       "source_line": 10,
-      "source_sha256": "476935774cb7efc58af0852fca22264fb8bc010245a821d75161128032be9bc7",
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
       "evidence": "- **E0-04 · Integración:** comprobar recarga en ambos servicios y persistencia de datos de prueba tras reinicio; validar composición de producción sin usar servidores de desarrollo."
     },
     {
@@ -671,7 +779,7 @@
     },
     {
       "source": "docs_acceptance_e0_ac_e0_02",
-      "target": "docs_desarrollo_hot_reload_react_y_django_en_desarrollo",
+      "target": "docs_acceptance_e0_hot_reload_react_y_django_en_desarrollo",
       "relation": "requires_validation_of",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
@@ -679,7 +787,7 @@
       "source_file": "docs/acceptance/E0.md",
       "source_location": "docs/acceptance/E0.md:12",
       "source_line": 12,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
       "evidence": "| AC-E0-02 | Levantar Compose dev con comando documentado; editar texto frontend y respuesta backend; crear dato de prueba y reiniciar servicios sin borrar volumen. | Arranque reproducible, ambas recargas automáticas y dato conservado. |"
     },
     {
@@ -692,7 +800,7 @@
       "source_file": "docs/acceptance/E0.md",
       "source_location": "docs/acceptance/E0.md:14",
       "source_line": 14,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
       "evidence": "| AC-E0-04 | Validar combinación prod, revisar ejecución sin servidores dev, secretos y persistencia; ensayar publicación en entorno aislado cuando sea posible. | Configuración válida y procedimiento reproducible; lo no ensayado queda pendiente, sin declararlo aprobado. |"
     },
     {
@@ -835,7 +943,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:8",
       "source_line": 8,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "| R01 | E1 | Acceso y cierre de sesión; alta de año, secciones, estudiantes, matrícula, materias y asignaciones; docente ve solo su ámbito. |"
     },
     {
@@ -848,7 +956,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:8",
       "source_line": 8,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "| R01 | E1 | Acceso y cierre de sesión; alta de año, secciones, estudiantes, matrícula, materias y asignaciones; docente ve solo su ámbito. |"
     },
     {
@@ -861,7 +969,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:8",
       "source_line": 8,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "| R01 | E1 | Acceso y cierre de sesión; alta de año, secciones, estudiantes, matrícula, materias y asignaciones; docente ve solo su ámbito. |"
     },
     {
@@ -874,7 +982,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:10",
       "source_line": 10,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "| R03 | E3 | Registrar evaluaciones y notas con configuración aprobada; mostrar cálculo explicable y estado de guardado. |"
     },
     {
@@ -887,7 +995,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:10",
       "source_line": 10,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "| R03 | E3 | Registrar evaluaciones y notas con configuración aprobada; mostrar cálculo explicable y estado de guardado. |"
     },
     {
@@ -900,7 +1008,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:15",
       "source_line": 15,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "| R08 | E8 | Piloto acompañado, importación conciliada, respaldo/restauración y decisión de adopción. |"
     },
     {
@@ -913,7 +1021,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:19",
       "source_line": 19,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "- RT01: API valida permisos y pertenencia en listas, detalle, escritura, importación y exportación; ocultar botones no es control de acceso."
     },
     {
@@ -926,7 +1034,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:20",
       "source_line": 20,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "- RT02: integridad transaccional; evitar doble envío y duplicados; errores comprensibles sin revelar información interna."
     },
     {
@@ -939,12 +1047,12 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:22",
       "source_line": 22,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "- RT04: secretos fuera del repositorio, HTTPS en producción, logs sin contraseñas ni expedientes completos."
     },
     {
       "source": "docs_requisitos_rt06",
-      "target": "docs_desarrollo_hot_reload_react_y_django_en_desarrollo",
+      "target": "docs_acceptance_e0_hot_reload_react_y_django_en_desarrollo",
       "relation": "requires",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
@@ -952,7 +1060,7 @@
       "source_file": "docs/requisitos.md",
       "source_location": "docs/requisitos.md:24",
       "source_line": 24,
-      "source_sha256": "07fef66dc287cd05432ada90ba232f6c8d66f13d619bbe48a65afd11b5f27550",
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
       "evidence": "- RT06: datos persistentes tras reiniciar servicios; recarga automática en desarrollo; compilación de producción reproducible con lockfiles."
     },
     {
@@ -965,8 +1073,8 @@
       "source_file": "docs/roadmap.md",
       "source_location": "docs/roadmap.md:7",
       "source_line": 7,
-      "source_sha256": "0d29d994e52cc18a6d1ca99b8adb1b21cdd09d9826ec160dbc1ef3eb4605f8fa",
-      "evidence": "| E0 Arranque | En desarrollo | — | Abrir inicio, conocer estado y ejecutar entorno reproducible. | [Tareas](tasks/E0.md) · [Guion](acceptance/E0.md) |"
+      "source_sha256": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
+      "evidence": "| E0 Arranque | Lista para prueba docente; técnica verificada | — | Abrir inicio, conocer estado y ejecutar entorno reproducible. | [Tareas](tasks/E0.md) · [Guion](acceptance/E0.md) |"
     },
     {
       "source": "docs_roadmap_e1",
@@ -978,7 +1086,7 @@
       "source_file": "docs/roadmap.md",
       "source_location": "docs/roadmap.md:8",
       "source_line": 8,
-      "source_sha256": "0d29d994e52cc18a6d1ca99b8adb1b21cdd09d9826ec160dbc1ef3eb4605f8fa",
+      "source_sha256": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
       "evidence": "| E1 Acceso/matrícula/asignaciones | Pendiente | E0 | Preparar centro y consultar ámbito docente. | [Tareas](tasks/E1.md) · [Guion](acceptance/E1.md) |"
     },
     {
@@ -991,7 +1099,7 @@
       "source_file": "docs/roadmap.md",
       "source_location": "docs/roadmap.md:10",
       "source_line": 10,
-      "source_sha256": "0d29d994e52cc18a6d1ca99b8adb1b21cdd09d9826ec160dbc1ef3eb4605f8fa",
+      "source_sha256": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
       "evidence": "| E3 Notas | Pendiente | E1; integrar E2 | Capturar notas con reglas aprobadas. | [Tareas](tasks/E3.md) · [Guion](acceptance/E3.md) |"
     },
     {
@@ -1004,7 +1112,7 @@
       "source_file": "docs/roadmap.md",
       "source_location": "docs/roadmap.md:15",
       "source_line": 15,
-      "source_sha256": "0d29d994e52cc18a6d1ca99b8adb1b21cdd09d9826ec160dbc1ef3eb4605f8fa",
+      "source_sha256": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
       "evidence": "| E8 Piloto/migración | Pendiente | E0–E7 | Adoptar con datos conciliados y soporte. | [Tareas](tasks/E8.md) · [Guion](acceptance/E8.md) |"
     },
     {
@@ -1060,43 +1168,420 @@
       "evidence": "Inventariar con autorización cada fuente: custodio, fecha, versión, formato, año/sección y diferencias. Obtener exportaciones o copias autorizadas de trabajo y conservar originales intactos. Documentar campos, codificaciones, identificadores y reglas observadas; nunca incluir expedientes reales en el repositorio."
     },
     {
-      "source": "docs_acceptance_e0_docker_bloqueado_por_permisos_del_daemon",
-      "target": "docs_decisions_0001_stack_infraestructura_compose_dev_prod_y_dokploy",
-      "relation": "blocks_runtime_validation_of",
-      "confidence": "INFERRED",
-      "confidence_score": 0.95,
-      "weight": 1.0,
-      "source_file": "docs/despliegue.md",
-      "source_location": "docs/despliegue.md:3",
-      "source_line": 3,
-      "source_sha256": "72f689662f9afe475f60408bfd59d2a0f55e79bf27551d2921852769ca8e8640",
-      "evidence": "Manifiestos implementados y combinaciones validadas con `config --quiet`. Construcción y ejecución de contenedores pendientes por permisos del daemon; no hay despliegue Dokploy acreditado."
-    },
-    {
-      "source": "docs_acceptance_e0_verificaci_n_t_cnica_local_parcial_e0",
-      "target": "docs_desarrollo_hot_reload_react_y_django_en_desarrollo",
-      "relation": "records_local_only_evidence_for",
-      "confidence": "INFERRED",
-      "confidence_score": 0.95,
-      "weight": 1.0,
-      "source_file": "docs/acceptance/E0.md",
-      "source_location": "docs/acceptance/E0.md:45",
-      "source_line": 45,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "| Hot reload local | Cambio temporal de título apareció sin recargar manualmente; cambio temporal de versión API se reflejó tras recarga automática Django. Ambos restaurados a versión original |"
-    },
-    {
-      "source": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_en_github",
+      "source": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_remota_en_github",
       "target": "docs_acceptance_e0_ac_e0_03",
       "relation": "is_not_remote_validation_of",
       "confidence": "INFERRED",
       "confidence_score": 0.85,
       "weight": 1.0,
       "source_file": "docs/acceptance/E0.md",
-      "source_location": "docs/acceptance/E0.md:49",
-      "source_line": 49,
-      "source_sha256": "aef3b2f9a3e443e351d5dbaff74f0794031314fbebbb69a7689e50d5be961269",
-      "evidence": "| CI GitHub Actions | Workflow creado; no ejecutado en GitHub ni presentado como aprobado |"
+      "source_location": "docs/acceptance/E0.md:78",
+      "source_line": 78,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- `python scripts/smoke-production.py` aprobado contra la imagen final, cubriendo redirects, inicio/assets, admin/estáticos, readiness y Host rechazado. Integrado en workflow; GitHub Actions sigue sin ejecución remota."
+    },
+    {
+      "source": "docs_roadmap_e0",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_recorded_technical_status",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:3",
+      "source_line": 3,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "**Entrega:** verificada técnicamente con Docker; lista para prueba docente. **Bloqueo Docker resuelto.** Pendientes TLS/Dokploy real y aceptación de uso por el docente. [Ficha y criterios](../tasks/E0.md)."
+    },
+    {
+      "source": "docs_roadmap_e0",
+      "target": "docs_acceptance_e0_aceptaci_n_de_uso_docente_pendiente",
+      "relation": "awaits_teacher_acceptance",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:3",
+      "source_line": 3,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "**Entrega:** verificada técnicamente con Docker; lista para prueba docente. **Bloqueo Docker resuelto.** Pendientes TLS/Dokploy real y aceptación de uso por el docente. [Ficha y criterios](../tasks/E0.md)."
+    },
+    {
+      "source": "docs_roadmap_e0",
+      "target": "docs_acceptance_e0_dokploy_y_tls_real_pendientes_sin_sesi_n_autenticada_acreditada",
+      "relation": "does_not_accredit_target_deployment",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/despliegue.md",
+      "source_location": "docs/despliegue.md:3",
+      "source_line": 3,
+      "source_sha256": "bab30d50071b912b5052cceee9b9ad1796aeb7a9cc8768c8b0e5fe636105c030",
+      "evidence": "Builds y ejecución local dev/prod verificados con Docker y PostgreSQL. Producción se ensayó en el proyecto aislado `teacherapp-e0-prod`, detenido al terminar sin borrar volúmenes. No hay despliegue Dokploy ni TLS real acreditados."
+    },
+    {
+      "source": "docs_acceptance_e0_hist_rico_e0_antes_de_habilitar_docker_no_vigente",
+      "target": "docs_desarrollo_docker_desbloqueado_y_desarrollo_postgresql_verificado",
+      "relation": "historical_block_resolved_by_current_verification",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:53",
+      "source_line": 53,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "Este registro inicial era parcial; su bloqueo queda resuelto por las verificaciones siguientes. No se reinterpreta la prueba SQLite como prueba PostgreSQL."
+    },
+    {
+      "source": "docs_desarrollo_docker_desbloqueado_y_desarrollo_postgresql_verificado",
+      "target": "docs_decisions_0001_stack_infraestructura_compose_dev_prod_y_dokploy",
+      "relation": "records_dev_runtime_evidence_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:61",
+      "source_line": 61,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Imágenes dev construidas y servicios `db`, `backend` y `frontend` saludables. Vite accesible solo en `127.0.0.1:5173`; PostgreSQL/backend sin puertos publicados."
+    },
+    {
+      "source": "docs_desarrollo_docker_desbloqueado_y_desarrollo_postgresql_verificado",
+      "target": "docs_modelo_datos_matr_cula_estudiante_secci_n_a_o",
+      "relation": "does_not_implement_academic_enrollment",
+      "confidence": "INFERRED",
+      "confidence_score": 0.95,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:22",
+      "source_line": 22,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "**Guía docente:** abrir inicio, reconocer conexión y pedir ayuda; acceso académico todavía no disponible."
+    },
+    {
+      "source": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "target": "docs_acceptance_e0_hot_reload_react_y_django_en_desarrollo",
+      "relation": "records_container_reload_evidence_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:65",
+      "source_line": 65,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- En Chromium, cambios temporales de título y versión API aparecieron por HMR/recarga Django sin reiniciar contenedores. Archivos restaurados; API de nuevo en versión `0.1.0`."
+    },
+    {
+      "source": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "target": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "relation": "records_isolated_production_verification",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/despliegue.md",
+      "source_location": "docs/despliegue.md:3",
+      "source_line": 3,
+      "source_sha256": "bab30d50071b912b5052cceee9b9ad1796aeb7a9cc8768c8b0e5fe636105c030",
+      "evidence": "Builds y ejecución local dev/prod verificados con Docker y PostgreSQL. Producción se ensayó en el proyecto aislado `teacherapp-e0-prod`, detenido al terminar sin borrar volúmenes. No hay despliegue Dokploy ni TLS real acreditados."
+    },
+    {
+      "source": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "target": "docs_acceptance_e0_dokploy_y_tls_real_pendientes_sin_sesi_n_autenticada_acreditada",
+      "relation": "does_not_accredit_tls_or_authenticated_session",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:77",
+      "source_line": 77,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Cookies Secure y validación CSRF probadas con Django TestClient: origen autorizado/token válido supera CSRF; origen ajeno y token ausente reciben 403. Se usaron credenciales inválidas; no se acredita sesión autenticada ni TLS real. Propagación Nginx→Django de la cabecera HTTPS comprobada por HTTP."
+    },
+    {
+      "source": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "target": "docs_decisions_0001_stack_infraestructura_compose_dev_prod_y_dokploy",
+      "relation": "records_relative_redirect_fix",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:73",
+      "source_line": 73,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Se detectó redirect absoluto incorrecto para rutas sin barra. Corregido con `absolute_redirect off`: `/admin` y `/api` devuelven 308 y Location relativa, incluso con cabecera de esquema HTTPS."
+    },
+    {
+      "source": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "target": "docs_decisions_0001_stack_infraestructura_compose_dev_prod_y_dokploy",
+      "relation": "records_persistence_evidence",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:74",
+      "source_line": 74,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Marcadores sintéticos de PostgreSQL, medios y estáticos sobrevivieron a `down` sin `-v` y nuevo arranque; medios no se entregaron públicamente y estáticos estaban montados en solo lectura. Marcadores retirados; no se crearon usuarios."
+    },
+    {
+      "source": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "target": "docs_decisions_0001_stack_infraestructura_compose_dev_prod_y_dokploy",
+      "relation": "records_db_recovery_evidence",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:75",
+      "source_line": 75,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- Detener DB cambió readiness a 503; reanudarla devolvió 200. Liveness de API/Nginx permaneció 200, comportamiento esperado y distinto de readiness."
+    },
+    {
+      "source": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "target": "docs_decisions_0001_stack_infraestructura_compose_dev_prod_y_dokploy",
+      "relation": "records_dns_ip_change_evidence",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:76",
+      "source_line": 76,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- DNS dinámico probado ocupando temporalmente la IP antigua mediante un contenedor de prueba: backend cambió de `172.19.0.3` a `172.19.0.5`, frontend mantuvo su ID y readiness volvió a 200 sin reiniciar Nginx. Contenedor auxiliar eliminado."
+    },
+    {
+      "source": "scripts_smoke_production_smoke_http_producci_n_sin_datos_ni_simulaci_n_tls",
+      "target": "docs_acceptance_e0_producci_n_local_aislada_gunicorn_nginx_persistencia_y_recuperaci_n",
+      "relation": "has_recorded_local_pass_against_final_image",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:78",
+      "source_line": 78,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- `python scripts/smoke-production.py` aprobado contra la imagen final, cubriendo redirects, inicio/assets, admin/estáticos, readiness y Host rechazado. Integrado en workflow; GitHub Actions sigue sin ejecución remota."
+    },
+    {
+      "source": "scripts_smoke_production_smoke_http_producci_n_sin_datos_ni_simulaci_n_tls",
+      "target": "docs_acceptance_e0_ci_preparada_sin_ejecuci_n_remota_en_github",
+      "relation": "integrated_without_remote_execution",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:78",
+      "source_line": 78,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "- `python scripts/smoke-production.py` aprobado contra la imagen final, cubriendo redirects, inicio/assets, admin/estáticos, readiness y Host rechazado. Integrado en workflow; GitHub Actions sigue sin ejecución remota."
+    },
+    {
+      "source": "docs_acceptance_e0_ac_e0_01",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_recorded_technical_result",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:85",
+      "source_line": 85,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "| AC-E0-01 | Aprobado en navegador; prueba de uso docente pendiente |"
+    },
+    {
+      "source": "docs_acceptance_e0_ac_e0_02",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_recorded_technical_result",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:86",
+      "source_line": 86,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "| AC-E0-02 | Aprobado: construcción, arranque, ambas recargas y persistencia PostgreSQL |"
+    },
+    {
+      "source": "docs_acceptance_e0_ac_e0_03",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_recorded_technical_result",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:87",
+      "source_line": 87,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "| AC-E0-03 | Aprobado para alcance E0: checks/test/build y recorrido móvil/teclado; no constituye auditoría completa de accesibilidad |"
+    },
+    {
+      "source": "docs_acceptance_e0_ac_e0_04",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_recorded_technical_result",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/acceptance/E0.md",
+      "source_location": "docs/acceptance/E0.md:88",
+      "source_line": 88,
+      "source_sha256": "f7e17d2db433e7dca3b0f4e78b81722b53287d3f7129a52ffc48cfae891b65dc",
+      "evidence": "| AC-E0-04 | Aprobado localmente: producción real en contenedores, secretos de ensayo ficticios y procedimiento documentado; Dokploy/TLS de destino pendientes |"
+    },
+    {
+      "source": "docs_tasks_e0_e0_01",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_coordinator_recorded_advancement",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:26",
+      "source_line": 26,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- E0-01/02/03: builds e inicio dev/prod comprobados; checks y 7+7 pruebas aprobados dentro de contenedores."
+    },
+    {
+      "source": "docs_tasks_e0_e0_02",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_coordinator_recorded_advancement",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:26",
+      "source_line": 26,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- E0-01/02/03: builds e inicio dev/prod comprobados; checks y 7+7 pruebas aprobados dentro de contenedores."
+    },
+    {
+      "source": "docs_tasks_e0_e0_03",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_coordinator_recorded_advancement",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:26",
+      "source_line": 26,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- E0-01/02/03: builds e inicio dev/prod comprobados; checks y 7+7 pruebas aprobados dentro de contenedores."
+    },
+    {
+      "source": "docs_tasks_e0_e0_04",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_coordinator_recorded_advancement",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:27",
+      "source_line": 27,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- E0-04: PostgreSQL real, persistencia tras recrear contenedores y HMR/recarga Django verificados. Nginx, migraciones, estáticos/medios privados, caída/recuperación DB, redirects y DNS con cambio de IP comprobados en proyecto de producción aislado."
+    },
+    {
+      "source": "docs_tasks_e0_e0_05",
+      "target": "docs_acceptance_e0_e0_verificada_t_cnicamente_y_lista_para_prueba_docente",
+      "relation": "has_coordinator_recorded_advancement",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:28",
+      "source_line": 28,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- E0-05: instrucciones y evidencia actualizados. Smoke de producción reproducible en `scripts/smoke-production.py`, integrado en CI; CI remota aún no ejecutada."
+    },
+    {
+      "source": "docs_tasks_e0_e0_03",
+      "target": "docs_acceptance_e0_ac_e0_01",
+      "relation": "work_supports_criterion",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:9",
+      "source_line": 9,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- **E0-03 · Frontend:** crear manifiesto/lockfile, configuración Vite/TS/Tailwind/shadcn y `frontend/src/` inicial; inicio en español, consulta real de estado, error y reintento. Implementar scripts `check`, `build`, `test` con significado documentado."
+    },
+    {
+      "source": "docs_tasks_e0_e0_04",
+      "target": "docs_acceptance_e0_ac_e0_02",
+      "relation": "work_supports_criterion",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:10",
+      "source_line": 10,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- **E0-04 · Integración:** comprobar recarga en ambos servicios y persistencia de datos de prueba tras reinicio; validar composición de producción sin usar servidores de desarrollo."
+    },
+    {
+      "source": "docs_tasks_e0_e0_03",
+      "target": "docs_acceptance_e0_ac_e0_03",
+      "relation": "work_supports_criterion",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:9",
+      "source_line": 9,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- **E0-03 · Frontend:** crear manifiesto/lockfile, configuración Vite/TS/Tailwind/shadcn y `frontend/src/` inicial; inicio en español, consulta real de estado, error y reintento. Implementar scripts `check`, `build`, `test` con significado documentado."
+    },
+    {
+      "source": "docs_tasks_e0_e0_01",
+      "target": "docs_acceptance_e0_ac_e0_04",
+      "relation": "work_supports_criterion",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/tasks/E0.md",
+      "source_location": "docs/tasks/E0.md:7",
+      "source_line": 7,
+      "source_sha256": "3687c99121dd14212fa0af1c17ead1c79047bfe3c8414f83da56e81d6aaab0e6",
+      "evidence": "- **E0-01 · Infraestructura:** crear `.env.example`, reglas de exclusión de secretos, `compose.yaml`, `compose.dev.yaml`, `compose.prod.yaml` y Dockerfiles de `backend/`/`frontend/`; fijar versiones, salud, volúmenes y separación dev/prod."
+    },
+    {
+      "source": "docs_requisitos_r00",
+      "target": "docs_acceptance_e0_ac_e0_01",
+      "relation": "has_partial_e0_validation_scope",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/requisitos.md",
+      "source_location": "docs/requisitos.md:7",
+      "source_line": 7,
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
+      "evidence": "| R00 | E0 | Inicio navegable en español, estado del servicio y recuperación ante error; desarrollo reproducible. |"
+    },
+    {
+      "source": "docs_requisitos_rt03",
+      "target": "docs_acceptance_e0_ac_e0_03",
+      "relation": "has_partial_e0_validation_scope",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/requisitos.md",
+      "source_location": "docs/requisitos.md:21",
+      "source_line": 21,
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
+      "evidence": "- RT03: interfaz adaptable a móvil y escritorio, teclado, foco visible, etiquetas y contraste objetivo WCAG AA."
+    },
+    {
+      "source": "docs_requisitos_rt06",
+      "target": "docs_acceptance_e0_ac_e0_02",
+      "relation": "has_partial_e0_validation_scope",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "weight": 1.0,
+      "source_file": "docs/requisitos.md",
+      "source_location": "docs/requisitos.md:24",
+      "source_line": 24,
+      "source_sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
+      "evidence": "- RT06: datos persistentes tras reiniciar servicios; recarga automática en desarrollo; compilación de producción reproducible con lockfiles."
     }
   ],
   "hyperedges": []

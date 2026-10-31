@@ -6,7 +6,7 @@ Skill: `.opencode/skills/graphify/SKILL.md`. Comando: `.opencode/commands/graphi
 Cerrar y reiniciar OpenCode desde este proyecto para descubrir `/graphify` en futuras sesiones.
 La instalación es local al proyecto. El script importa la librería de graphifyy; no ejecuta el entrypoint que puede hacer auto-update ni el instalador que puede modificar AGENTS.md.
 
-Grafo definitivo del corpus congelado generado el **2026-10-30**: **247 nodos, 558 aristas, 16 comunidades**, sobre **61 fuentes (40 documentos y 21 archivos de código)**. Incluye AST real, estructura documental y semántica parcial curada por el anfitrión. El snapshot versionable es `graphify-out/host-semantic.snapshot.json`; se comprobó que no está ignorado por Git. No se modifica STATE del coordinador. `prepare` por sí solo sigue siendo un inventario, no una generación del grafo.
+Grafo actualizado tras la verificación técnica E0 el **2026-10-30**: **263 nodos, 607 aristas, 13 comunidades**, sobre **62 fuentes (40 documentos y 22 archivos de código)**, con graphifyy **0.9.82**. Sustituye la publicación anterior de 61 fuentes/247 nodos/558 aristas. Incluye AST real, estructura documental y semántica parcial curada por el anfitrión. E0 está verificada técnicamente y lista para prueba docente; Docker desbloqueado. No acredita aceptación docente, CI remota ni Dokploy/TLS real. El snapshot versionable es `graphify-out/host-semantic.snapshot.json`. No se modifica STATE del coordinador. `prepare` por sí solo sigue siendo un inventario, no una generación del grafo.
 
 ## Comandos reales
 
@@ -22,7 +22,7 @@ python3 scripts/graphify.py build
 python3 scripts/graphify.py build --semantic graphify-out/host-semantic.snapshot.json
 python3 scripts/graphify.py vocabulary
 python3 scripts/graphify.py query "matrícula asignación"
-# Verificar hashes, evidencia, endpoints y tres consultas; guardar auditoría.
+# Verificar hashes, evidencia, exportaciones, endpoints y ocho consultas; guardar auditoría.
 /home/avifernando/.local/share/uv/tools/graphifyy/bin/python graphify-out/verify.py
 ```
 
@@ -84,9 +84,9 @@ La validación prueba origen, integridad y existencia de citas, no la correcció
 | `extraction.json` | Todas las relaciones y evidencias antes de colapsos del DiGraph |
 | `diagnostics.json` | Endpoints, colapsos y otros diagnósticos de librería |
 | `unresolved.json` | Identificadores no definidos o de definición ambigua |
-| `host-semantic.snapshot.json` | 17 conceptos y 65 relaciones curadas, citas y manifiesto completo |
+| `host-semantic.snapshot.json` | 22 conceptos y 98 relaciones curadas, citas y manifiesto completo |
 | `verification.json` | Verificación actual de hashes, endpoints, cobertura y consultas |
-| `query-results.json` | Contextos recuperados de tres consultas verificadas |
+| `query-results.json` | Contextos recuperados de ocho consultas verificadas |
 
 No se publican salidas si el corpus está vacío o si fallan exportaciones. Se preparan archivos en staging dentro de `graphify-out`; la sustitución final es por archivo, no una transacción multiarchivo. Un fallo durante la publicación requiere reconstruir. La caché AST puede cambiar durante una generación fallida. Si las fuentes cambian durante el análisis, se rechaza la publicación. El manifiesto permite detectar obsolescencia posteriormente; los hashes no incluyen archivos excluidos.
 
@@ -108,22 +108,47 @@ En la instalación local de graphifyy: `graphify/skill-opencode.md`, `graphify/s
 
 La comprobación usa únicamente fixtures sintéticos temporales en `/tmp/opencode`, no genera el grafo final del proyecto. Verifica exclusiones/symlinks, enlaces requisito→entrega y tarea→requisito, AST, exportaciones reales, conservación de hashes, entrada semántica, rechazo de citas ficticias/hashes obsoletos, protección ante reducción y consulta BFS. Entorno verificado: graphifyy 0.9.82, Python de la instalación uv local.
 
-## Resultado definitivo y revisión — 2026-10-30
+## Resultado actualizado y revisión — 2026-10-30
 
-Se ejecutaron `prepare`, `build` estructural inicial, materialización del snapshot con `graphify-out/build-semantic.py`, `build --semantic graphify-out/host-semantic.snapshot.json` y `graphify-out/verify.py`, usando la instalación uv indicada. Ningún entrypoint CLI con auto-update ni proveedor externo fue invocado.
+Se ejecutaron `prepare`, `info`, materialización del snapshot con `graphify-out/build-semantic.py`, `build --semantic graphify-out/host-semantic.snapshot.json`, `vocabulary`, `graphify-out/verify.py` y `scripts/graphify-check.py`, usando la instalación uv indicada. No hizo falta `--force`: no hubo reducción del grafo. Ningún entrypoint CLI con auto-update ni proveedor externo fue invocado. No se modificaron fuentes del corpus ni STATE; sin commits.
 
-La extracción previa a normalización tiene **211 nodos y 647 aristas**: 40 nodos de archivo documental, 92 identificadores explícitos, 62 nodos AST y 17 conceptos semánticos. Relaciones: 436 documentales, 146 AST y 65 semánticas (58 EXTRACTED, 7 INFERRED). La semántica abarca stack, contexto docente, roles, matrícula, asignaciones, consistencia de notas, reglas pendientes, integridad, entregas, infraestructura, hot reload, privacidad, migración y límites de verificación E0. `plans_work_on`, `requires_validation_of` y `plans_capability` **no acreditan cumplimiento**. No es una extracción semántica exhaustiva del repositorio.
+La extracción previa a normalización tiene **223 nodos y 711 aristas**: 40 nodos de archivo documental, 92 identificadores explícitos, 69 nodos AST y 22 conceptos semánticos. Relaciones: 451 documentales, 162 AST y 98 semánticas (**85 EXTRACTED, 13 INFERRED**). El nuevo archivo de código es `scripts/smoke-production.py`. La semántica sigue siendo parcial: stack, contexto docente, roles, matrícula, asignaciones, notas/reglas pendientes, integridad, entregas, infraestructura, hot reload, privacidad, migración y evidencia/límites E0.
 
-Revisión de integridad:
+### Trazabilidad y estado temporal
 
-- **61/61 hashes coinciden** entre fuentes actuales, manifiesto publicado, inventario y `source_manifest` del snapshot. También coincide el hash SHA-256 del snapshot. STATE está excluido; `docs/context/CHANGELOG.md` sí forma parte del corpus congelado.
-- **Un único unresolved documental**: `README.md:42` enlaza `docs/graph.md`, archivo existente excluido intencionalmente. No se encontraron enlaces documentales realmente rotos ni identificadores sin definición.
-- AST presente en los 21 archivos de código; 62 nodos, no extracción vacía. Dos `__init__.py` están realmente vacíos. La librería avisa de seis archivos no vacíos sin símbolos declarados que modele, mostrando cinco nombres y «+1»: `backend/config/urls.py`, `backend/config/wsgi.py`, `backend/core/urls.py`, `frontend/src/main.tsx`, `frontend/src/test/setup.ts`. Sus nodos de archivo e imports siguen representados. El auditor registra además todos los archivos sin declaraciones `_callable` (métrica distinta de «sin símbolos»: también hay constantes/configuración). No se atribuye cobertura semántica completa a esos archivos.
-- Antes de normalizar hay 57 aristas con destino sin nodo de definición: 56 hacia stdlib/dependencias externas y una hacia `./index.css` (`frontend/src/main.tsx:4`), existente pero fuera de extensiones admitidas. Graphify distingue **34 dangling y 23 referencias externas** en su diagnóstico; no son 34 defectos locales descubiertos. Se preservan como limitación, no se inventan implementaciones de dependencias.
-- La construcción añade **36 nodos sintéticos/de referencia**; por eso el grafo publicado tiene más nodos que la extracción. El JSON publicado **no tiene extremos inexistentes**, aunque eso no significa que sus dependencias externas estén resueltas a código.
-- **89 colapsos de aristas** por pares dirigidos repetidos (incluye citas repetidas y variantes de relación). Sin endpoints faltantes ni self-loops. `extraction.json` conserva las 647 evidencias; el grafo simple visualiza 558 aristas. Los diagnósticos de librería son aproximaciones previas a su materialización de referencias, no una resta directa del total publicado.
-- Consultas ejecutadas por el verificador: `matrícula asignación` → 52 nodos/186 aristas; `hot reload` → 14/36; `privacidad migración` → 31/98. Resultados persistidos, con fuentes y confianza, en `query-results.json`.
+- `docs/acceptance/E0.md:85–88` respalda cuatro relaciones `has_recorded_technical_result` para AC-E0-01…04. Son resultados técnicos **atribuidos al registro coordinador/infraestructura**, no ejecuciones nuevas de este agente.
+- `docs/tasks/E0.md:26–28` respalda los avances registrados de E0-01…05. Los enlaces tarea→criterio (`work_supports_criterion`) y requisito→criterio (`has_partial_e0_validation_scope`, R00/RT03/RT06) son **INFERRED**, no cumplimiento total del requisito transversal.
+- E0→estado técnico/lista para docente y aceptación docente pendiente: `docs/acceptance/E0.md:3,85`. Recargas/persistencia PostgreSQL, Nginx/Gunicorn, redirects relativos, DB caída/recuperada y DNS con IP distinta: líneas 61–78. Smoke PASS contra imagen final e integración CI: línea 78.
+- La evidencia inicial SQLite y el bloqueo Docker de las líneas 32–53 se conservan como **históricos**. El concepto histórico enlaza explícitamente al bloqueo resuelto; no existe ya la relación vigente `blocks_runtime_validation_of`. `docs/context/CHANGELOG.md:7–17` también es historia, superada por su sección del día en líneas 19–27.
+- `plans_work_on`, `requires_validation_of`, `plans_capability`, `contains` y `references` **no acreditan cumplimiento**. E1–E8 continúan pendientes.
 
-Se comprobó generación de HTML, no se hizo una nueva prueba de navegador del visualizador en esta fase. Los checks/UI de E0 provienen del registro del coordinador en `docs/acceptance/E0.md`, no se volvieron a ejecutar aquí. **CI no ejecutada en GitHub**; permanece el bloqueo documentado de permisos del daemon Docker. No se acreditan PostgreSQL/contenedores, persistencia, Nginx ejecutado ni despliegue Dokploy. No se cierra E0 por generar este grafo.
+### Integridad y cobertura real
 
-Para reproducir con el corpus congelado basta `prepare`, `build --semantic graphify-out/host-semantic.snapshot.json` y `graphify-out/verify.py`; el snapshot ya contiene la extracción host y sus hashes. `build-semantic.py` materializa la especificación curada si hace falta recuperarla; **no debe usarse para renovar semántica a ciegas después de cambiar fuentes**: volver a leerlas y revisar citas, líneas y relaciones primero. Las notas manuales de auditoría añadidas a `GRAPH_REPORT.md` deben revalidarse tras reconstruir; la evidencia comprobable está en los sidecars y en esta guía.
+- **62/62 hashes coinciden** entre fuentes actuales, manifiesto publicado, inventario y `source_manifest` del snapshot. Coincide también SHA-256 del snapshot. STATE está excluido; CHANGELOG sí está incluido.
+- **Un único unresolved documental**: `README.md:42` → `docs/graph.md`, existente y excluido intencionalmente. Cero enlaces realmente rotos e identificadores sin definición registrados.
+- AST presente en **22/22 archivos**, 69 nodos. Dos `__init__.py` están vacíos. Seis archivos no vacíos sin símbolos declarados modelados: URLs de config/core, WSGI, bootstrap React, setup de test y `frontend/vite.config.ts`; nodos de archivo/imports sí representados. El auditor distingue además archivos sin declaraciones `_callable`, que no es la misma métrica. No se atribuye cobertura semántica completa al código.
+- **66 aristas AST originales con destinos sin definición**: 65 stdlib/dependencias externas y un CSS existente fuera de extensiones admitidas (`frontend/src/main.tsx:4`). Diagnóstico de librería: **43 dangling y 23 referencias externas**, no 43 defectos locales descubiertos.
+- La librería añade **40 nodos sintéticos/de referencia**. Cero extremos inexistentes en el grafo publicado, cero endpoints faltantes/self-loops; eso no resuelve dependencias externas a código local.
+- **104 colapsos de aristas** por pares dirigidos repetidos, incluidas variantes de relación. `extraction.json` preserva las 711 evidencias; DiGraph visualiza 607. Los diagnósticos previos a materialización no son una resta directa del total publicado.
+- Exportaciones JSON/HTML/reporte no vacías y HTML comprobado como documento. No se abrió de nuevo el visualizador en navegador. Fixture de integración sintético **PASS** (exclusiones/symlinks, trazabilidad, AST, exportaciones, hashes/citas, rechazo de obsolescencia, protección ante reducción y BFS).
+
+Consultas BFS reales, persistidas con fuentes y confianza en `query-results.json`:
+
+| Consulta | Nodos | Aristas |
+| --- | ---: | ---: |
+| `matrícula asignación` | 56 | 200 |
+| `hot reload` | 26 | 76 |
+| `privacidad migración` | 30 | 99 |
+| `Docker desbloqueado` | 41 | 98 |
+| `Producción local aislada` | 46 | 104 |
+| `CI preparada` | 63 | 199 |
+| `Histórico E0` | 41 | 84 |
+| `Aceptación de uso docente` | 60 | 158 |
+
+### Límites y pendientes
+
+No se repitieron checks Docker/UI de E0: se leyó la evidencia detallada vigente. Esta sí acredita contenedores dev/prod local aislada, PostgreSQL y persistencia; **no acredita TLS ni Dokploy real, sesión autenticada, ejecución CI remota ni aceptación docente**. HTTPS para cookies/CSRF fue simulado; no equivale a TLS servido. Respaldo/restauración completo y capacidades académicas E1–E8 pendientes.
+
+Compose/CI YAML, Dockerfiles y configuración Nginx no son extensiones extraídas directamente: el healthcheck dev y `absolute_redirect off` se reflejan mediante la evidencia documental, no un análisis AST de esos archivos. No se leyeron secretos, datos del alumnado ni MVP. Las formulaciones secundarias de `backend/README.md:63`, ADR `docs/decisions/0001-stack.md:3,23` y arquitectura `docs/arquitectura.md:3,28` fueron corregidas por su propietario y releídas para esta publicación final. Se renovaron manifiesto, snapshot, exportaciones y ocho consultas: **62/62 hashes PASS**, sin cambios de conceptos/citas semánticas necesarios ni repetición de smoke/fixtures ya aprobados. La nueva redacción añade tres referencias documentales y tres colapsos, sin cambiar nodos/aristas publicados. Para evidencia técnica detallada consultar aceptación E0.
+
+Para reproducir con el corpus congelado basta `prepare`, `build --semantic graphify-out/host-semantic.snapshot.json` y `graphify-out/verify.py`; el snapshot contiene la extracción host y hashes. `build-semantic.py` materializa la especificación curada; **no renovar semántica a ciegas tras cambiar fuentes**: releer y revisar citas, líneas y relaciones primero. Las notas manuales de auditoría del reporte requieren revalidación tras reconstruir.

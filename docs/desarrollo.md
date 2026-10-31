@@ -2,7 +2,7 @@
 
 ## Contrato de herramientas
 
-Node 24 en Docker; Python 3.14 y uv 0.12.24; PostgreSQL 17; Nginx 1.28. Backend fija dependencias en `backend/uv.lock`; frontend en `frontend/package-lock.json`. Entorno local verificado: Node 26.8.1/npm 11.19.0, Python 3.14.7 y Compose 5.5.1. Las etiquetas de imágenes no fijan un digest y su construcción local sigue bloqueada.
+Node 24 en Docker; Python 3.14 y uv 0.12.24; PostgreSQL 17; Nginx 1.28. Backend fija dependencias en `backend/uv.lock`; frontend en `frontend/package-lock.json`. Docker verificado: Node 24.22.2, Python 3.14.10, Compose 5.5.1 y Engine 29.7.2. También se ensayó ejecución nativa con Node 26.8.1 y Python 3.14.7. Las etiquetas de imágenes no fijan un digest; builds dev y prod comprobados.
 
 El usuario prepara `.env` desde `.env.example`, completa secretos locales y no lo versiona. No reutilizar credenciales ni datos reales del MVP. Leer `context/STATE.md` y la [ficha correspondiente](tasks/README.md) antes de cambiar código.
 
@@ -12,6 +12,7 @@ Desde la raíz, después de preparar `.env` para Docker:
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml up --build
+docker compose -f compose.yaml -f compose.dev.yaml ps
 uv sync --project backend --locked
 uv run --locked --project backend ruff check backend
 uv run --locked --project backend ruff format --check backend
@@ -22,6 +23,18 @@ npm --prefix frontend run test
 ```
 
 `check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas. Las 7 pruebas backend usan SimpleTestCase y simulan conexión para readiness; no acreditan integración PostgreSQL.
+
+Las pruebas de integración E0 sí comprobaron PostgreSQL real, persistencia y HTTP mediante Compose. Checks en servicios ya iniciados:
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py check
+docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py test core
+docker compose -f compose.yaml -f compose.dev.yaml exec -T frontend npm test
+docker compose -f compose.yaml -f compose.dev.yaml exec -T frontend npm run check
+docker compose -f compose.yaml -f compose.dev.yaml exec -T frontend npm run build
+```
+
+Para esperar el arranque de los tres servicios: agregar `-d --wait --wait-timeout 180` a `up --build`. Frontend dev tiene una sonda HTTP de Vite. Un puerto 5173 ocupado requiere detener la vista previa nativa antes; si un inicio fallido dejó un frontend sin binding, recrear solo ese servicio con `up -d --no-deps --force-recreate frontend`.
 
 Comprobaciones backend sin escribir en una base real (E0):
 
@@ -57,8 +70,8 @@ Compose monta `backend/` completo y fuentes/configuración de frontend por separ
 
 `.github/workflows/checks.yml` prepara checks frontend/backend, migraciones y readiness contra PostgreSQL, y un job de construcción/arranque de producción con smoke HTTP. Solo se ejecutará cuando el repositorio se publique en GitHub; no hay ejecución remota acreditada en esta sesión.
 
-## Bloqueo y evidencia
+## Acceso Docker y evidencia
 
-Se reporta **falta de permisos de acceso al daemon Docker**. Mantener este bloqueo hasta confirmación del coordinador; no afirmar que Compose arrancó. Registrar mensaje exacto y entorno sin secretos; el administrador del host debe resolver el acceso conforme a su configuración. No cambiar permisos del socket a acceso mundial.
+**Bloqueo de permisos resuelto y comprobado:** el usuario pertenece al grupo docker y `docker ps`/Compose funcionan en esta sesión. Si otra sesión conserva grupos anteriores, reiniciarla desde una terminal con el grupo activo. No cambiar el socket a acceso mundial.
 
 Por verificación registrar: comando, fecha, ejecutor, versión/entorno, salida resumida y resultado (aprobado/fallido/bloqueado/no ejecutado). Un check estático no acredita una prueba de navegador. Usar datos sintéticos y pruebas de API para permisos, cálculos, importación y cierres; contrastar flujos con los guiones de aceptación.

@@ -60,7 +60,7 @@ uv run --locked ruff format --check .
 
 Las pruebas usan `SimpleTestCase`: no crean BD ni acceden a datos reales.
 Readiness usa mocks para éxito, conexión fallida, SQL fallido y resultado inesperado.
-Quedan pendientes pruebas de integración con PostgreSQL y migraciones en ese motor.
+Integración con PostgreSQL y migraciones comprobadas en Docker E0, junto con persistencia y readiness real; evidencia en `../docs/acceptance/E0.md`. Esta suite de 7 tests sigue siendo aislada y no sustituye esas comprobaciones de integración.
 
 ## Ejecución con PostgreSQL configurado
 

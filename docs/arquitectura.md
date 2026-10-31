@@ -1,6 +1,6 @@
 # Arquitectura objetivo
 
-Decisión de stack: [ADR 0001](decisions/0001-stack.md). Esta es una arquitectura propuesta, no un inventario de servicios ya operativos.
+Decisión de stack: [ADR 0001](decisions/0001-stack.md). La base técnica E0 está implementada y verificada en Docker; los módulos académicos y permisos descritos siguen siendo arquitectura objetivo.
 
 ```text
 Navegador → frontend React/Vite → API Django/DRF → PostgreSQL
@@ -25,4 +25,4 @@ Mantener la lógica académica independiente de componentes visuales y del forma
 
 ## Decisiones por concretar
 
-E0: nombres de servicios, puertos y healthchecks reales. E1: contrato de API, roles y sesión. E3: versión de reglas. E5: formato de reportes y cierre. No introducir colas, microservicios ni multitenencia sin una necesidad y una nueva decisión.
+E0 verificada: servicios `db`, `backend`, `frontend` y trabajo `migrate` en producción; Vite en 5173 dev y Nginx en 8080 local prod. Readiness consulta PostgreSQL y liveness solo proceso/servidor. E1: contrato académico de API, roles y sesión. E3: versión de reglas. E5: formato de reportes y cierre. No introducir colas, microservicios ni multitenencia sin una necesidad y una nueva decisión.
