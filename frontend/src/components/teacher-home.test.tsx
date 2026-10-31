@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { TeacherHome } from './teacher-home'
+import { TeacherHome, applyRecovery, computeRubricScore, parseCsv } from './teacher-home'
 
 const assignment = {
   id: 11,
@@ -162,8 +162,8 @@ const results = {
   rule_version: 1,
   periods: [{ id: 31, name: 'Trimestre 1', complete: true }],
   students: [
-    { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', period_totals: { '31': null }, final: null, passed: null },
-    { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', period_totals: { '31': null }, final: null, passed: null },
+    { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', period_totals: { '31': null }, recoveries: { '31': null }, final: null, passed: null },
+    { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', period_totals: { '31': null }, recoveries: { '31': null }, final: null, passed: null },
   ],
 }
 
@@ -176,7 +176,7 @@ const gradeRow = (id: number, enrollment: number, value: number | null) => ({
 
 function mockGradebook(
   save: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
-  extra: { periods?: unknown[]; evaluations?: unknown[]; grades?: unknown[]; results?: unknown } = {},
+  extra: { periods?: unknown[]; evaluations?: unknown[]; grades?: unknown[]; results?: unknown; recoveries?: unknown[]; rubrics?: unknown[]; rubricEvaluations?: unknown[] } = {},
 ) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -184,6 +184,9 @@ function mockGradebook(
     if (url.includes('/api/periods/') && (!init?.method || init.method === 'GET')) return json(page(extra.periods ?? [period]))
     if (url.includes('/api/evaluations/') && (!init?.method || init.method === 'GET')) return json(page(extra.evaluations ?? [evaluation]))
     if (url.includes('/api/grades/') && (!init?.method || init.method === 'GET')) return json(page(extra.grades ?? []))
+    if (url.includes('/recoveries/') && (!init?.method || init.method === 'GET')) return json(page(extra.recoveries ?? []))
+    if (url.includes('/api/rubrics/') && (!init?.method || init.method === 'GET')) return json(extra.rubrics ?? [])
+    if (url.includes('/api/rubric-evaluations/') && (!init?.method || init.method === 'GET')) return json(page(extra.rubricEvaluations ?? []))
     if (url.includes('/results/')) return json(extra.results ?? results)
     if (url.includes('/api/assignments/')) return json(page([assignment]))
     return save(input, init)
@@ -283,5 +286,189 @@ describe('Notas E3', () => {
     expect(screen.getByRole('button', { name: 'Recargar período' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar notas' })).toBeDisabled()
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  })
+})
+
+const rubric = {
+  id: 51,
+  evaluation: 41,
+  version: 1,
+  criteria: [
+    { id: 61, name: 'Presentación', weight: 60, levels: [
+      { id: 71, name: 'Básico', description: '', points: 6 },
+      { id: 72, name: 'Excelente', description: '', points: 10 },
+    ] },
+    { id: 62, name: 'Contenido', weight: 40, levels: [
+      { id: 73, name: 'Regular', description: '', points: 5 },
+    ] },
+  ],
+}
+
+const recoveryResults = {
+  rule_version: 1,
+  periods: [{ id: 31, name: 'Trimestre 1', complete: true }],
+  students: [
+    { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', period_totals: { '31': 8.5 }, recoveries: { '31': null }, final: 8.5, passed: true },
+    { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', period_totals: { '31': 5 }, recoveries: { '31': null }, final: 5, passed: false },
+  ],
+}
+
+const recoveryGrades = [gradeRow(1, 21, 8.5), gradeRow(2, 22, 5.0)]
+
+describe('E4 — funciones puras', () => {
+  it('computeRubricScore calcula Σ(nivel×peso)/100', () => {
+    const criteria = [
+      { id: 1, weight: 60, levels: [{ id: 10, points: 8 }, { id: 11, points: 10 }] },
+      { id: 2, weight: 40, levels: [{ id: 20, points: 5 }] },
+    ]
+    expect(computeRubricScore(criteria, [{ criterion: 1, level: 10 }, { criterion: 2, level: 20 }])).toBe(6.8)
+  })
+
+  it('applyRecovery topa a 6.00 y no baja la nota original', () => {
+    expect(applyRecovery(5, 7)).toBe(6)
+    expect(applyRecovery(5, 5.5)).toBe(5.5)
+    expect(applyRecovery(5, 4)).toBe(5)
+    expect(applyRecovery(7, 6)).toBe(7)
+  })
+
+  it('parseCsv respeta comillas y saltos de línea', () => {
+    expect(parseCsv('NIE,nota\n9001,8.5\n')).toEqual([['NIE', 'nota'], ['9001', '8.5']])
+  })
+})
+
+describe('E4 — rúbricas', () => {
+  it('valora por rúbrica y guarda la nota calculada', async () => {
+    let payload: Record<string, unknown> | undefined
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/rubric-evaluations/') && init?.method === 'POST') {
+        payload = JSON.parse(String(init?.body)) as Record<string, unknown>
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 1, score: 8, selections: payload.selections })
+      }
+      return json({})
+    }, { rubrics: [rubric] }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'Rúbrica' }))
+    expect(await screen.findByText('Versión 1')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Valoraciones' }))
+    await user.click(screen.getAllByRole('radio', { name: 'Excelente · 10.00' })[0])
+    await user.click(screen.getAllByRole('radio', { name: 'Regular · 5.00' })[0])
+
+    expect(screen.getByText('Nota: 8.00')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Guardar valoración' })[0])
+
+    expect(await screen.findByText(/Nota calculada: 8\.00\./)).toBeInTheDocument()
+    expect(payload?.evaluation).toBe(41)
+    expect(payload?.enrollment).toBe(21)
+    expect(payload?.selections).toEqual([{ criterion: 61, level: 72 }, { criterion: 62, level: 73 }])
+  })
+
+  it('rechaza una rúbrica cuyos pesos no suman 100%', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'Rúbrica' }))
+    await screen.findByRole('tab', { name: 'Definición' })
+
+    await user.click(screen.getByRole('button', { name: 'Añadir criterio' }))
+    await user.type(screen.getByLabelText('Nombre del criterio'), 'Presentación')
+    await user.type(screen.getByLabelText('Peso (%)'), '50')
+    await user.type(screen.getByLabelText('Nivel'), 'Excelente')
+    await user.type(screen.getByLabelText('Puntos (0–10)'), '10')
+
+    await user.click(screen.getByRole('button', { name: 'Crear rúbrica' }))
+    expect(await screen.findByText(/Los pesos deben sumar exactamente 100%/)).toBeInTheDocument()
+  })
+})
+
+describe('E4 — recuperación', () => {
+  it('topa la recuperación a 6.00 y muestra el efecto', async () => {
+    let payload: Record<string, unknown> | undefined
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/recoveries/') && init?.method === 'POST') {
+        payload = JSON.parse(String(init?.body)) as Record<string, unknown>
+        return json({ id: 90, period: 31, enrollment: payload.enrollment, value: payload.value, student_name: 'Luis Pérez', student_nie: '9002', updated_at: '2026-10-31T00:00:00Z' })
+      }
+      return json({})
+    }, { results: recoveryResults, grades: recoveryGrades }))
+    const user = await openGrades()
+
+    expect(screen.getByText(/subtotal 5\.00/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Recuperación de Ana Martínez')).not.toBeInTheDocument()
+
+    const input = screen.getByLabelText('Recuperación de Luis Pérez')
+    await user.type(input, '7')
+    expect(screen.getByText('Se topa a 6.00')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Recuperación guardada')
+    expect(payload?.period).toBe(31)
+    expect(payload?.enrollment).toBe(22)
+    expect(payload?.value).toBe(6)
+  })
+
+  it('muestra el error del servidor si la recuperación no es elegible', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/recoveries/') && init?.method === 'POST') {
+        return json({ detail: 'El estudiante no es elegible para recuperación.', code: 'recovery_not_eligible' }, 400)
+      }
+      return json({})
+    }, { results: recoveryResults, grades: recoveryGrades }))
+    const user = await openGrades()
+    await user.type(screen.getByLabelText('Recuperación de Luis Pérez'), '6')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar')
+    expect(screen.getByText('El estudiante no es elegible para recuperación.')).toBeInTheDocument()
+  })
+
+  it('muestra en resultados el total con recuperación y su valor', async () => {
+    const recovered = {
+      rule_version: 1,
+      periods: [{ id: 31, name: 'Trimestre 1', complete: true }],
+      students: [
+        { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', period_totals: { '31': 6 }, recoveries: { '31': 6 }, final: 6, passed: true },
+        { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', period_totals: { '31': 8 }, recoveries: { '31': null }, final: 8, passed: true },
+      ],
+    }
+    vi.stubGlobal('fetch', mockGradebook(async () => json({}), { results: recovered }))
+    await openGrades()
+
+    expect(await screen.findByText('recuperación 6.00')).toBeInTheDocument()
+    expect(screen.getByText('6.00', { selector: 'strong' })).toBeInTheDocument()
+  })
+})
+
+describe('E4 — CSV', () => {
+  it('previsualiza el archivo y confirma la importación de forma atómica', async () => {
+    let uploaded: FormData | undefined
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/import-grades/')) {
+        uploaded = init?.body as FormData
+        return json({ detail: 'El archivo tiene errores.', code: 'import_invalid', errors: [{ row: 3, error: 'NIE fuera de la nómina activa.' }] }, 400)
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'CSV' }))
+    expect(await screen.findByText(/UTF-8/)).toBeInTheDocument()
+
+    const file = new File(['NIE,nota\n9001,8.5\n9999,6.0\n'], 'notas.csv', { type: 'text/csv' })
+    await user.upload(screen.getByLabelText('Elegir archivo para importar'), file)
+
+    expect(await screen.findByText(/2 filas detectadas/)).toBeInTheDocument()
+    expect(screen.getByText('NIE fuera de la nómina activa.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar importación' }))
+
+    expect(await screen.findByText(/No se importó/)).toBeInTheDocument()
+    expect(screen.getByText('Fila 3: NIE fuera de la nómina activa.')).toBeInTheDocument()
+    expect(uploaded?.get('file')).toBeInstanceOf(File)
   })
 })

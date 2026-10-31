@@ -1,6 +1,6 @@
 # Permisos
 
-Este documento distingue lo implementado en E1/E2/E3 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia y notas en [reglas académicas](reglas-academicas.md).
+Este documento distingue lo implementado en E1/E2/E3/E4 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia, notas y rúbricas/recuperación en [reglas académicas](reglas-academicas.md).
 
 ## Roles E1 (implementados)
 
@@ -56,13 +56,28 @@ Reglas aplicadas:
 - Las notas pendientes se representan sin valor y no equivalen a cero. El total de un período solo se informa cuando todas sus evaluaciones tienen nota y sus pesos suman 100%.
 - No hay eliminación física de períodos, evaluaciones ni notas en E3.
 
-## Permisos propuestos para E4–E8
+## Permisos E4 implementados
+
+| Acción E4 | Docente | Secretaría | Dirección/Subdirección |
+|---|---|---|---|
+| Consultar rúbricas, valoraciones y recuperación | Solo sus asignaciones | Sí | Sí |
+| Crear/editar rúbrica y valorar | Solo sus asignaciones | No | Sí |
+| Registrar recuperación | Solo sus asignaciones | No | Sí |
+| Exportar/importar CSV (notas y rúbricas) | Solo sus asignaciones | No | Sí |
+
+Reglas aplicadas:
+
+- El docente gestiona rúbricas, recuperación y CSV únicamente de sus asignaciones; un recurso ajeno devuelve 404.
+- Secretaría solo consulta; escrituras y exportaciones CSV devuelven 403.
+- La rúbrica es versionada: editar su definición incrementa la versión y no recalcula valoraciones previas.
+- La recuperación exige subtotal < 6.0; intentos no elegibles devuelven 400. La nota original se conserva.
+
+## Permisos propuestos para E5–E8
 
 Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |
 |---|---|---|---|
-| Rúbricas y recuperación | Asignados según política | Supervisar/configurar según concesión | No por defecto |
 | Reportes | Propio ámbito | Ámbito autorizado del centro | No por defecto |
 | Cerrar/reabrir | Solicitar; concesión por confirmar | Concesión explícita y motivo | No por defecto |
 | Kanban | Propio | Propio | Propio si usa la aplicación |

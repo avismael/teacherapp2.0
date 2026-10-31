@@ -1,8 +1,8 @@
 # Modelo de datos
 
-## Implementado en E1, E2 y E3
+## Implementado en E1, E2, E3 y E4
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py`, `0002_attendancesession_attendanceentry_attendanceaudit_and_more.py` y `0003_gradingrule_period_evaluation_grade_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` y `core.0003` están aplicadas en desarrollo.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py`, `0002_attendancesession_attendanceentry_attendanceaudit_and_more.py`, `0003_gradingrule_period_evaluation_grade_and_more.py` y `0004_rubric_rubriccriterion_rubricevaluation_rubriclevel_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` a `core.0004` están aplicadas en desarrollo.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -19,6 +19,11 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `Period` | `assignment` (`PROTECT`), `name`, fechas opcionales, `version >= 1` (optimista para notas). Único por asignación/nombre. |
 | `Evaluation` | `period` (`CASCADE`), `name`, `weight` Decimal 2 cifras con `0 < weight <= 100`. Única por período/nombre. |
 | `Grade` | `evaluation` (`CASCADE`), `enrollment` (`PROTECT`), `value` Decimal 2 cifras (0–10) o `null` = pendiente. Única por evaluación/matrícula. |
+| `Rubric` | OneToOne a `Evaluation`, `version` positiva. Representa la definición vigente de la rúbrica. |
+| `RubricCriterion` | `rubric` (`CASCADE`), `name`, `weight` Decimal 2 cifras con `0 < weight <= 100`. |
+| `RubricLevel` | `criterion` (`CASCADE`), `name`, `description`, `points` Decimal 2 cifras (0–10). |
+| `RubricEvaluation` | `evaluation`, `enrollment`, `rubric_version`, `snapshot` JSON (criterios/niveles utilizados), `score`. Única por evaluación/matrícula; conserva la versión histórica. |
+| `Recovery` | `period`, `enrollment`, `value` Decimal 2 cifras (0–6, topado al guardar). Única por período/matrícula. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:
@@ -39,6 +44,12 @@ Reglas de cálculo E3:
 - El cálculo usa aritmética decimal (`Decimal`/`ROUND_HALF_UP`) y redondea únicamente el total final a 2 decimales; los subtotales conservan precisión completa. La regla se identifica por `GradingRule.version`.
 - No hay DELETE de períodos, evaluaciones ni notas en E3. Las cascadas `Period` → `Evaluation` → `Grade` son integridad interna; la corrección de notas se hace por `grades/bulk/` con la versión optimista del período.
 
+Reglas E4:
+
+- La rúbrica se valora con criterios ponderados: `nota = Σ(nivel.points × criterio.weight) / 100`. Cada `RubricEvaluation` guarda una instantánea (`rubric_version` + criterios/niveles utilizados), de modo que editar la rúbrica no recalcula valoraciones ya emitidas.
+- La recuperación es elegible solo con subtotal menor que 6.0; se topa a 6.0 y reemplaza al subtotal únicamente si es mayor. La nota original (las filas `Grade`) no se modifica.
+- El CSV (notas y rúbricas) es atómico: cualquier error impide aplicar el lote; la exportación neutraliza contenido interpretable como fórmula.
+
 Índices E2: las tres restricciones únicas crean índices para sección/fecha/turno, jornada/matrícula y jornada/versión; las claves foráneas conservan sus índices de Django. No se añadió un índice secundario especulativo: las consultas reales se filtran por sección/asignación, fecha y turno y deben medirse antes de incorporar otro. En E3 las unicidades de período/matrícula, evaluación/nombre y nota/evaluación/matrícula crean sus índices; se filtra por asignación y período.
 
 ## Entidades previstas para entregas posteriores
@@ -48,8 +59,6 @@ Los nombres son conceptuales y no están implementados.
 | Entidad | Relaciones y restricciones previstas |
 |---|---|
 | Centro | Único inicialmente; configuración institucional sin asumir multitenencia. |
-| Rúbrica / criterio / nivel / valoración | Definición versionada; conservar versión utilizada al evaluar. |
-| Recuperación | Referencia al resultado original, intento y resultado; no sobrescribir origen. |
 | Cierre | Ámbito, versión/fecha, autor y estado; eventos de reapertura con motivo. |
 | Tablero / tarea | Propietario, estado y orden; vínculos académicos opcionales y autorizados. |
 | Anecdótico / entrada de diario | Autor, ámbito, fecha, contenido y visibilidad restringida. |

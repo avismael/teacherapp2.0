@@ -8,6 +8,11 @@ from core.models import (
     Grade,
     GradingRule,
     Period,
+    Recovery,
+    Rubric,
+    RubricCriterion,
+    RubricEvaluation,
+    RubricLevel,
     Section,
     Student,
     Subject,
@@ -84,4 +89,48 @@ class EvaluationAdmin(admin.ModelAdmin):
 class GradeAdmin(admin.ModelAdmin):
     list_display = ["enrollment", "evaluation", "value"]
     list_filter = ["evaluation__period__assignment__academic_year"]
+    search_fields = ["enrollment__student__nie", "enrollment__student__first_name"]
+
+
+class RubricLevelInline(admin.TabularInline):
+    model = RubricLevel
+    extra = 1
+
+
+class RubricCriterionInline(admin.TabularInline):
+    model = RubricCriterion
+    extra = 1
+
+
+@admin.register(Rubric)
+class RubricAdmin(admin.ModelAdmin):
+    list_display = ["evaluation", "version"]
+    search_fields = ["evaluation__name"]
+
+
+@admin.register(RubricCriterion)
+class RubricCriterionAdmin(admin.ModelAdmin):
+    list_display = ["rubric", "name", "weight"]
+    list_filter = ["rubric__evaluation__period__assignment__academic_year"]
+    search_fields = ["name"]
+    inlines = [RubricLevelInline]
+
+
+@admin.register(RubricLevel)
+class RubricLevelAdmin(admin.ModelAdmin):
+    list_display = ["criterion", "name", "points"]
+    search_fields = ["name", "criterion__name"]
+
+
+@admin.register(RubricEvaluation)
+class RubricEvaluationAdmin(admin.ModelAdmin):
+    list_display = ["enrollment", "evaluation", "score", "rubric_version"]
+    list_filter = ["evaluation__period__assignment__academic_year"]
+    search_fields = ["enrollment__student__nie", "enrollment__student__first_name"]
+
+
+@admin.register(Recovery)
+class RecoveryAdmin(admin.ModelAdmin):
+    list_display = ["enrollment", "period", "value"]
+    list_filter = ["period__assignment__academic_year"]
     search_fields = ["enrollment__student__nie", "enrollment__student__first_name"]

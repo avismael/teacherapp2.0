@@ -1,14 +1,29 @@
+export type ImportRowError = {
+  row?: number
+  message?: string
+  error?: string
+  [key: string]: unknown
+}
+
 export class ApiError extends Error {
   status: number
   code?: string
   fields?: Record<string, string[]>
+  errors?: ImportRowError[]
 
-  constructor(status: number, message: string, code?: string, fields?: Record<string, string[]>) {
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    fields?: Record<string, string[]>,
+    errors?: ImportRowError[],
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.fields = fields
+    this.errors = errors
   }
 }
 
@@ -30,34 +45,53 @@ function parseError(status: number, data: unknown): ApiError {
   const body = data as Record<string, unknown>
   const fields: Record<string, string[]> = {}
   for (const [key, value] of Object.entries(body)) {
-    if (key === 'detail' || key === 'code') continue
+    if (key === 'detail' || key === 'code' || key === 'errors') continue
     if (Array.isArray(value) && value.every(item => typeof item === 'string')) {
       fields[key] = value as string[]
     }
   }
   const detail = typeof body.detail === 'string' ? body.detail : null
   const firstField = Object.values(fields)[0]?.[0]
+  const rowErrors: ImportRowError[] | undefined = Array.isArray(body.errors)
+    ? (body.errors as unknown[]).map((item, index) => {
+        if (item && typeof item === 'object') {
+          const entry = item as Record<string, unknown>
+          const message = typeof entry.error === 'string'
+            ? entry.error
+            : typeof entry.message === 'string'
+              ? entry.message
+              : 'Fila inválida.'
+          return {
+            row: typeof entry.row === 'number' ? entry.row : index + 1,
+            message,
+          }
+        }
+        return { row: index + 1, message: 'Fila inválida.' }
+      })
+    : undefined
   const message = detail ?? firstField ?? 'Revisa los datos marcados e inténtalo de nuevo.'
   return new ApiError(
     status,
     message,
     typeof body.code === 'string' ? body.code : undefined,
     Object.keys(fields).length ? fields : undefined,
+    rowErrors,
   )
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function requestResponse(path: string, init: RequestInit = {}): Promise<Response> {
   const method = (init.method ?? 'GET').toUpperCase()
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
+  if (init.body && typeof init.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && csrfToken) {
     headers.set('X-CSRFToken', csrfToken)
   }
 
-  let response: Response
   try {
-    response = await fetch(`/api/${path}`, {
+    return await fetch(`/api/${path}`, {
       ...init,
       method,
       headers,
@@ -69,7 +103,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       'No pudimos conectar con el servicio. Revisa la conexión e inténtalo de nuevo.',
     )
   }
+}
 
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await requestResponse(path, init)
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
     if (response.status === 401 && path !== 'auth/login/') unauthorizedHandler?.()
@@ -78,12 +115,26 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T
 }
 
+async function exportCsv(path: string): Promise<string> {
+  const response = await requestResponse(path, { method: 'POST' })
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null)
+    if (response.status === 401) unauthorizedHandler?.()
+    throw parseError(response.status, data)
+  }
+  return response.text()
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
   patch: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  put: <T>(path: string, body: unknown) =>
+    request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
+  upload: <T>(path: string, body: FormData) => request<T>(path, { method: 'POST', body }),
+  exportCsv,
 }
 
 export function listPath(path: string) {

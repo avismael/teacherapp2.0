@@ -158,7 +158,59 @@ export type AssignmentResults = {
     student_name: string
     student_nie: string
     period_totals: Record<string, number | null>
+    recoveries: Record<string, number | null>
     final: number | null
     passed: boolean | null
   }[]
+}
+
+/* E4 — rúbricas, recuperación y CSV */
+
+export type RubricLevel = {
+  id: number
+  name: string
+  description: string
+  points: number
+}
+
+export type RubricCriterion = {
+  id: number
+  name: string
+  weight: number
+  levels: RubricLevel[]
+}
+
+export type Rubric = {
+  id: number
+  evaluation: number
+  version: number
+  criteria: RubricCriterion[]
+}
+
+export type RubricSelection = {
+  criterion: number
+  level: number
+  name?: string
+  weight?: string
+  level_name?: string
+  points?: string
+}
+
+export type RubricEvaluation = {
+  enrollment: number
+  student_name: string
+  student_nie: string
+  rubric_version: number
+  score: number | null
+  selections: RubricSelection[]
+}
+
+export type Recovery = {
+  id: number
+  period: number
+  enrollment: number
+  value: number
+  student_name: string
+  student_nie: string
+  updated_at: string
 }

@@ -16,6 +16,11 @@ from core.models import (
     Evaluation,
     Grade,
     Period,
+    Recovery,
+    Rubric,
+    RubricCriterion,
+    RubricEvaluation,
+    RubricLevel,
     Section,
     Student,
     Subject,
@@ -538,4 +543,168 @@ class GradeBulkSerializer(serializers.Serializer):
         cells = [(item["enrollment"], item["evaluation"]) for item in value]
         if len(cells) != len(set(cells)):
             raise serializers.ValidationError("No repitas una celda de nota en la misma operación.")
+        return value
+
+
+class RubricLevelSerializer(serializers.ModelSerializer):
+    points = serializers.DecimalField(max_digits=4, decimal_places=2, coerce_to_string=False)
+
+    class Meta:
+        model = RubricLevel
+        fields = ["id", "name", "description", "points"]
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre del nivel.")
+        return value
+
+    def validate_points(self, value):
+        error = validate_grade_value(value)
+        if error:
+            raise serializers.ValidationError(error)
+        return value
+
+
+class RubricCriterionSerializer(serializers.ModelSerializer):
+    weight = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=False)
+    levels = RubricLevelSerializer(many=True)
+
+    class Meta:
+        model = RubricCriterion
+        fields = ["id", "name", "weight", "levels"]
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre del criterio.")
+        return value
+
+    def validate_weight(self, value):
+        error = validate_weight(value)
+        if error:
+            raise serializers.ValidationError(error)
+        return value
+
+    def validate_levels(self, value):
+        if not value:
+            raise serializers.ValidationError("Cada criterio necesita al menos un nivel.")
+        names = [item["name"] for item in value]
+        if len(names) != len(set(names)):
+            raise serializers.ValidationError("Los nombres de nivel deben ser únicos por criterio.")
+        return value
+
+
+class RubricSerializer(serializers.ModelSerializer):
+    criteria = RubricCriterionSerializer(many=True)
+
+    class Meta:
+        model = Rubric
+        fields = ["id", "evaluation", "version", "criteria"]
+        read_only_fields = ["version"]
+
+    def validate_evaluation(self, value):
+        if self.instance is not None and self.instance.evaluation_id != value.pk:
+            raise serializers.ValidationError("No se puede cambiar la evaluación de una rúbrica.")
+        return value
+
+    def validate_criteria(self, value):
+        if not value:
+            raise serializers.ValidationError("La rúbrica necesita al menos un criterio.")
+        names = [item["name"] for item in value]
+        if len(names) != len(set(names)):
+            raise serializers.ValidationError("Los nombres de criterio deben ser únicos.")
+        total = sum((Decimal(item["weight"]) for item in value), Decimal("0"))
+        if total != Decimal("100.00"):
+            raise serializers.ValidationError(
+                "Los pesos de los criterios deben sumar exactamente 100."
+            )
+        return value
+
+    def create(self, validated_data):
+        criteria = validated_data.pop("criteria")
+        rubric = Rubric.objects.create(**validated_data)
+        self._create_criteria(rubric, criteria)
+        return rubric
+
+    def update(self, instance, validated_data):
+        criteria = validated_data.pop("criteria")
+        instance.criteria.all().delete()
+        self._create_criteria(instance, criteria)
+        instance.version += 1
+        instance.save(update_fields=["version", "updated_at"])
+        return instance
+
+    @staticmethod
+    def _create_criteria(rubric, criteria):
+        for criterion in criteria:
+            levels = criterion.pop("levels")
+            created = RubricCriterion.objects.create(rubric=rubric, **criterion)
+            RubricLevel.objects.bulk_create(
+                [RubricLevel(criterion=created, **level) for level in levels]
+            )
+
+
+class RubricEvaluationSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="enrollment.student.full_name", read_only=True)
+    student_nie = serializers.CharField(source="enrollment.student.nie", read_only=True)
+    score = serializers.DecimalField(max_digits=4, decimal_places=2, coerce_to_string=False)
+    selections = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RubricEvaluation
+        fields = [
+            "enrollment",
+            "student_name",
+            "student_nie",
+            "rubric_version",
+            "score",
+            "selections",
+        ]
+
+    def get_selections(self, obj):
+        return obj.snapshot.get("criteria", [])
+
+
+class RubricEvaluationSelectionSerializer(serializers.Serializer):
+    criterion = serializers.IntegerField(min_value=1)
+    level = serializers.IntegerField(min_value=1)
+
+
+class RubricEvaluationCreateSerializer(serializers.Serializer):
+    evaluation = serializers.IntegerField(min_value=1)
+    enrollment = serializers.IntegerField(min_value=1)
+    selections = RubricEvaluationSelectionSerializer(many=True)
+
+    def validate_selections(self, value):
+        if not value:
+            raise serializers.ValidationError("Envía al menos una selección de nivel.")
+        criteria = [item["criterion"] for item in value]
+        if len(criteria) != len(set(criteria)):
+            raise serializers.ValidationError("Elige exactamente un nivel por criterio.")
+        return value
+
+
+class RecoverySerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="enrollment.student.full_name", read_only=True)
+    student_nie = serializers.CharField(source="enrollment.student.nie", read_only=True)
+    value = serializers.DecimalField(max_digits=4, decimal_places=2, coerce_to_string=False)
+
+    class Meta:
+        model = Recovery
+        fields = [
+            "id",
+            "period",
+            "enrollment",
+            "value",
+            "student_name",
+            "student_nie",
+            "updated_at",
+        ]
+        validators = []
+
+    def validate_value(self, value):
+        error = validate_grade_value(value)
+        if error:
+            raise serializers.ValidationError(error)
         return value

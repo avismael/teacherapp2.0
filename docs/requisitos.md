@@ -1,6 +1,6 @@
 # Requisitos
 
-Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y E1/E2/E3 están implementadas/verificadas técnicamente. La aceptación de uso del centro sigue pendiente; E4–E8 no implementadas.
+Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada y E1/E2/E3/E4 están implementadas/verificadas técnicamente. La aceptación de uso del centro sigue pendiente; E5–E8 no implementadas.
 
 | ID | Entrega | Capacidad y resultado esperado |
 |---|---|---|
@@ -8,7 +8,7 @@ Objetivos sujetos a aceptación docente; E0 tiene verificación técnica complet
 | R01 | E1 | Acceso y cierre de sesión; alta de año, secciones, estudiantes, matrícula, materias y asignaciones; docente ve solo su ámbito. |
 | R02 | E2 | Registrar, corregir y consultar asistencia por sección, fecha, turno y matrícula, sin duplicados ni sobrescritura concurrente. Implementación técnica verificada; aceptación docente pendiente. |
 | R03 | E3 | Registrar evaluaciones y notas con configuración aprobada; mostrar cálculo explicable y estado de guardado. Implementación técnica verificada; aceptación académica pendiente. |
-| R04 | E4 | Rúbricas, recuperación y CSV con previsualización y errores por fila; preservar notas anteriores. |
+| R04 | E4 | Rúbricas, recuperación y CSV con previsualización y errores por fila; preservar notas anteriores. Implementación técnica verificada; aceptación académica pendiente. |
 | R05 | E5 | Reportes consistentes, cierre y reapertura autorizados y auditados. |
 | R06 | E6 | Kanban docente con tareas, estados, orden persistente y operación por teclado. |
 | R07 | E7 | Registro anecdótico y diario con visibilidad restringida y edición trazable. |

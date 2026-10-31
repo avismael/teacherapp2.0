@@ -15,6 +15,9 @@ router.register("attendance-sessions", api.AttendanceSessionViewSet, basename="a
 router.register("periods", api.PeriodViewSet, basename="period")
 router.register("evaluations", api.EvaluationViewSet, basename="evaluation")
 router.register("grades", api.GradeViewSet, basename="grade")
+router.register("rubrics", api.RubricViewSet, basename="rubric")
+router.register("rubric-evaluations", api.RubricEvaluationViewSet, basename="rubric-evaluation")
+router.register("recoveries", api.RecoveryViewSet, basename="recovery")
 
 urlpatterns = [
     path("health/", views.health, name="health"),

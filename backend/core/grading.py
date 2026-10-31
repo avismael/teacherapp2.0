@@ -12,6 +12,9 @@ DEFAULT_SCALE_MAX = Decimal("10.00")
 DEFAULT_DECIMAL_PLACES = 2
 DEFAULT_PASSING_GRADE = Decimal("6.00")
 
+# La recuperación nunca puede superar la nota de aprobación.
+RECOVERY_CAP = DEFAULT_PASSING_GRADE
+
 HUNDRED = Decimal("100")
 
 
@@ -47,6 +50,37 @@ def period_total(evaluations, grades):
         Decimal("0"),
     )
     return numerator / HUNDRED
+
+
+def rubric_score(criteria_with_levels):
+    """Nota de una rúbrica: Σ(nivel.points × criterio.weight) / 100.
+
+    `criteria_with_levels` es un iterable de pares `(weight, points)` con
+    Decimal. Devuelve el resultado redondeado a 2 decimales (mitad hacia
+    arriba) o `None` si no hay criterios.
+    """
+    rows = list(criteria_with_levels)
+    if not rows:
+        return None
+    numerator = sum((Decimal(points) * Decimal(weight) for weight, points in rows), Decimal("0"))
+    return quantize_places(numerator / HUNDRED, DEFAULT_DECIMAL_PLACES)
+
+
+def apply_recovery(subtotal, recovery, passing=DEFAULT_PASSING_GRADE):
+    """Aplica la recuperación aprobada al subtotal de un período.
+
+    Si el subtotal es menor que `passing` y existe recuperación, devuelve
+    `max(subtotal, min(recovery, RECOVERY_CAP))`; en otro caso devuelve el
+    subtotal sin cambios. Null-safe para subtotal y recuperación.
+    """
+    if subtotal is None:
+        return None
+    subtotal = Decimal(subtotal)
+    if recovery is None:
+        return subtotal
+    if subtotal >= Decimal(passing):
+        return subtotal
+    return max(subtotal, min(Decimal(recovery), RECOVERY_CAP))
 
 
 def assignment_final(

@@ -46,7 +46,7 @@ Todos los usuarios comparten la misma contraseña de demostración (`demo2026` p
 1. Entrar con `docente.a` → ver «Tus grupos» con Matemática · 1° A (2026).
 2. Abrir la asignación, elegir fecha y turno, marcar estados y **Guardar asistencia**.
 3. Reabrir la misma jornada para confirmar persistencia, o **Guardar corrección** para corregir.
-4. Con **Abrir notas**, crear un período y evaluaciones con pesos (suma 100%), ingresar notas dejando celdas vacías como pendiente, y **Guardar notas**; revisar resultados (subtotal, final y Aprobado).
+4. Con **Abrir notas**, crear un período y evaluaciones con pesos (suma 100%), ingresar notas dejando celdas vacías como pendiente, y **Guardar notas**; revisar resultados (subtotal, final y Aprobado). Opcional: crear una **rúbrica**, valorar, registrar **recuperación** (solo con subtotal < 6.00) e importar/exportar **CSV** con previsualización.
 5. Con `direccion` crear un año/sección, con `secretaria` matricular un estudiante y con `direccion` asignarlo, para recorrer el flujo E1 completo.
 6. Probar `inactivo` para confirmar el rechazo de acceso.
 

@@ -8,7 +8,7 @@ Cada entrega debe poder demostrarse y usarse antes de iniciar su aceptación. La
 | E1 Acceso/matrícula/asignaciones | Implementada/verificada técnicamente; uso del centro pendiente | E0 | Preparar centro y consultar ámbito docente. | [Tareas](tasks/E1.md) · [Guion](acceptance/E1.md) |
 | E2 Asistencia | Implementada/verificada técnicamente; uso docente pendiente | E1 | Registrar jornada, reabrir y corregir con auditoría/conflicto explícito. | [Tareas](tasks/E2.md) · [Evidencia](acceptance/E2.md) |
 | E3 Notas | Implementada/verificada técnicamente; uso docente pendiente | E1; integrar E2 | Capturar notas con reglas aprobadas. | [Tareas](tasks/E3.md) · [Evidencia](acceptance/E3.md) |
-| E4 Rúbricas/recuperación/CSV | Pendiente | E3 | Evaluar con detalle e importar con control. | [Tareas](tasks/E4.md) · [Guion](acceptance/E4.md) |
+| E4 Rúbricas/recuperación/CSV | Implementada/verificada técnicamente; uso docente pendiente | E3 | Evaluar con detalle e importar con control. | [Tareas](tasks/E4.md) · [Evidencia](acceptance/E4.md) |
 | E5 Reportes/cierres | Pendiente | E2–E4 | Revisar resultados y cerrar período. | [Tareas](tasks/E5.md) · [Guion](acceptance/E5.md) |
 | E6 Kanban | Pendiente | E1; integrar E5 | Organizar trabajo docente persistente. | [Tareas](tasks/E6.md) · [Guion](acceptance/E6.md) |
 | E7 Anecdótico/diario | Pendiente | E1; integrar E6 | Registrar seguimiento con privacidad. | [Tareas](tasks/E7.md) · [Guion](acceptance/E7.md) |

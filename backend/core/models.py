@@ -367,3 +367,125 @@ class Grade(models.Model):
 
     def __str__(self):
         return f"{self.enrollment.student} · {self.evaluation} = {self.value}"
+
+
+class Rubric(models.Model):
+    """Rúbrica versionada asociada a una evaluación (E4)."""
+
+    evaluation = models.OneToOneField(Evaluation, on_delete=models.CASCADE, related_name="rubric")
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["evaluation_id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(version__gte=1), name="rubric_version_positive"),
+        ]
+
+    def __str__(self):
+        return f"Rúbrica de {self.evaluation} (v{self.version})"
+
+
+class RubricCriterion(models.Model):
+    rubric = models.ForeignKey(Rubric, on_delete=models.CASCADE, related_name="criteria")
+    name = models.CharField(max_length=100)
+    weight = models.DecimalField(max_digits=5, decimal_places=2)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["rubric", "name"], name="unique_rubric_criterion_name"),
+            models.CheckConstraint(
+                condition=Q(weight__gt=0) & Q(weight__lte=100),
+                name="rubric_criterion_weight_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.rubric} · {self.name} ({self.weight}%)"
+
+
+class RubricLevel(models.Model):
+    criterion = models.ForeignKey(RubricCriterion, on_delete=models.CASCADE, related_name="levels")
+    name = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
+    points = models.DecimalField(max_digits=4, decimal_places=2)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["criterion", "name"], name="unique_rubric_level_name"),
+            models.CheckConstraint(
+                condition=Q(points__gte=0) & Q(points__lte=10),
+                name="rubric_level_points_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.criterion} · {self.name} ({self.points})"
+
+
+class RubricEvaluation(models.Model):
+    """Valoración de una evaluación por rúbrica, con instantánea versionada."""
+
+    evaluation = models.ForeignKey(
+        Evaluation, on_delete=models.CASCADE, related_name="rubric_evaluations"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.PROTECT, related_name="rubric_evaluations"
+    )
+    rubric_version = models.PositiveIntegerField()
+    snapshot = models.JSONField(default=dict)
+    score = models.DecimalField(max_digits=4, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["enrollment__student__last_name", "enrollment__student__first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["evaluation", "enrollment"],
+                name="unique_rubric_evaluation_enrollment",
+            ),
+            models.CheckConstraint(
+                condition=Q(rubric_version__gte=1), name="rubric_evaluation_version_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(score__gte=0) & Q(score__lte=10),
+                name="rubric_evaluation_score_scale",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.enrollment.student} · {self.evaluation} = {self.score} (v{self.rubric_version})"
+        )
+
+
+class Recovery(models.Model):
+    """Recuperación por período y matrícula; valor topado a 6.0 en save."""
+
+    period = models.ForeignKey(Period, on_delete=models.CASCADE, related_name="recoveries")
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.PROTECT, related_name="recoveries")
+    value = models.DecimalField(max_digits=4, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["enrollment__student__last_name", "enrollment__student__first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["period", "enrollment"], name="unique_recovery_period_enrollment"
+            ),
+            models.CheckConstraint(
+                condition=Q(value__gte=0) & Q(value__lte=6), name="recovery_value_top"
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.value = min(Decimal(self.value), Decimal("6.00"))
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.enrollment.student} · {self.period} = {self.value}"
