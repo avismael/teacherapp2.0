@@ -261,6 +261,133 @@
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* E3 — notas */
+.gradebook-block {
+  margin-top: 30px;
+  padding: 21px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.gradebook-block:first-of-type { margin-top: 0; }
+.gradebook-form { margin-top: 16px; }
+.gradebook-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gradebook-form-grid .field { margin-bottom: 12px; }
+.gradebook-form button[type="submit"] { width: 100%; }
+
+.period-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.period-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  font: inherit;
+}
+.period-row:hover { border-color: var(--muted-foreground); }
+.period-row.is-active { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+.period-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.period-main strong { font-size: 13px; font-weight: 650; }
+.period-main small { color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+.period-weight { color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.eval-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 12px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--gold);
+  background: #fbf7ed;
+}
+.eval-summary > span { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.eval-summary strong { color: var(--foreground); font-size: 15px; font-variant-numeric: tabular-nums; }
+.eval-summary small { color: var(--muted-foreground); font-size: 11px; }
+
+.eval-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.eval-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+}
+.eval-name { font-size: 12px; font-weight: 650; }
+
+.weight-summary { margin: 4px 0 14px; font-size: 12px; color: var(--muted-foreground); line-height: 1.6; }
+.weight-summary strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+.gradebook-help {
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--gold);
+  background: #fbf7ed;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.gradebook-help strong { color: var(--foreground); }
+
+.grade-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+.grade-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.grade-table th, .grade-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.grade-table thead th {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 650;
+}
+.grade-table thead th span { display: block; font-weight: 500; font-size: 10px; }
+.grade-table tbody tr:last-child th, .grade-table tbody tr:last-child td { border-bottom: 0; }
+.grade-table tbody th { text-align: left; font-weight: 500; }
+.grade-student { display: block; font-weight: 650; color: var(--foreground); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.grade-table tbody small { color: var(--muted-foreground); font-size: 10px; font-variant-numeric: tabular-nums; }
+
+.grade-cell { min-width: 88px; }
+.grade-cell input {
+  width: 100%;
+  min-height: 42px;
+  min-width: 78px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.grade-cell input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--ring); }
+.grade-cell input::placeholder { color: #9aa7b1; font-weight: 500; text-align: left; }
+.grade-cell.is-pending input { border-style: dashed; color: var(--muted-foreground); }
+.grade-cell.is-invalid input { border-color: var(--danger); background: var(--danger-soft); }
+.grade-cell input:disabled { opacity: .6; }
+.pending-label { color: var(--muted-foreground); font-style: italic; font-size: 11px; }
+.grade-final { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .gradebook-block { padding: 16px; }
+  .gradebook-form-grid { grid-template-columns: 1fr; }
+  .period-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .period-weight { grid-column: 1; }
+  .grade-table th, .grade-table td { padding: 9px 10px; }
+}
+
 /* E1 — acceso, grupos y administración */
 :root {
   --danger: #9a2f2f;
@@ -485,7 +612,7 @@
   width: 100%;
   min-height: 112px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 14px;
   padding: 18px;
   border: 1px solid var(--border);
@@ -496,6 +623,9 @@
   font: inherit;
 }
 .assignment-card:hover { border-color: var(--primary); }
+.assignment-card-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.assignment-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.assignment-actions button { width: 100%; }
 .assignment-icon {
   width: 42px;
   height: 42px;

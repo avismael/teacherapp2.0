@@ -12,6 +12,9 @@ router.register("enrollments", api.EnrollmentViewSet, basename="enrollment")
 router.register("assignments", api.AssignmentViewSet, basename="assignment")
 router.register("teachers", api.TeacherViewSet, basename="teacher")
 router.register("attendance-sessions", api.AttendanceSessionViewSet, basename="attendance-session")
+router.register("periods", api.PeriodViewSet, basename="period")
+router.register("evaluations", api.EvaluationViewSet, basename="evaluation")
+router.register("grades", api.GradeViewSet, basename="grade")
 
 urlpatterns = [
     path("health/", views.health, name="health"),

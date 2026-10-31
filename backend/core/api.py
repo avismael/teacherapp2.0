@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
 from django.middleware.csrf import get_token, rotate_token
@@ -10,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.grading import assignment_final, period_total
 from core.models import (
     AcademicYear,
     Assignment,
@@ -17,6 +20,10 @@ from core.models import (
     AttendanceEntry,
     AttendanceSession,
     Enrollment,
+    Evaluation,
+    Grade,
+    GradingRule,
+    Period,
     Section,
     Student,
     Subject,
@@ -28,6 +35,7 @@ from core.permissions import (
     AttendancePermission,
     CatalogPermission,
     EnrollmentPermission,
+    GradingPermission,
     TeacherPermission,
     can_read_coordination_data,
     is_coordination,
@@ -42,6 +50,10 @@ from core.serializers import (
     AttendanceSessionCreateSerializer,
     AttendanceSessionSerializer,
     EnrollmentSerializer,
+    EvaluationSerializer,
+    GradeBulkSerializer,
+    GradeSerializer,
+    PeriodSerializer,
     SectionSerializer,
     StudentSerializer,
     SubjectSerializer,
@@ -217,6 +229,74 @@ class AssignmentViewSet(BaseResourceViewSet):
         page = self.paginate_queryset(enrollments)
         serializer = EnrollmentSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
+
+    @action(detail=True, methods=["get"])
+    def results(self, request, pk=None):
+        assignment = self.get_object()
+        rule = GradingRule.current()
+        if rule is None:
+            return Response(
+                {"detail": "La regla de calificación no está configurada."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        periods = list(assignment.periods.order_by("id"))
+        evaluations = list(Evaluation.objects.filter(period__in=periods))
+        evaluations_by_period = {}
+        for evaluation in evaluations:
+            evaluations_by_period.setdefault(evaluation.period_id, []).append(evaluation)
+
+        period_rows = []
+        for period in periods:
+            weights = [evaluation.weight for evaluation in evaluations_by_period.get(period.pk, [])]
+            complete = sum((Decimal(weight) for weight in weights), Decimal("0")) == Decimal("100")
+            period_rows.append({"id": period.pk, "name": period.name, "complete": complete})
+
+        enrollments = list(
+            Enrollment.objects.filter(
+                section=assignment.section, status=Enrollment.STATUS_ACTIVE
+            ).select_related("student")
+        )
+        enrollment_ids = [enrollment.pk for enrollment in enrollments]
+        evaluation_ids = [evaluation.pk for evaluation in evaluations]
+        grade_map = {
+            (grade.enrollment_id, grade.evaluation_id): grade.value
+            for grade in Grade.objects.filter(
+                enrollment_id__in=enrollment_ids, evaluation_id__in=evaluation_ids
+            )
+        }
+
+        students = []
+        for enrollment in enrollments:
+            enrollment_grades = {
+                evaluation_id: grade_map.get((enrollment.pk, evaluation_id))
+                for evaluation_id in evaluation_ids
+            }
+            period_totals = {}
+            for period in periods:
+                rows = [
+                    (evaluation.pk, evaluation.weight)
+                    for evaluation in evaluations_by_period.get(period.pk, [])
+                ]
+                period_totals[str(period.pk)] = period_total(rows, enrollment_grades)
+            result = assignment_final(
+                [period_totals[str(period.pk)] for period in periods],
+                passing_grade=rule.passing_grade,
+                decimal_places=rule.decimal_places,
+            )
+            final, passed = result if result is not None else (None, None)
+            students.append(
+                {
+                    "enrollment": enrollment.pk,
+                    "student_name": enrollment.student.full_name,
+                    "student_nie": enrollment.student.nie,
+                    "period_totals": period_totals,
+                    "final": final,
+                    "passed": passed,
+                }
+            )
+        return Response(
+            {"rule_version": rule.version, "periods": period_rows, "students": students}
+        )
 
 
 class TeacherViewSet(BaseResourceViewSet):
@@ -437,3 +517,212 @@ class AttendanceSessionViewSet(viewsets.GenericViewSet):
             )
         session = self.get_queryset().get(pk=session.pk)
         return Response(self.get_serializer(session).data)
+
+
+def grading_conflict(detail, current_version=None):
+    data = {"detail": detail, "code": "grading_conflict"}
+    if current_version is not None:
+        data["current_version"] = current_version
+    return Response(data, status=status.HTTP_409_CONFLICT)
+
+
+def grading_write_scope_error(user, assignment):
+    """404 para escrituras sobre una asignación fuera del ámbito del usuario."""
+    if is_coordination(user) or (is_teacher(user) and assignment.teacher_id == user.pk):
+        return None
+    return Response(
+        {"detail": "No se encontró el recurso solicitado."},
+        status=status.HTTP_404_NOT_FOUND,
+    )
+
+
+class PeriodViewSet(BaseResourceViewSet):
+    serializer_class = PeriodSerializer
+    permission_classes = [GradingPermission]
+    search_fields = ["name"]
+    ordering_fields = ["name", "start_date", "created_at"]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Period.objects.select_related("assignment").prefetch_related("evaluations")
+        if can_read_coordination_data(user):
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(assignment__teacher=user)
+        else:
+            return queryset.none()
+        assignment_id = self.request.query_params.get("assignment")
+        if assignment_id:
+            queryset = queryset.filter(assignment_id=assignment_id)
+        return queryset
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        scope = grading_write_scope_error(request.user, serializer.validated_data["assignment"])
+        if scope:
+            return scope
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def partial_update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
+class EvaluationViewSet(BaseResourceViewSet):
+    serializer_class = EvaluationSerializer
+    permission_classes = [GradingPermission]
+    search_fields = ["name"]
+    ordering_fields = ["name", "weight", "created_at"]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Evaluation.objects.select_related("period__assignment")
+        if can_read_coordination_data(user):
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(period__assignment__teacher=user)
+        else:
+            return queryset.none()
+        period_id = self.request.query_params.get("period")
+        if period_id:
+            queryset = queryset.filter(period_id=period_id)
+        return queryset
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        scope = grading_write_scope_error(
+            request.user, serializer.validated_data["period"].assignment
+        )
+        if scope:
+            return scope
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def partial_update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
+class GradeViewSet(viewsets.GenericViewSet):
+    serializer_class = GradeSerializer
+    permission_classes = [GradingPermission]
+    pagination_class = StandardPagination
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Grade.objects.select_related(
+            "evaluation__period__assignment", "enrollment__student"
+        )
+        if can_read_coordination_data(user):
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(evaluation__period__assignment__teacher=user)
+        else:
+            return queryset.none()
+        period_id = self.request.query_params.get("period")
+        if period_id:
+            queryset = queryset.filter(evaluation__period_id=period_id)
+        return queryset
+
+    def list(self, request):
+        queryset = self.get_queryset()
+        page = self.paginate_queryset(queryset)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
+
+    @action(detail=False, methods=["post"], url_path="bulk")
+    def bulk(self, request):
+        serializer = GradeBulkSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            period = (
+                Period.objects.select_for_update()
+                .filter(pk=data["period"])
+                .select_related("assignment__section")
+                .first()
+            )
+            if period is None:
+                return Response(
+                    {"detail": "No se encontró el recurso solicitado."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            scope = grading_write_scope_error(request.user, period.assignment)
+            if scope:
+                return scope
+            if data["version"] != period.version:
+                return grading_conflict(
+                    "El período fue modificado por otra persona. Recarga antes de guardar.",
+                    period.version,
+                )
+            cells_error = validate_grade_cells(period, data["grades"])
+            if cells_error:
+                return Response(cells_error, status=status.HTTP_400_BAD_REQUEST)
+            apply_grade_cells(period, data["grades"])
+            period.version += 1
+            period.save(update_fields=["version", "updated_at"])
+
+        sheet = self.get_queryset().filter(evaluation__period_id=period.pk)
+        return Response(
+            {"version": period.version, "grades": self.get_serializer(sheet, many=True).data}
+        )
+
+
+def validate_grade_cells(period, cells):
+    evaluation_ids = {item["evaluation"] for item in cells}
+    valid_evaluations = set(
+        Evaluation.objects.filter(pk__in=evaluation_ids, period=period).values_list("pk", flat=True)
+    )
+    if evaluation_ids != valid_evaluations:
+        return {"grades": "Todas las evaluaciones enviadas deben pertenecer al período."}
+    enrollment_ids = {item["enrollment"] for item in cells}
+    valid_enrollments = set(
+        Enrollment.objects.filter(
+            pk__in=enrollment_ids,
+            section=period.assignment.section,
+            status=Enrollment.STATUS_ACTIVE,
+        ).values_list("pk", flat=True)
+    )
+    if enrollment_ids != valid_enrollments:
+        return {
+            "grades": (
+                "Todas las matrículas enviadas deben estar activas y pertenecer a la sección."
+            )
+        }
+    return None
+
+
+def apply_grade_cells(period, cells):
+    existing = {
+        (grade.evaluation_id, grade.enrollment_id): grade
+        for grade in Grade.objects.select_for_update().filter(evaluation__period=period)
+    }
+    for cell in cells:
+        key = (cell["evaluation"], cell["enrollment"])
+        grade = existing.get(key)
+        value = cell["value"]
+        if value is None:
+            if grade is not None:
+                grade.delete()
+        elif grade is not None:
+            if grade.value != value:
+                grade.value = value
+                grade.save(update_fields=["value", "updated_at"])
+        else:
+            Grade.objects.create(
+                evaluation_id=cell["evaluation"],
+                enrollment_id=cell["enrollment"],
+                value=value,
+            )

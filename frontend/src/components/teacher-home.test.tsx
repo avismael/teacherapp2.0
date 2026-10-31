@@ -46,7 +46,7 @@ function mockBase(
 async function openAttendance() {
   render(<TeacherHome userId={4} />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: /Matemática/ }))
+  await user.click(await screen.findByRole('button', { name: /Abrir asistencia/ }))
   await screen.findByText('Ana Martínez')
   return user
 }
@@ -145,6 +145,143 @@ describe('Asistencia E2', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Otra sesión modificó este registro')
     expect(screen.getByRole('button', { name: 'Recargar registro' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar asistencia' })).toBeDisabled()
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  })
+})
+
+const period = {
+  id: 31, assignment: 11, name: 'Trimestre 1', start_date: null, end_date: null, version: 1,
+  weight_total: 100, complete: true, created_at: '2026-10-30T14:00:00Z', updated_at: '2026-10-30T14:00:00Z',
+}
+
+const evaluation = {
+  id: 41, period: 31, name: 'Examen 1', weight: 100, created_at: '2026-10-30T14:00:00Z', updated_at: '2026-10-30T14:00:00Z',
+}
+
+const results = {
+  rule_version: 1,
+  periods: [{ id: 31, name: 'Trimestre 1', complete: true }],
+  students: [
+    { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', period_totals: { '31': null }, final: null, passed: null },
+    { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', period_totals: { '31': null }, final: null, passed: null },
+  ],
+}
+
+const gradeRow = (id: number, enrollment: number, value: number | null) => ({
+  id, evaluation: 41, enrollment, value,
+  student_name: enrollment === 21 ? 'Ana Martínez' : 'Luis Pérez',
+  student_nie: enrollment === 21 ? '9001' : '9002',
+  created_at: '2026-10-30T14:00:00Z', updated_at: '2026-10-30T14:00:00Z',
+})
+
+function mockGradebook(
+  save: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
+  extra: { periods?: unknown[]; evaluations?: unknown[]; grades?: unknown[]; results?: unknown } = {},
+) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.includes('/roster/')) return json(roster)
+    if (url.includes('/api/periods/') && (!init?.method || init.method === 'GET')) return json(page(extra.periods ?? [period]))
+    if (url.includes('/api/evaluations/') && (!init?.method || init.method === 'GET')) return json(page(extra.evaluations ?? [evaluation]))
+    if (url.includes('/api/grades/') && (!init?.method || init.method === 'GET')) return json(page(extra.grades ?? []))
+    if (url.includes('/results/')) return json(extra.results ?? results)
+    if (url.includes('/api/assignments/')) return json(page([assignment]))
+    return save(input, init)
+  })
+}
+
+async function openGrades() {
+  render(<TeacherHome userId={4} />)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+  await user.click(await screen.findByRole('button', { name: /Trimestre 1/ }))
+  await screen.findByLabelText('Nota de Ana Martínez en Examen 1')
+  return user
+}
+
+describe('Notas E3', () => {
+  it('registra una nota y confirma con la respuesta del servidor', async () => {
+    let payload: Record<string, unknown> | undefined
+    vi.stubGlobal('fetch', mockGradebook(async (_input, init) => {
+      payload = JSON.parse(String(init?.body)) as Record<string, unknown>
+      return json({ version: 2, grades: [gradeRow(1, 21, 8.5)] })
+    }))
+    const user = await openGrades()
+
+    await user.type(screen.getByLabelText('Nota de Ana Martínez en Examen 1'), '8.5')
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Notas guardadas')
+    expect(payload?.period).toBe(31)
+    expect(payload?.version).toBe(1)
+    expect(payload?.grades).toEqual([{ enrollment: 21, evaluation: 41, value: 8.5 }])
+  })
+
+  it('distingue pendiente de 0.00 y no convierte una celda vacía en cero', async () => {
+    let payload: Record<string, unknown> | undefined
+    vi.stubGlobal('fetch', mockGradebook(async (_input, init) => {
+      payload = JSON.parse(String(init?.body)) as Record<string, unknown>
+      return json({ version: 2, grades: [gradeRow(1, 21, 0)] })
+    }))
+    const user = await openGrades()
+
+    const ana = screen.getByLabelText('Nota de Ana Martínez en Examen 1')
+    const luis = screen.getByLabelText('Nota de Luis Pérez en Examen 1')
+    expect(luis).toHaveAttribute('placeholder', 'Pendiente')
+    expect(luis).toHaveValue('')
+
+    await user.type(ana, '0')
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+    await screen.findByRole('status')
+
+    expect(payload?.grades).toEqual([{ enrollment: 21, evaluation: 41, value: 0 }])
+  })
+
+  it('previene doble envío mientras se guarda', async () => {
+    let resolveSave: ((response: Response) => void) | undefined
+    const save = vi.fn(() => new Promise<Response>(resolve => { resolveSave = resolve }))
+    vi.stubGlobal('fetch', mockGradebook(save))
+    const user = await openGrades()
+
+    await user.type(screen.getByLabelText('Nota de Ana Martínez en Examen 1'), '7')
+    const button = screen.getByRole('button', { name: 'Guardar notas' })
+
+    await user.dblClick(button)
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Guardando…' })).toBeDisabled()
+    resolveSave?.(json({ version: 2, grades: [gradeRow(1, 21, 7)] }))
+    await screen.findByText('Notas guardadas y confirmadas por el servidor.')
+  })
+
+  it('mantiene la edición tras error de red y permite reintentar', async () => {
+    let attempts = 0
+    vi.stubGlobal('fetch', mockGradebook(async () => {
+      attempts += 1
+      if (attempts === 1) throw new TypeError('offline')
+      return json({ version: 2, grades: [gradeRow(1, 21, 7)] })
+    }))
+    const user = await openGrades()
+    const input = screen.getByLabelText('Nota de Ana Martínez en Examen 1')
+    await user.type(input, '7')
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar')
+    expect(input).toHaveValue('7')
+    expect(screen.queryByText('Guardado')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Notas guardadas')
+  })
+
+  it('ante 409 exige recargar y no sobrescribe', async () => {
+    const save = vi.fn(async () => json({ detail: 'El período fue modificado por otra persona.', code: 'grading_conflict', current_version: 2 }, 409))
+    vi.stubGlobal('fetch', mockGradebook(save))
+    const user = await openGrades()
+    await user.type(screen.getByLabelText('Nota de Ana Martínez en Examen 1'), '6')
+    await user.click(screen.getByRole('button', { name: 'Guardar notas' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Otra sesión modificó este período')
+    expect(screen.getByRole('button', { name: 'Recargar período' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar notas' })).toBeDisabled()
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
   })
 })

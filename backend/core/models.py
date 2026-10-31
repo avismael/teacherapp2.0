@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -262,3 +264,106 @@ class AttendanceAudit(models.Model):
                 condition=Q(version__gte=1), name="attendance_audit_version_positive"
             ),
         ]
+
+
+class GradingRule(models.Model):
+    """Regla de calificación versionada (singleton). E3 siembra la versión 1."""
+
+    version = models.PositiveIntegerField(default=1)
+    scale_min = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("0.00"))
+    scale_max = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("10.00"))
+    decimal_places = models.PositiveSmallIntegerField(default=2)
+    passing_grade = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("6.00"))
+    weighting_scheme = models.CharField(max_length=40, default="period_100_equal_average")
+    rounding_scheme = models.CharField(max_length=40, default="final_only_half_up")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["version"]
+        constraints = [
+            models.UniqueConstraint(fields=["version"], name="unique_grading_rule_version"),
+            models.CheckConstraint(
+                condition=Q(version__gte=1), name="grading_rule_version_positive"
+            ),
+        ]
+
+    @classmethod
+    def current(cls):
+        return cls.objects.order_by("-version").first()
+
+    def __str__(self):
+        return f"Regla de notas v{self.version}"
+
+
+class Period(models.Model):
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT, related_name="periods")
+    name = models.CharField(max_length=100)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["assignment_id", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assignment", "name"], name="unique_period_assignment_name"
+            ),
+            models.CheckConstraint(condition=Q(version__gte=1), name="period_version_positive"),
+        ]
+
+    def clean(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError(
+                {"end_date": "La fecha final no puede ser anterior a la fecha de inicio."}
+            )
+
+    def __str__(self):
+        return f"{self.assignment.subject.name} · {self.name}"
+
+
+class Evaluation(models.Model):
+    period = models.ForeignKey(Period, on_delete=models.CASCADE, related_name="evaluations")
+    name = models.CharField(max_length=100)
+    weight = models.DecimalField(max_digits=5, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["period_id", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["period", "name"], name="unique_evaluation_period_name"
+            ),
+            models.CheckConstraint(
+                condition=Q(weight__gt=0) & Q(weight__lte=100),
+                name="evaluation_weight_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.period} · {self.name} ({self.weight}%)"
+
+
+class Grade(models.Model):
+    evaluation = models.ForeignKey(Evaluation, on_delete=models.CASCADE, related_name="grades")
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.PROTECT, related_name="grades")
+    # null = pendiente (sin nota); distinto de cero.
+    value = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["enrollment__student__last_name", "enrollment__student__first_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["evaluation", "enrollment"], name="unique_grade_evaluation_enrollment"
+            ),
+            models.CheckConstraint(
+                condition=Q(value__gte=0) & Q(value__lte=10), name="grade_value_scale"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.enrollment.student} · {self.evaluation} = {self.value}"

@@ -1,6 +1,6 @@
 # Permisos
 
-Este documento distingue lo implementado en E1/E2 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia en [reglas académicas](reglas-academicas.md).
+Este documento distingue lo implementado en E1/E2/E3 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia y notas en [reglas académicas](reglas-academicas.md).
 
 ## Roles E1 (implementados)
 
@@ -39,13 +39,29 @@ Reglas aplicadas:
 
 El scoping se aplica en servidor. Un docente ajeno recibe 404 en detalle/corrección; una matrícula enviada debe estar activa y pertenecer a la sección. Secretaría tiene lectura sin escritura. Coordinación puede corregir, pero no abrir la jornada inicial. Un usuario con varios roles conserva la suma explícita de sus roles, no privilegios por ser superusuario.
 
-## Permisos propuestos para E3–E8
+## Permisos E3 implementados
+
+| Acción E3 | Docente | Secretaría | Dirección/Subdirección |
+|---|---|---|---|
+| Consultar períodos, evaluaciones, notas y resultados | Solo sus asignaciones | Sí | Sí |
+| Crear/editar períodos y evaluaciones | Solo sus asignaciones | No | Sí |
+| Registrar/corregir notas | Solo sus asignaciones | No | Sí |
+| Eliminar períodos/evaluaciones/notas | No | No | No |
+
+Reglas aplicadas:
+
+- El docente gestiona períodos, evaluaciones y notas únicamente de sus asignaciones; un recurso ajeno devuelve 404 para no revelar su existencia.
+- Secretaría solo consulta; las escrituras devuelven 403.
+- La corrección de notas exige la versión vigente del período (optimista); una versión obsoleta produce conflicto `grading_conflict` sin sobrescribir.
+- Las notas pendientes se representan sin valor y no equivalen a cero. El total de un período solo se informa cuando todas sus evaluaciones tienen nota y sus pesos suman 100%.
+- No hay eliminación física de períodos, evaluaciones ni notas en E3.
+
+## Permisos propuestos para E4–E8
 
 Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |
 |---|---|---|---|
-| Notas | Leer/escribir asignados abiertos | Consultar; edición excepcional por definir | No por defecto |
 | Rúbricas y recuperación | Asignados según política | Supervisar/configurar según concesión | No por defecto |
 | Reportes | Propio ámbito | Ámbito autorizado del centro | No por defecto |
 | Cerrar/reabrir | Solicitar; concesión por confirmar | Concesión explícita y motivo | No por defecto |

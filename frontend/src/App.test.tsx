@@ -96,7 +96,7 @@ describe('Acceso E1', () => {
     expect(screen.getByText('Matemática')).toBeInTheDocument()
     expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Matemática/ }))
+    await user.click(screen.getByRole('button', { name: /Abrir asistencia/ }))
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
     expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()

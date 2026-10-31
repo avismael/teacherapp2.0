@@ -1,8 +1,11 @@
+from decimal import Decimal
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from core.grading import validate_grade_value, validate_weight
 from core.models import (
     AcademicYear,
     Assignment,
@@ -10,6 +13,9 @@ from core.models import (
     AttendanceEntry,
     AttendanceSession,
     Enrollment,
+    Evaluation,
+    Grade,
+    Period,
     Section,
     Student,
     Subject,
@@ -396,3 +402,140 @@ class AttendanceSessionSerializer(serializers.ModelSerializer):
             }
             for enrollment in enrollments
         ]
+
+
+class PeriodSerializer(serializers.ModelSerializer):
+    weight_total = serializers.SerializerMethodField()
+    complete = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Period
+        fields = [
+            "id",
+            "assignment",
+            "name",
+            "start_date",
+            "end_date",
+            "version",
+            "weight_total",
+            "complete",
+            "created_at",
+            "updated_at",
+        ]
+        validators = []
+
+    def get_weight_total(self, obj):
+        return sum(
+            (Decimal(evaluation.weight) for evaluation in obj.evaluations.all()), Decimal("0.00")
+        )
+
+    def get_complete(self, obj):
+        return self.get_weight_total(obj) == Decimal("100.00")
+
+    def validate(self, attrs):
+        attrs = clean_date_range(attrs, self.instance)
+        assignment = attrs.get("assignment", getattr(self.instance, "assignment", None))
+        name = attrs.get("name", getattr(self.instance, "name", None))
+        if assignment is not None and name is not None:
+            duplicate = Period.objects.filter(assignment=assignment, name=name)
+            if self.instance is not None:
+                duplicate = duplicate.exclude(pk=self.instance.pk)
+            if duplicate.exists():
+                raise serializers.ValidationError(
+                    {"name": "Ya existe un período con ese nombre en la asignación."}
+                )
+        return attrs
+
+    def validate_assignment(self, value):
+        if self.instance is not None and self.instance.assignment_id != value.pk:
+            raise serializers.ValidationError("No se puede cambiar la asignación de un período.")
+        return value
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre del período.")
+        return value
+
+
+class EvaluationSerializer(serializers.ModelSerializer):
+    weight = serializers.DecimalField(max_digits=5, decimal_places=2, coerce_to_string=False)
+
+    class Meta:
+        model = Evaluation
+        fields = ["id", "period", "name", "weight", "created_at", "updated_at"]
+        validators = []
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre de la evaluación.")
+        return value
+
+    def validate_weight(self, value):
+        error = validate_weight(value)
+        if error:
+            raise serializers.ValidationError(error)
+        return value
+
+    def validate(self, attrs):
+        period = attrs.get("period", getattr(self.instance, "period", None))
+        weight = attrs.get("weight", getattr(self.instance, "weight", None))
+        if period is not None and weight is not None:
+            others = period.evaluations.all()
+            if self.instance is not None:
+                others = others.exclude(pk=self.instance.pk)
+            total = sum((Decimal(item.weight) for item in others), Decimal("0")) + Decimal(weight)
+            if total > Decimal("100"):
+                raise serializers.ValidationError(
+                    {"weight": "La suma de pesos del período no puede superar 100."}
+                )
+        return attrs
+
+
+class GradeSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="enrollment.student.full_name", read_only=True)
+    student_nie = serializers.CharField(source="enrollment.student.nie", read_only=True)
+    value = serializers.DecimalField(
+        max_digits=4, decimal_places=2, coerce_to_string=False, allow_null=True
+    )
+
+    class Meta:
+        model = Grade
+        fields = [
+            "id",
+            "evaluation",
+            "enrollment",
+            "value",
+            "student_name",
+            "student_nie",
+            "created_at",
+            "updated_at",
+        ]
+        validators = []
+
+
+class GradeCellSerializer(serializers.Serializer):
+    enrollment = serializers.IntegerField(min_value=1)
+    evaluation = serializers.IntegerField(min_value=1)
+    value = serializers.DecimalField(max_digits=4, decimal_places=2, allow_null=True)
+
+    def validate_value(self, value):
+        error = validate_grade_value(value)
+        if error:
+            raise serializers.ValidationError(error)
+        return value
+
+
+class GradeBulkSerializer(serializers.Serializer):
+    period = serializers.IntegerField(min_value=1)
+    version = serializers.IntegerField(min_value=1)
+    grades = GradeCellSerializer(many=True)
+
+    def validate_grades(self, value):
+        if not value:
+            raise serializers.ValidationError("Envía al menos una celda de notas.")
+        cells = [(item["enrollment"], item["evaluation"]) for item in value]
+        if len(cells) != len(set(cells)):
+            raise serializers.ValidationError("No repitas una celda de nota en la misma operación.")
+        return value

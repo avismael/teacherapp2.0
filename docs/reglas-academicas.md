@@ -1,6 +1,6 @@
 # Reglas académicas
 
-Las reglas de asistencia E2 siguientes fueron aprobadas expresamente por el usuario para este producto. Las demás reglas académicas continúan pendientes: no asumir valores por tratarse de bachillerato en El Salvador. Una decisión de producto no equivale por sí sola a validación normativa del centro.
+Las reglas de asistencia E2 y de notas E3 siguientes fueron aprobadas expresamente por el usuario para este producto. Las demás reglas académicas continúan pendientes: no asumir valores por tratarse de bachillerato en El Salvador. Una decisión de producto no equivale por sí sola a validación normativa del centro.
 
 ## Asistencia E2 aprobada
 
@@ -13,14 +13,22 @@ Las reglas de asistencia E2 siguientes fueron aprobadas expresamente por el usua
 - No hay eliminación física de jornadas. Una matrícula retirada conserva su detalle histórico; solo las matrículas activas forman el roster corregible actual.
 - No se ha aprobado efecto alguno de estos estados sobre calificaciones, promoción o reportes.
 
+## Notas E3 aprobada
+
+- Escala **0.00 a 10.00**, con **2 decimales**; nota mínima de aprobación **6.00**.
+- La nota ausente/pendiente se representa sin valor (`null`) y **no equivale a cero**; nunca se materializa como un resultado.
+- Períodos evaluativos **por materia** (una asignación), con nombre y fechas opcionales.
+- Cada período contiene evaluaciones con **peso (ponderación)** en porcentaje. La suma no puede superar 100%; un período solo publica totales cuando sus pesos suman exactamente 100%.
+- Nota del período = suma de `nota × peso / 100`, y solo se calcula si **todas** las evaluaciones del período tienen nota; si falta alguna, el período queda pendiente. Los períodos **promedian igual** en la nota final de la materia.
+- Redondeo **solo al total final**, a 2 decimales, **mitad hacia arriba**; los subtotales intermedios se conservan con precisión completa.
+- Aprobado = total final `>= 6.00` (informativo en E3; no es publicación oficial).
+- La regla se identifica por **versión** (`GradingRule` v1); cambios posteriores no recalculan historia silenciosamente (a completar con cierres en E5).
+
 ## Decisiones pendientes
 
 | Decisión pendiente | Preguntas mínimas | Bloquea |
 |---|---|---|
-| Calendario de períodos | Períodos, fechas y qué puede editarse fuera de ellos. E2 solo usa límites del año. | E3/E5 |
-| Escala y aprobación | Mínimo, máximo, precisión y umbral; tratamiento de nota ausente. | E3 |
-| Ponderación | Pesos por actividad/tipo/período; suma exigida y actividades excluidas. | E3 |
-| Redondeo | Método, decimales y etapa de aplicación; ejemplos límite. | E3/E5 |
+| Calendario de períodos | Fechas de los períodos y qué puede editarse fuera de ellos. La estructura por materia ya está aprobada. | E3/E5 |
 | Recuperación | Elegibilidad, intentos y si reemplaza, limita o combina resultados. | E4 |
 | Rúbricas | Criterios, niveles, pesos y conversión a nota. | E4 |
 | Efecto académico de asistencia | Si algún estado afecta notas, promoción o reportes; justificaciones adicionales. | E5 |

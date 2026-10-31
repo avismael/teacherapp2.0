@@ -110,3 +110,14 @@ class AttendancePermission(RolePermission):
         if ROLE_TEACHER not in roles:
             return False
         return obj.section.assignments.filter(teacher=request.user).exists()
+
+
+class GradingPermission(RolePermission):
+    """Docente y coordinación gestionan notas; secretaría solo consulta.
+
+    El ámbito por asignación se aplica en los querysets y en la validación de
+    escritura para devolver 404 a recursos ajenos sin revelar su existencia.
+    """
+
+    read_roles = ROLE_NAMES
+    write_roles = (*COORDINATION_ROLES, ROLE_TEACHER)

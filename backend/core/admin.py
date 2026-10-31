@@ -4,6 +4,10 @@ from core.models import (
     AcademicYear,
     Assignment,
     Enrollment,
+    Evaluation,
+    Grade,
+    GradingRule,
+    Period,
     Section,
     Student,
     Subject,
@@ -47,3 +51,37 @@ class AssignmentAdmin(admin.ModelAdmin):
     list_display = ["teacher", "subject", "section", "academic_year"]
     list_filter = ["academic_year", "subject"]
     search_fields = ["teacher__username", "subject__name", "section__name"]
+
+
+@admin.register(GradingRule)
+class GradingRuleAdmin(admin.ModelAdmin):
+    list_display = [
+        "version",
+        "scale_min",
+        "scale_max",
+        "decimal_places",
+        "passing_grade",
+        "weighting_scheme",
+        "rounding_scheme",
+    ]
+
+
+@admin.register(Period)
+class PeriodAdmin(admin.ModelAdmin):
+    list_display = ["name", "assignment", "start_date", "end_date", "version"]
+    list_filter = ["assignment__academic_year"]
+    search_fields = ["name", "assignment__subject__name"]
+
+
+@admin.register(Evaluation)
+class EvaluationAdmin(admin.ModelAdmin):
+    list_display = ["name", "period", "weight"]
+    list_filter = ["period__assignment__academic_year"]
+    search_fields = ["name", "period__name"]
+
+
+@admin.register(Grade)
+class GradeAdmin(admin.ModelAdmin):
+    list_display = ["enrollment", "evaluation", "value"]
+    list_filter = ["evaluation__period__assignment__academic_year"]
+    search_fields = ["enrollment__student__nie", "enrollment__student__first_name"]

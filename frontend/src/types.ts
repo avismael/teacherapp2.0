@@ -111,3 +111,54 @@ export type Teacher = {
   full_name: string
   is_active: boolean
 }
+
+export type Period = {
+  id: number
+  assignment: number
+  name: string
+  start_date: string | null
+  end_date: string | null
+  version: number
+  weight_total: number
+  complete: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type Evaluation = {
+  id: number
+  period: number
+  name: string
+  weight: number
+  created_at: string
+  updated_at: string
+}
+
+export type Grade = {
+  id: number
+  evaluation: number
+  enrollment: number
+  value: number | null
+  student_name: string
+  student_nie: string
+  created_at: string
+  updated_at: string
+}
+
+export type GradeBulkResponse = {
+  version: number
+  grades: Grade[]
+}
+
+export type AssignmentResults = {
+  rule_version: number
+  periods: { id: number; name: string; complete: boolean }[]
+  students: {
+    enrollment: number
+    student_name: string
+    student_nie: string
+    period_totals: Record<string, number | null>
+    final: number | null
+    passed: boolean | null
+  }[]
+}

@@ -1,8 +1,8 @@
 # Modelo de datos
 
-## Implementado en E1 y E2
+## Implementado en E1, E2 y E3
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` y `0002_attendancesession_attendanceentry_attendanceaudit_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` está aplicada en desarrollo.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py`, `0002_attendancesession_attendanceentry_attendanceaudit_and_more.py` y `0003_gradingrule_period_evaluation_grade_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` y `core.0003` están aplicadas en desarrollo.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -15,6 +15,10 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `AttendanceSession` | `assignment` (`PROTECT`), `section` derivada de la asignación (`PROTECT`), `date`, `shift` (`morning`/`afternoon`), `version >= 1`, `created_by` (`PROTECT`), timestamps. Única por sección/fecha/turno. |
 | `AttendanceEntry` | `session`, `enrollment` (`PROTECT`), `status` (`present`/`absent`/`permission`/`escape`), timestamps. Única por jornada/matrícula. Un pendiente se representa sin fila y se serializa como `status: null`. |
 | `AttendanceAudit` | `session`, acción `created`/`corrected`, versión positiva, actor (`PROTECT`), cambios JSON y fecha. Única por jornada/versión. |
+| `GradingRule` | Regla de calificación versionada (singleton): `version`, `scale_min`/`scale_max`, `decimal_places`, `passing_grade`, `weighting_scheme`, `rounding_scheme`. E3 siembra la versión 1. |
+| `Period` | `assignment` (`PROTECT`), `name`, fechas opcionales, `version >= 1` (optimista para notas). Único por asignación/nombre. |
+| `Evaluation` | `period` (`CASCADE`), `name`, `weight` Decimal 2 cifras con `0 < weight <= 100`. Única por período/nombre. |
+| `Grade` | `evaluation` (`CASCADE`), `enrollment` (`PROTECT`), `value` Decimal 2 cifras (0–10) o `null` = pendiente. Única por evaluación/matrícula. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:
@@ -28,7 +32,14 @@ Reglas de integridad:
 - La corrección usa bloqueo transaccional y versión optimista. Solo modifica el roster activo completo; omitir una matrícula activa la devuelve a Pendiente. Los detalles de matrículas retiradas permanecen consultables y no se reescriben.
 - No hay ruta de eliminación de asistencia. Las cascadas `AttendanceSession` → detalle/auditoría son una regla de integridad interna, no una operación expuesta por API.
 
-Índices E2: las tres restricciones únicas crean índices para sección/fecha/turno, jornada/matrícula y jornada/versión; las claves foráneas conservan sus índices de Django. No se añadió un índice secundario especulativo: las consultas reales se filtran por sección/asignación, fecha y turno y deben medirse antes de incorporar otro.
+Reglas de cálculo E3:
+
+- La nota pendiente se representa sin fila `Grade` (`value: null` en serialización) y no equivale a cero; escribir `0.00` sí es una nota real.
+- La suma de pesos de las evaluaciones de un período no puede superar 100%; un período publica totales solo cuando sus pesos suman exactamente 100 y todas sus evaluaciones tienen nota.
+- El cálculo usa aritmética decimal (`Decimal`/`ROUND_HALF_UP`) y redondea únicamente el total final a 2 decimales; los subtotales conservan precisión completa. La regla se identifica por `GradingRule.version`.
+- No hay DELETE de períodos, evaluaciones ni notas en E3. Las cascadas `Period` → `Evaluation` → `Grade` son integridad interna; la corrección de notas se hace por `grades/bulk/` con la versión optimista del período.
+
+Índices E2: las tres restricciones únicas crean índices para sección/fecha/turno, jornada/matrícula y jornada/versión; las claves foráneas conservan sus índices de Django. No se añadió un índice secundario especulativo: las consultas reales se filtran por sección/asignación, fecha y turno y deben medirse antes de incorporar otro. En E3 las unicidades de período/matrícula, evaluación/nombre y nota/evaluación/matrícula crean sus índices; se filtra por asignación y período.
 
 ## Entidades previstas para entregas posteriores
 
@@ -37,9 +48,6 @@ Los nombres son conceptuales y no están implementados.
 | Entidad | Relaciones y restricciones previstas |
 |---|---|
 | Centro | Único inicialmente; configuración institucional sin asumir multitenencia. |
-| Período | Períodos evaluativos pertenecen al año; calendario y reglas pendientes. |
-| Evaluación / nota | Evaluación pertenece a asignación/período; una nota por evaluación y matrícula, nullable para pendiente; decimal y autor. |
-| Regla académica | Versión, vigencia y configuración validada; referenciada por resultados. |
 | Rúbrica / criterio / nivel / valoración | Definición versionada; conservar versión utilizada al evaluar. |
 | Recuperación | Referencia al resultado original, intento y resultado; no sobrescribir origen. |
 | Cierre | Ámbito, versión/fecha, autor y estado; eventos de reapertura con motivo. |
@@ -49,6 +57,6 @@ Los nombres son conceptuales y no están implementados.
 
 ## Integridad e historial
 
-Claves foráneas y restricciones de base de datos respaldan la validación de API. No borrar en cascada historia académica por eliminar un usuario, una matrícula o una evaluación utilizada; definir archivo/inactivación por dominio. En E2 la API no ofrece DELETE y las relaciones históricas relevantes usan `PROTECT`; esto no establece borrado lógico universal para otros módulos.
+Claves foráneas y restricciones de base de datos respaldan la validación de API. No borrar en cascada historia académica por eliminar un usuario, una matrícula o una evaluación utilizada; definir archivo/inactivación por dominio. En E2/E3 la API no ofrece DELETE y las relaciones históricas relevantes usan `PROTECT`; esto no establece borrado lógico universal para otros módulos.
 
 Registrar creación/actualización y autor en operaciones relevantes. Separar datos personales de agregados públicos. Las bajas, retención y anonimización deben acordarse antes del piloto. Los índices futuros se derivarán de consultas reales por año, sección, asignación, matrícula y fecha.

@@ -46,7 +46,8 @@ Todos los usuarios comparten la misma contraseña de demostración (`demo2026` p
 1. Entrar con `docente.a` → ver «Tus grupos» con Matemática · 1° A (2026).
 2. Abrir la asignación, elegir fecha y turno, marcar estados y **Guardar asistencia**.
 3. Reabrir la misma jornada para confirmar persistencia, o **Guardar corrección** para corregir.
-4. Con `direccion` crear un año/sección, con `secretaria` matricular un estudiante y con `direccion` asignarlo, para recorrer el flujo E1 completo.
-5. Probar `inactivo` para confirmar el rechazo de acceso.
+4. Con **Abrir notas**, crear un período y evaluaciones con pesos (suma 100%), ingresar notas dejando celdas vacías como pendiente, y **Guardar notas**; revisar resultados (subtotal, final y Aprobado).
+5. Con `direccion` crear un año/sección, con `secretaria` matricular un estudiante y con `direccion` asignarlo, para recorrer el flujo E1 completo.
+6. Probar `inactivo` para confirmar el rechazo de acceso.
 
-La guía completa por rol está en [guia-docente.md](guia-docente.md). La asistencia registrada no afecta notas; los estados aprobados son Presente, Ausente, Permiso y Escape, y dejar a un estudiante Pendiente no equivale a Ausente.
+La guía completa por rol está en [guia-docente.md](guia-docente.md). Las notas usan escala 0–10 con 2 decimales y aprobación 6.00; pendiente no equivale a cero. La asistencia registrada no afecta notas.

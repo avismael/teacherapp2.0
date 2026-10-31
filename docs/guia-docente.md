@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0–E2 están disponibles para prueba técnica en Docker; E3–E8 siguen pendientes.** E2 aún necesita aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
+**E0–E3 están disponibles para prueba técnica en Docker; E4–E8 siguen pendientes.** E1–E3 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
 
 ## E0 — Reconocer la aplicación
 
@@ -35,7 +35,13 @@ No existe eliminación de jornadas. Dirección/subdirección pueden corregir y s
 
 ## E3 — Registrar notas
 
-Seleccione período y evaluación. Ingrese valores dentro de la escala aprobada; deje pendiente lo que aún no tenga resultado. Guarde y revise el cálculo explicado. Si la configuración académica está pendiente o el total no coincide, informe el caso; no compense alterando otra nota.
+1. En **Tus grupos**, abra una asignatura con **Abrir notas**.
+2. Cree un **período** (nombre y fechas opcionales) y, dentro de él, **evaluaciones** con su **peso**. La suma de pesos debe llegar a 100% para publicar totales; hasta entonces el período aparece como «Configuración incompleta».
+3. En la cuadrícula, escriba la nota de cada estudiante en cada evaluación (escala 0.00–10.00, 2 decimales). Deje la celda **vacía** para que quede **Pendiente**: pendiente no equivale a 0.00, y escribir 0.00 sí es una nota real de cero.
+4. Revise y pulse **Guardar notas**. Espere la confirmación del servidor; el botón queda bloqueado mientras se envía y no se repite el envío por error.
+5. En **Resultados** verá, por estudiante, el subtotal de cada período (o «Pendiente»), la **nota final** y si está **Aprobado** (>= 6.00), junto con la versión de la regla. Sin notas completas o pesos al 100% no se inventa ningún total.
+
+Si aparece «No se pudo guardar», no suponga que se guardó: revise la conexión y reintente. Si aparece «Necesitas recargar», otra sesión guardó primero; recargue y repita solo lo necesario. No corrija una nota alterando otra para compensar. Los totales de E3 son informativos; la publicación oficial y el cierre llegan en E5. Si no puede registrar por falta de período/evaluación, contacte a coordinación.
 
 ## E4 — Rúbricas, recuperación y CSV
 
