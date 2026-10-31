@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Download, FileSpreadsheet, ListChecks, LoaderCircle, NotebookPen, Percent, Plus, RefreshCw, Save, Sigma, Trash2, Upload, Users, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError, api, listPath } from '@/lib/api'
 import type {
   AcademicYear,
   Assignment,
+  AssignmentReport,
   AssignmentResults,
   AttendanceSession,
   AttendanceStatus,
+  ClosureAuditEntry,
   Enrollment,
   Evaluation,
   Grade,
@@ -21,6 +23,7 @@ import type {
   RubricEvaluation,
   RubricLevel,
   RubricSelection,
+  SectionReport,
 } from '@/types'
 
 type RequestState<T> =
@@ -49,7 +52,116 @@ function describeError(cause: unknown) {
     : 'No pudimos cargar la información. Inténtalo de nuevo.'
 }
 
-type Selection = { assignment: Assignment; mode: 'attendance' | 'grades' } | null
+function describeActionError(cause: unknown) {
+  if (cause instanceof ApiError) {
+    if (cause.code === 'period_closed') {
+      return 'El período está cerrado. Reábrelo con un motivo para modificar notas, rúbricas, recuperaciones o importar CSV.'
+    }
+    if (cause.code === 'reopen_reason_required') {
+      return 'Escribe el motivo de la reapertura antes de confirmar.'
+    }
+    if (cause.code === 'closure_incomplete') {
+      return 'El período no se cerró porque todavía tiene pendientes. Revisa el detalle e inténtalo de nuevo.'
+    }
+  }
+  return describeError(cause)
+}
+
+type PendingGroup = { label: string; items: string[] }
+
+const PENDING_LABELS: Record<string, string> = {
+  pending_evaluations: 'Evaluaciones pendientes',
+  pending_grades: 'Notas pendientes',
+  missing_evaluations: 'Evaluaciones faltantes',
+  missing_grades: 'Notas faltantes',
+  evaluations: 'Evaluaciones',
+  grades: 'Notas',
+  periods: 'Períodos',
+  students: 'Estudiantes',
+  errors: 'Errores',
+  pending: 'Pendientes',
+  detail: 'Detalle',
+}
+
+function pendingLabel(key: string) {
+  return PENDING_LABELS[key] ?? key.replaceAll('_', ' ')
+}
+
+function pendingItemText(item: unknown): string | null {
+  if (typeof item === 'string') return item.trim() || null
+  if (typeof item === 'number') return String(item)
+  if (!item || typeof item !== 'object') return null
+  const entry = item as Record<string, unknown>
+  const preferred = [
+    'student_name',
+    'student',
+    'evaluation_name',
+    'period_name',
+    'name',
+    'message',
+    'detail',
+    'error',
+    'label',
+  ]
+  const parts: string[] = []
+  for (const key of preferred) {
+    const value = entry[key]
+    if (typeof value === 'string' && value.trim() && !parts.includes(value.trim())) {
+      parts.push(value.trim())
+    }
+  }
+  if (parts.length > 0) return parts.join(' · ')
+  const scalars = Object.values(entry)
+    .filter(value => typeof value === 'string' || typeof value === 'number')
+    .map(String)
+  return scalars.length > 0 ? scalars.join(' · ') : null
+}
+
+export function closurePendingGroups(cause: unknown): PendingGroup[] {
+  if (!(cause instanceof ApiError) || !cause.payload) return []
+  const groups: PendingGroup[] = []
+  const seen = new Set<string>()
+  const addItems = (label: string, value: unknown) => {
+    const values = Array.isArray(value) ? value : [value]
+    const items = values.map(pendingItemText).filter((item): item is string => Boolean(item))
+    if (items.length === 0) return
+    const key = `${label}:${items.join('|')}`
+    if (seen.has(key)) return
+    seen.add(key)
+    groups.push({ label, items })
+  }
+  const visit = (value: unknown, label: string) => {
+    if (Array.isArray(value)) {
+      addItems(label, value)
+      return
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+        if (key === 'code') continue
+        visit(child, pendingLabel(key))
+      }
+      return
+    }
+    if (typeof value === 'string') addItems(label, value)
+  }
+  const metadataKeys = new Set([
+    'code',
+    'detail',
+    'has_evaluations',
+    'evaluation_count',
+    'weight_total',
+    'weights_complete',
+  ])
+  for (const [key, value] of Object.entries(cause.payload)) {
+    if (metadataKeys.has(key)) continue
+    visit(value, pendingLabel(key))
+  }
+  return groups
+}
+
+type Selection =
+  | { assignment: Assignment; mode: 'attendance' | 'grades' | 'report' }
+  | null
 
 export function TeacherHome({ userId }: { userId: number }) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
@@ -79,6 +191,9 @@ export function TeacherHome({ userId }: { userId: number }) {
   }
   if (selection?.mode === 'grades') {
     return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} />
+  }
+  if (selection?.mode === 'report') {
+    return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a mis grupos" onBack={() => setSelection(null)} />
   }
 
   return (
@@ -121,6 +236,9 @@ export function TeacherHome({ userId }: { userId: number }) {
                   </Button>
                   <Button variant="outline" onClick={() => setSelection({ assignment, mode: 'grades' })}>
                     <NotebookPen aria-hidden="true" />Abrir notas
+                  </Button>
+                  <Button className="assignment-report-action" variant="outline" onClick={() => setSelection({ assignment, mode: 'report' })}>
+                    <FileText aria-hidden="true" />Reporte
                   </Button>
                 </span>
               </div>
@@ -649,6 +767,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
 
   const [rubricEvaluation, setRubricEvaluation] = useState<Evaluation | null>(null)
   const [csvEvaluation, setCsvEvaluation] = useState<Evaluation | null>(null)
+  const [reportView, setReportView] = useState<'assignment' | 'section' | null>(null)
 
   useEffect(() => {
     let active = true
@@ -727,7 +846,30 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
   const selectedPeriod = baseState.kind === 'ready'
     ? baseState.data.periods.find(period => period.id === selectedPeriodId) ?? null
     : null
+  const selectedPeriodClosed = selectedPeriod?.closed === true
   const weightTotal = selectedPeriod?.weight_total ?? 0
+
+  function applyPeriodUpdate(updated: Period) {
+    setBaseState(current => current.kind === 'ready'
+      ? {
+          kind: 'ready',
+          data: {
+            ...current.data,
+            periods: current.data.periods.map(period => period.id === updated.id ? updated : period),
+          },
+        }
+      : current)
+  }
+
+  async function syncSelectedPeriod() {
+    if (!selectedPeriod) return
+    try {
+      const updated = await api.get<Period>(`periods/${selectedPeriod.id}/`)
+      applyPeriodUpdate(updated)
+    } catch {
+      // El aviso de error de la acción sigue siendo la referencia principal.
+    }
+  }
 
   function confirmDiscard() {
     return !dirty || window.confirm('Hay notas sin guardar. ¿Quieres descartarlas?')
@@ -775,6 +917,11 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
     setCsvEvaluation(evaluation)
   }
 
+  function openReport(kind: 'assignment' | 'section') {
+    if (!confirmDiscard()) return
+    setReportView(kind)
+  }
+
   function reloadAfterRubric() {
     setAttempt(value => value + 1)
     refreshResults()
@@ -809,6 +956,10 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
   }
 
   async function createEvaluation() {
+    if (selectedPeriodClosed) {
+      setEvalError('El período está cerrado. Reábrelo con un motivo para crear evaluaciones.')
+      return
+    }
     const name = evalName.trim()
     if (!name) {
       setEvalError('Indica el nombre de la evaluación.')
@@ -833,14 +984,15 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
       setShowEvalForm(false)
       setAttempt(value => value + 1)
     } catch (cause) {
-      setEvalError(describeError(cause))
+      setEvalError(describeActionError(cause))
+      if (cause instanceof ApiError && cause.code === 'period_closed') syncSelectedPeriod()
     } finally {
       setEvalSaving(false)
     }
   }
 
   async function saveGrades() {
-    if (saveLock.current || saving || detailState.kind !== 'ready' || !selectedPeriod) return
+    if (saveLock.current || saving || detailState.kind !== 'ready' || !selectedPeriod || selectedPeriodClosed) return
     if (Object.keys(draft).some(key => parseGrade(draft[key]) === 'invalid')) {
       setSaveResult('error')
       setSaveMessage('Revisa las notas: deben estar entre 0.00 y 10.00 con hasta dos decimales. La nota pendiente se deja vacía.')
@@ -881,7 +1033,8 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
         setSaveMessage('Otra sesión modificó este período. Recarga antes de volver a editar; no sobrescribimos los cambios.')
       } else {
         setSaveResult('error')
-        setSaveMessage(describeError(cause))
+        setSaveMessage(describeActionError(cause))
+        if (cause instanceof ApiError && cause.code === 'period_closed') syncSelectedPeriod()
       }
     } finally {
       saveLock.current = false
@@ -902,6 +1055,18 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
         : Math.round((weightTotal + (parseWeight(evalWeight) as number)) * 100) / 100)
     : null
 
+  if (reportView) {
+    return (
+      <ReportView
+        kind={reportView}
+        assignment={assignment}
+        sectionId={assignment.section}
+        sectionName={assignment.section_name}
+        onBack={() => setReportView(null)}
+      />
+    )
+  }
+
   return (
     <section className="content-section" aria-labelledby="gradebook-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
@@ -915,6 +1080,15 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
         {baseState.kind === 'ready' && (
           <p>{baseState.data.roster.length} {baseState.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</p>
         )}
+      </div>
+
+      <div className="report-entry">
+        <Button variant="outline" onClick={() => openReport('assignment')}>
+          <FileText aria-hidden="true" />Reporte de la asignación
+        </Button>
+        <Button variant="outline" onClick={() => openReport('section')}>
+          <Users aria-hidden="true" />Consolidado de la sección
+        </Button>
       </div>
 
       {baseState.kind === 'loading' && <LoadingPanel message="Cargando períodos y resultados…" />}
@@ -985,7 +1159,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                       >
                         <span className="period-main">
                           <strong>{period.name}</strong>
-                          <small>{periodDates(period)}</small>
+                          <small>{periodDates(period)} · {period.closed ? 'Cerrado' : 'Abierto'}</small>
                         </span>
                         <span className="period-weight">Pesos: {formatGrade(period.weight_total)}%</span>
                         <Badge variant={period.complete ? 'success' : 'development'}>
@@ -1000,13 +1174,24 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
           </section>
 
           {selectedPeriod && (
+            <PeriodClosurePanel period={selectedPeriod} onUpdated={applyPeriodUpdate} />
+          )}
+
+          {selectedPeriod && (
             <section className="gradebook-block" aria-labelledby="evaluations-heading">
               <div className="resource-heading">
                 <h3 id="evaluations-heading">Evaluaciones de {selectedPeriod.name}</h3>
-                <Button variant="outline" onClick={openEvalForm} disabled={evalSaving}>
+                <Button variant="outline" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
                   <Plus aria-hidden="true" />Nueva evaluación
                 </Button>
               </div>
+
+              {selectedPeriodClosed && (
+                <div className="gradebook-help period-closed-notice">
+                  <strong>Período cerrado.</strong> No se pueden editar notas, crear evaluaciones, modificar rúbricas ni importar CSV.
+                  La recuperación también está bloqueada. Reabre el período con un motivo para corregir.
+                </div>
+              )}
 
               {showEvalForm && (
                 <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createEvaluation() }}>
@@ -1061,7 +1246,12 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                       <li key={evaluation.id} className="eval-row eval-row-actions">
                         <span className="eval-name">{evaluation.name}</span>
                         <Badge variant="default">{formatGrade(evaluation.weight)}%</Badge>
-                        <Button variant="outline" onClick={() => openRubric(evaluation)}>
+                        <Button
+                          variant="outline"
+                          onClick={() => openRubric(evaluation)}
+                          disabled={selectedPeriodClosed}
+                          title={selectedPeriodClosed ? 'El período está cerrado. Reábrelo para editar la rúbrica.' : undefined}
+                        >
                           <ClipboardList aria-hidden="true" />Rúbrica
                         </Button>
                         <Button variant="outline" onClick={() => openCsv(evaluation)}>
@@ -1108,7 +1298,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                                     aria-label={`Nota de ${enrollment.student_name} en ${evaluation.name}`}
                                     placeholder="Pendiente"
                                     aria-invalid={invalid || undefined}
-                                    disabled={saving || saveResult === 'conflict'}
+                                    disabled={saving || saveResult === 'conflict' || selectedPeriodClosed}
                                     onChange={event => {
                                       setDraft(current => ({ ...current, [key]: event.target.value }))
                                       setSaveResult('idle')
@@ -1134,10 +1324,16 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
 
                   <div className="attendance-actions gradebook-actions">
                     <div>
-                      <strong>{dirty ? 'Cambios sin guardar' : 'Sin cambios pendientes'}</strong>
-                      <span>{invalidCount > 0 ? 'Hay notas fuera de rango o con más de dos decimales.' : 'Las celdas vacías quedan pendientes.'}</span>
+                      <strong>{selectedPeriodClosed ? 'Período cerrado' : dirty ? 'Cambios sin guardar' : 'Sin cambios pendientes'}</strong>
+                      <span>
+                        {selectedPeriodClosed
+                          ? 'Reabre el período con un motivo para volver a editar las notas.'
+                          : invalidCount > 0
+                            ? 'Hay notas fuera de rango o con más de dos decimales.'
+                            : 'Las celdas vacías quedan pendientes.'}
+                      </span>
                     </div>
-                    <Button onClick={saveGrades} disabled={saving || !dirty || saveResult === 'conflict'}>
+                    <Button onClick={saveGrades} disabled={saving || !dirty || saveResult === 'conflict' || selectedPeriodClosed}>
                       {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
                       {saving ? 'Guardando…' : 'Guardar notas'}
                     </Button>
@@ -1153,7 +1349,9 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
               evaluations={detailState.data.evaluations}
               grades={detailState.data.grades}
               roster={baseState.data.roster}
+              closed={selectedPeriodClosed}
               onChanged={refreshResults}
+              onPeriodClosed={syncSelectedPeriod}
             />
           )}
 
@@ -1244,9 +1442,577 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
         <CsvPanel
           evaluation={csvEvaluation}
           roster={baseState.kind === 'ready' ? baseState.data.roster : []}
+          closed={selectedPeriodClosed}
           onClose={() => setCsvEvaluation(null)}
           onChanged={reloadAfterRubric}
         />
+      )}
+    </section>
+  )
+}
+
+/* E5 — cierres */
+function PeriodClosurePanel({ period, onUpdated }: {
+  period: Period
+  onUpdated: (period: Period) => void
+}) {
+  const [closing, setClosing] = useState(false)
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [reopening, setReopening] = useState(false)
+  const [dialogError, setDialogError] = useState('')
+  const [result, setResult] = useState<{
+    kind: 'saved' | 'error' | 'incomplete'
+    message: string
+    pending: PendingGroup[]
+  } | null>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const reopenButtonRef = useRef<HTMLButtonElement>(null)
+  const closed = period.closed === true
+  const audit = period.closure_audit ?? []
+
+  useEffect(() => {
+    setResult(null)
+    setCloseDialogOpen(false)
+    setDialogOpen(false)
+    setReason('')
+    setDialogError('')
+  }, [period.id])
+
+  useEffect(() => {
+    if (result?.kind !== 'saved') return
+    if (period.closed) reopenButtonRef.current?.focus()
+    else closeButtonRef.current?.focus()
+  }, [period.closed, result])
+
+  function openCloseDialog() {
+    setResult(null)
+    setCloseDialogOpen(true)
+  }
+
+  function closeCloseDialog() {
+    if (closing) return
+    setCloseDialogOpen(false)
+    closeButtonRef.current?.focus()
+  }
+
+  async function closePeriod() {
+    if (closing || closed) return
+    setCloseDialogOpen(false)
+    setClosing(true)
+    setResult(null)
+    try {
+      const updated = await api.post<Period>(`periods/${period.id}/close/`, {})
+      onUpdated(updated)
+      const actor = updated.closed_by_name ? ` por ${updated.closed_by_name}` : ''
+      setResult({
+        kind: 'saved',
+        message: `Período cerrado${actor}. Las notas quedan bloqueadas hasta una reapertura con motivo.`,
+        pending: [],
+      })
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.code === 'closure_incomplete') {
+        setResult({
+          kind: 'incomplete',
+          message: cause.message || 'El período no se cerró porque todavía tiene pendientes.',
+          pending: closurePendingGroups(cause),
+        })
+      } else {
+        setResult({ kind: 'error', message: describeActionError(cause), pending: [] })
+      }
+    } finally {
+      setClosing(false)
+    }
+  }
+
+  function openReopenDialog() {
+    setReason('')
+    setDialogError('')
+    setResult(null)
+    setDialogOpen(true)
+  }
+
+  function closeReopenDialog() {
+    if (reopening) return
+    setDialogOpen(false)
+    reopenButtonRef.current?.focus()
+  }
+
+  async function confirmReopen() {
+    const trimmed = reason.trim()
+    if (!trimmed) {
+      setDialogError('Escribe el motivo de la reapertura antes de confirmar.')
+      return
+    }
+    setReopening(true)
+    setDialogError('')
+    try {
+      const updated = await api.post<Period>(`periods/${period.id}/reopen/`, { reason: trimmed })
+      onUpdated(updated)
+      setDialogOpen(false)
+      setReason('')
+      setResult({
+        kind: 'saved',
+        message: 'Período reabierto y motivo registrado en el historial. Ya puedes corregir las notas.',
+        pending: [],
+      })
+      reopenButtonRef.current?.focus()
+    } catch (cause) {
+      setDialogError(describeActionError(cause))
+    } finally {
+      setReopening(false)
+    }
+  }
+
+  return (
+    <section className="gradebook-block closure-panel" aria-labelledby={`closure-heading-${period.id}`}>
+      <div className="resource-heading">
+        <div className="closure-title">
+          <h3 id={`closure-heading-${period.id}`}>Cierre de {period.name}</h3>
+          <Badge variant={closed ? 'success' : 'default'}>{closed ? 'Cerrado' : 'Abierto'}</Badge>
+        </div>
+        {closed ? (
+          <Button ref={reopenButtonRef} variant="outline" onClick={openReopenDialog} disabled={reopening}>
+            <Unlock aria-hidden="true" />Reabrir período
+          </Button>
+        ) : (
+          <Button ref={closeButtonRef} onClick={openCloseDialog} disabled={closing}>
+            {closing ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Lock aria-hidden="true" />}
+            {closing ? 'Cerrando…' : 'Cerrar período'}
+          </Button>
+        )}
+      </div>
+      <p className="resource-description">
+        Cerrar exige que el período tenga al menos una evaluación, pesos que sumen 100% y ninguna nota pendiente.
+        Mientras esté cerrado no se pueden modificar notas, rúbricas, recuperaciones ni importar CSV.
+      </p>
+
+      <div className="closure-status">
+        {closed ? (
+          <>
+            <strong>Cerrado por {period.closed_by_name ?? 'un usuario autorizado'}</strong>
+            <span>{period.closed_at ? `el ${formatTimestamp(period.closed_at)}` : 'Fecha de cierre no disponible'}</span>
+          </>
+        ) : (
+          <>
+            <strong>Período abierto</strong>
+            <span>Las notas pueden editarse y guardarse.</span>
+          </>
+        )}
+      </div>
+
+      {result && (
+        <div className={`save-message is-${result.kind === 'saved' ? 'saved' : 'error'}`} role={result.kind === 'saved' ? 'status' : 'alert'}>
+          {result.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+          <div>
+            <strong>{result.kind === 'saved' ? 'Guardado' : result.kind === 'incomplete' ? 'Cierre incompleto' : 'No se pudo cerrar'}</strong>
+            <p>{result.message}</p>
+            {result.pending.length > 0 && (
+              <ul className="closure-pending-list">
+                {result.pending.map(group => (
+                  <li key={group.label}>
+                    <strong>{group.label}:</strong> {group.items.join('; ')}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {audit.length > 0 && (
+        <div className="closure-audit">
+          <h4><History aria-hidden="true" />Historial de cierre</h4>
+          <ol>
+            {audit.map((entry: ClosureAuditEntry, index: number) => (
+              <li key={`${entry.created_at}-${index}`}>
+                <strong>{entry.action === 'closed' ? 'Cierre' : 'Reapertura'}</strong>
+                <span>{entry.actor_name} · {formatTimestamp(entry.created_at)}</span>
+                {entry.reason && <p>Motivo: {entry.reason}</p>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {closeDialogOpen && (
+        <ClosePeriodDialog
+          periodName={period.name}
+          busy={closing}
+          onCancel={closeCloseDialog}
+          onConfirm={closePeriod}
+        />
+      )}
+
+      {dialogOpen && (
+        <ReopenDialog
+          periodName={period.name}
+          reason={reason}
+          error={dialogError}
+          submitting={reopening}
+          onReasonChange={setReason}
+          onCancel={closeReopenDialog}
+          onConfirm={confirmReopen}
+        />
+      )}
+    </section>
+  )
+}
+
+function ClosePeriodDialog({ periodName, busy, onCancel, onConfirm }: {
+  periodName: string
+  busy: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    confirmRef.current?.focus()
+  }, [])
+
+  useEscape(() => {
+    if (!busy) onCancel()
+  })
+
+  return (
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="close-period-title">
+      <div className="modal modal-small">
+        <div className="modal-header">
+          <div>
+            <p className="section-kicker">Cierre</p>
+            <h3 id="close-period-title">Cerrar {periodName}</h3>
+          </div>
+          <Button variant="ghost" onClick={onCancel} disabled={busy} aria-label="Cerrar diálogo de cierre">
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <p className="resource-description">
+          Se verificará que el período tenga evaluaciones, pesos que sumen 100% y ninguna nota pendiente.
+          Si cumple, se bloquearán las notas, rúbricas, recuperaciones y la importación CSV hasta una reapertura con motivo.
+        </p>
+        <div className="modal-actions">
+          <Button ref={confirmRef} onClick={onConfirm} disabled={busy}>
+            {busy ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Lock aria-hidden="true" />}
+            {busy ? 'Cerrando…' : 'Confirmar cierre'}
+          </Button>
+          <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancelar</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ReopenDialog({ periodName, reason, error, submitting, onReasonChange, onCancel, onConfirm }: {
+  periodName: string
+  reason: string
+  error: string
+  submitting: boolean
+  onReasonChange: (value: string) => void
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  useEscape(() => {
+    if (!submitting) onCancel()
+  })
+
+  return (
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reopen-title">
+      <div className="modal modal-small">
+        <div className="modal-header">
+          <div>
+            <p className="section-kicker">Cierre</p>
+            <h3 id="reopen-title">Reabrir {periodName}</h3>
+          </div>
+          <Button variant="ghost" onClick={onCancel} disabled={submitting} aria-label="Cerrar diálogo de reapertura">
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <p className="resource-description">
+          Reabrir habilita de nuevo la edición. El motivo es obligatorio y queda registrado en el historial con tu nombre y la fecha.
+        </p>
+        <form onSubmit={event => { event.preventDefault(); onConfirm() }}>
+          <div className="field">
+            <label htmlFor="reopen-reason">Motivo de la reapertura<span aria-hidden="true"> *</span></label>
+            <textarea
+              id="reopen-reason"
+              ref={inputRef}
+              rows={4}
+              value={reason}
+              onChange={event => onReasonChange(event.target.value)}
+              aria-invalid={Boolean(error) || undefined}
+              aria-describedby={error ? 'reopen-error' : undefined}
+              disabled={submitting}
+            />
+          </div>
+          {error && <div className="form-error" id="reopen-error" role="alert">{error}</div>}
+          <div className="modal-actions">
+            <Button type="submit" disabled={submitting}>
+              {submitting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Unlock aria-hidden="true" />}
+              {submitting ? 'Reabriendo…' : 'Confirmar reapertura'}
+            </Button>
+            <Button variant="ghost" onClick={onCancel} disabled={submitting}>Cancelar</Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+/* E5 — reportes */
+function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Volver a las notas', onBack }: {
+  kind: 'assignment' | 'section'
+  assignment?: Assignment
+  sectionId?: number
+  sectionName?: string
+  backLabel?: string
+  onBack: () => void
+}) {
+  const [state, setState] = useState<RequestState<AssignmentReport | SectionReport>>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [exporting, setExporting] = useState(false)
+  const [exportMessage, setExportMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null)
+
+  const path = kind === 'assignment'
+    ? (assignment ? `assignments/${assignment.id}/report/` : null)
+    : (sectionId ? `sections/${sectionId}/report/` : null)
+  const exportPath = kind === 'assignment'
+    ? (assignment ? `assignments/${assignment.id}/report/export/` : null)
+    : (sectionId ? `sections/${sectionId}/report/export/` : null)
+
+  useEffect(() => {
+    let active = true
+    setState({ kind: 'loading' })
+    setExportMessage(null)
+    if (!path) {
+      setState({ kind: 'error', message: 'No pudimos identificar el ámbito del reporte.' })
+      return () => { active = false }
+    }
+    api.get<AssignmentReport | SectionReport>(path)
+      .then(data => {
+        if (active) setState({ kind: 'ready', data })
+      })
+      .catch(cause => {
+        if (active) setState({ kind: 'error', message: describeError(cause) })
+      })
+    return () => {
+      active = false
+    }
+  }, [attempt, path])
+
+  async function exportReport() {
+    if (!exportPath || exporting) return
+    setExporting(true)
+    setExportMessage(null)
+    try {
+      const text = await api.exportCsv(exportPath, 'GET')
+      triggerDownload(
+        kind === 'assignment'
+          ? `reporte-asignacion-${assignment?.id ?? 'notas'}.csv`
+          : `reporte-seccion-${sectionId ?? 'notas'}.csv`,
+        text,
+      )
+      setExportMessage({ kind: 'saved', text: 'CSV del reporte generado. Revisa tu carpeta de descargas.' })
+    } catch (cause) {
+      setExportMessage({ kind: 'error', text: describeError(cause) })
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  function printReport() {
+    if (typeof window.print === 'function') window.print()
+  }
+
+  const assignmentReport = state.kind === 'ready' && kind === 'assignment' ? state.data as AssignmentReport : null
+  const sectionReport = state.kind === 'ready' && kind === 'section' ? state.data as SectionReport : null
+  const heading = assignmentReport
+    ? `${assignmentReport.assignment.subject_name} · ${assignmentReport.assignment.section_name}`
+    : sectionReport
+      ? sectionReport.section.name
+      : kind === 'assignment'
+        ? `${assignment?.subject_name ?? ''} · ${assignment?.section_name ?? ''}`
+        : sectionName ?? 'Sección'
+  const kicker = assignmentReport
+    ? `Reporte de notas · ${assignmentReport.assignment.academic_year_name}`
+    : sectionReport
+      ? `Consolidado por sección · ${sectionReport.section.academic_year_name}`
+      : 'Reporte de notas'
+
+  return (
+    <section className="content-section report-view" aria-labelledby="report-heading">
+      <Button variant="ghost" className="back-button print-hide" onClick={onBack}>
+        <ArrowLeft aria-hidden="true" /> {backLabel}
+      </Button>
+      <div className="section-intro">
+        <div>
+          <p className="section-kicker">{kicker}</p>
+          <h2 id="report-heading">{heading}</h2>
+        </div>
+        <div className="report-actions print-hide">
+          <Button variant="outline" onClick={printReport}><Printer aria-hidden="true" />Imprimir</Button>
+          <Button variant="outline" onClick={exportReport} disabled={exporting || !exportPath}>
+            {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
+            {exporting ? 'Exportando…' : 'Exportar CSV'}
+          </Button>
+        </div>
+      </div>
+
+      {exportMessage && (
+        <div className={`save-message is-${exportMessage.kind} print-hide`} role={exportMessage.kind === 'saved' ? 'status' : 'alert'}>
+          {exportMessage.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
+          <div><strong>{exportMessage.kind === 'saved' ? 'Exportado' : 'No se pudo exportar'}</strong><p>{exportMessage.text}</p></div>
+        </div>
+      )}
+
+      {state.kind === 'loading' && <LoadingPanel message="Generando el reporte…" />}
+      {state.kind === 'error' && <ErrorPanel message={state.message} onRetry={() => setAttempt(value => value + 1)} />}
+
+      {assignmentReport && (
+        <div className="report-card">
+          <div className="report-context">
+            <span>{assignmentReport.students.length} estudiante{assignmentReport.students.length === 1 ? '' : 's'}</span>
+            <span>Regla de calificación v{assignmentReport.rule_version}</span>
+          </div>
+          {assignmentReport.students.length === 0 ? (
+            <div className="empty-panel">
+              <Users aria-hidden="true" size={30} />
+              <h3>Sin estudiantes para reportar</h3>
+              <p>La nómina activa está vacía o todavía no hay períodos con notas.</p>
+            </div>
+          ) : (
+            <div className="grade-table-wrap report-table-wrap">
+              <table className="grade-table report-table">
+                <caption className="sr-only">Reporte por asignación y período con pendientes explícitos</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Estudiante</th>
+                    {assignmentReport.periods.map(period => <th scope="col" key={period.id}>{period.name}</th>)}
+                    <th scope="col">Final</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Pendientes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {assignmentReport.students.map(student => {
+                    const pendingPeriods = assignmentReport.periods
+                      .filter(period => {
+                        const entry = student.periods.find(item => item.period_id === period.id)
+                        return !entry || entry.pending || entry.total == null
+                      })
+                      .map(period => period.name)
+                    return (
+                      <tr key={student.enrollment}>
+                        <th scope="row">
+                          <span className="grade-student">{student.student_name}</span>
+                          <small>NIE {student.student_nie}</small>
+                        </th>
+                        {assignmentReport.periods.map(period => {
+                          const entry = student.periods.find(item => item.period_id === period.id)
+                          return (
+                            <td key={period.id} className={entry?.total == null ? 'grade-cell is-pending' : ''}>
+                              {entry?.total == null ? (
+                                <span className="pending-label">Pendiente</span>
+                              ) : (
+                                <span className="recovery-total">
+                                  <strong>{formatGrade(entry.total)}</strong>
+                                  {entry.recovery != null && <small>recuperación {formatGrade(entry.recovery)}</small>}
+                                </span>
+                              )}
+                            </td>
+                          )
+                        })}
+                        <td className={student.final == null ? 'grade-cell is-pending' : 'grade-final'}>
+                          {student.final == null ? <span className="pending-label">Pendiente</span> : formatGrade(student.final)}
+                        </td>
+                        <td>
+                          {student.passed == null
+                            ? <span className="pending-label">Pendiente</span>
+                            : student.passed
+                              ? <Badge variant="success">Aprobado</Badge>
+                              : <Badge variant="development">No aprobado</Badge>}
+                        </td>
+                        <td>
+                          {pendingPeriods.length > 0
+                            ? <span className="report-pending-list">{pendingPeriods.join(', ')}</span>
+                            : <span className="report-clear">Sin pendientes</span>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="panel-note">Solo se incluyen notas; la asistencia no forma parte de este reporte. Los pendientes no se convierten en cero ni en un total inventado.</p>
+        </div>
+      )}
+
+      {sectionReport && (
+        <div className="report-card">
+          <div className="report-context">
+            <span>{sectionReport.students.length} estudiante{sectionReport.students.length === 1 ? '' : 's'}</span>
+            <span>{sectionReport.assignments.length} materia{sectionReport.assignments.length === 1 ? '' : 's'}</span>
+          </div>
+          {sectionReport.students.length === 0 ? (
+            <div className="empty-panel">
+              <Users aria-hidden="true" size={30} />
+              <h3>Sin estudiantes para reportar</h3>
+              <p>La sección no tiene matrículas activas o todavía no hay materias con notas.</p>
+            </div>
+          ) : (
+            <div className="grade-table-wrap report-table-wrap">
+              <table className="grade-table report-table">
+                <caption className="sr-only">Consolidado de la sección por materia con pendientes explícitos</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Estudiante</th>
+                    {sectionReport.assignments.map(item => <th scope="col" key={item.id}>{item.subject_name}</th>)}
+                    <th scope="col">Pendientes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sectionReport.students.map(student => {
+                    const pendingSubjects = sectionReport.assignments
+                      .filter(item => student.finals[String(item.id)] == null)
+                      .map(item => item.subject_name)
+                    return (
+                      <tr key={student.enrollment}>
+                        <th scope="row">
+                          <span className="grade-student">{student.student_name}</span>
+                          <small>NIE {student.student_nie}</small>
+                        </th>
+                        {sectionReport.assignments.map(item => {
+                          const value = student.finals[String(item.id)]
+                          return (
+                            <td key={item.id} className={value == null ? 'grade-cell is-pending' : 'grade-final'}>
+                              {value == null ? <span className="pending-label">Pendiente</span> : formatGrade(value)}
+                            </td>
+                          )
+                        })}
+                        <td>
+                          {pendingSubjects.length > 0
+                            ? <span className="report-pending-list">{pendingSubjects.join(', ')}</span>
+                            : student.pending
+                              ? <span className="pending-label">Reporte incompleto</span>
+                              : <span className="report-clear">Sin pendientes</span>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="panel-note">Solo se incluyen notas finales por materia; la asistencia no forma parte de este reporte. Un final pendiente se muestra como «Pendiente».</p>
+        </div>
       )}
     </section>
   )
@@ -1486,7 +2252,7 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
       setSaveMessage(`Rúbrica guardada como versión ${saved.version}. Las valoraciones ya emitidas conservan su versión.`)
     } catch (cause) {
       setSaveResult('error')
-      setSaveMessage(describeError(cause))
+      setSaveMessage(describeActionError(cause))
     } finally {
       setSaving(false)
     }
@@ -1518,7 +2284,7 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
       setGradingMessage({ kind: 'saved', text: `Valoración guardada. Nota calculada: ${formatGrade(saved.score ?? 0)}.` })
       onChanged()
     } catch (cause) {
-      setGradingMessage({ kind: 'error', text: describeError(cause) })
+      setGradingMessage({ kind: 'error', text: describeActionError(cause) })
     } finally {
       setSavingStudent(null)
     }
@@ -1692,12 +2458,14 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
   )
 }
 
-function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
+function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged, onPeriodClosed }: {
   period: Period
   evaluations: Evaluation[]
   grades: Grade[]
   roster: Enrollment[]
+  closed: boolean
   onChanged: () => void
+  onPeriodClosed: () => void
 }) {
   const [listState, setListState] = useState<RequestState<Recovery[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -1734,6 +2502,7 @@ function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
   })
 
   async function saveRecovery(enrollment: number) {
+    if (closed) return
     const raw = values[enrollment] ?? ''
     const parsed = parseGrade(raw)
     if (parsed === 'invalid') {
@@ -1763,7 +2532,8 @@ function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
       onChanged()
     } catch (cause) {
       setSaveResult('error')
-      setSaveMessage(describeError(cause))
+      setSaveMessage(describeActionError(cause))
+      if (cause instanceof ApiError && cause.code === 'period_closed') onPeriodClosed()
     } finally {
       setSaving(null)
     }
@@ -1775,6 +2545,11 @@ function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
         <h3 id="recovery-heading">Recuperación de {period.name}</h3>
       </div>
       <p className="resource-description">Solo quienes tienen un subtotal menor que 6.00 pueden recuperar. La nota se topa a 6.00 y reemplaza al subtotal únicamente si es mayor; la original no se borra.</p>
+      {closed && (
+        <div className="gradebook-help">
+          <strong>Período cerrado.</strong> La recuperación está bloqueada. Reabre el período con un motivo para registrar o corregir recuperaciones.
+        </div>
+      )}
       {listState.kind === 'loading' && <LoadingPanel message="Cargando recuperaciones…" />}
       {listState.kind === 'error' && <ErrorPanel message={listState.message} onRetry={() => setAttempt(value => value + 1)} />}
       {listState.kind === 'ready' && eligible.length === 0 && (
@@ -1808,7 +2583,7 @@ function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
                         setSaveMessage('')
                       }}
                       placeholder="6.00"
-                      disabled={saving === student.id}
+                      disabled={saving === student.id || closed}
                     />
                     {invalid && <span className="field-error">Nota inválida.</span>}
                   </div>
@@ -1817,7 +2592,7 @@ function RecoveryPanel({ period, evaluations, grades, roster, onChanged }: {
                     <strong>{effective == null ? formatGrade(original) : formatGrade(finalTotal)}</strong>
                     {parsed != null && !invalid && parsed > 6 && <small>Se topa a 6.00</small>}
                   </div>
-                  <Button onClick={() => saveRecovery(student.id)} disabled={saving === student.id}>
+                  <Button onClick={() => saveRecovery(student.id)} disabled={saving === student.id || closed}>
                     {saving === student.id ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
                     {saving === student.id ? 'Guardando…' : 'Guardar'}
                   </Button>
@@ -1902,9 +2677,10 @@ function previewRubric(text: string): { headerOk: boolean; criteria: RubricPrevi
   return { headerOk, criteria, totalWeight: round2(totalWeight) }
 }
 
-function CsvPanel({ evaluation, roster, onClose, onChanged }: {
+function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
   evaluation: Evaluation
   roster: Enrollment[]
+  closed: boolean
   onClose: () => void
   onChanged: () => void
 }) {
@@ -1954,7 +2730,7 @@ function CsvPanel({ evaluation, roster, onClose, onChanged }: {
   }
 
   async function confirmImport() {
-    if (!file) return
+    if (!file || closed) return
     const endpoint = mode === 'grades'
       ? `evaluations/${evaluation.id}/import-grades/`
       : `evaluations/${evaluation.id}/import-rubric/`
@@ -1979,7 +2755,7 @@ function CsvPanel({ evaluation, roster, onClose, onChanged }: {
         setConfirmErrors(cause.errors.map(item => ({ row: item.row ?? 0, message: item.message ?? 'Fila inválida.' })))
       } else {
         setConfirmResult('error')
-        setConfirmMessage(describeError(cause))
+        setConfirmMessage(describeActionError(cause))
       }
     } finally {
       setConfirming(false)
@@ -2040,6 +2816,12 @@ function CsvPanel({ evaluation, roster, onClose, onChanged }: {
           Los archivos se leen y generan en <strong>UTF-8</strong> con <strong>coma</strong> como separador. Al exportar se neutralizan celdas interpretables como fórmula.
         </div>
 
+        {closed && (
+          <div className="gradebook-help">
+            <strong>Período cerrado.</strong> La importación de CSV está bloqueada. La exportación sigue disponible para consulta.
+          </div>
+        )}
+
         <div className="csv-actions">
           <Button variant="outline" onClick={exportFile} disabled={exporting}>
             {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
@@ -2049,9 +2831,9 @@ function CsvPanel({ evaluation, roster, onClose, onChanged }: {
         </div>
 
         <div className="csv-import">
-          <label className="csv-file-label" htmlFor={`csv-file-${evaluation.id}-${mode}`}>
-            <Upload aria-hidden="true" />Elegir archivo para importar
-            <input id={`csv-file-${evaluation.id}-${mode}`} type="file" accept=".csv,text/csv" onChange={onFileChange} />
+          <label className={`csv-file-label${closed ? ' is-disabled' : ''}`} htmlFor={`csv-file-${evaluation.id}-${mode}`}>
+            <Upload aria-hidden="true" />{closed ? 'Importación bloqueada' : 'Elegir archivo para importar'}
+            <input id={`csv-file-${evaluation.id}-${mode}`} type="file" accept=".csv,text/csv" onChange={onFileChange} disabled={closed} />
           </label>
           {fileError && <div className="form-error" role="alert">{fileError}</div>}
         </div>
@@ -2107,7 +2889,7 @@ function CsvPanel({ evaluation, roster, onClose, onChanged }: {
 
         {file && (
           <div className="csv-confirm">
-            <Button onClick={confirmImport} disabled={confirming}>
+            <Button onClick={confirmImport} disabled={confirming || closed}>
               {confirming ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Upload aria-hidden="true" />}
               {confirming ? 'Importando…' : 'Confirmar importación'}
             </Button>

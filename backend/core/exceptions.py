@@ -1,3 +1,4 @@
+from rest_framework.exceptions import APIException
 from rest_framework.views import exception_handler
 
 DEFAULT_CODES = {
@@ -8,6 +9,17 @@ DEFAULT_CODES = {
     405: "method_not_allowed",
     409: "conflict",
 }
+
+
+class PeriodClosed(APIException):
+    """Escritura académica rechazada porque el período está cerrado (E5)."""
+
+    status_code = 409
+    default_detail = (
+        "El período está cerrado. Reábrelo con un motivo antes de modificar notas, "
+        "recuperaciones, rúbricas o evaluaciones."
+    )
+    default_code = "period_closed"
 
 
 def api_exception_handler(exc, context):

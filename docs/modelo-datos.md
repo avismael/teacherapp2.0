@@ -1,8 +1,8 @@
 # Modelo de datos
 
-## Implementado en E1, E2, E3 y E4
+## Implementado en E1, E2, E3, E4 y E5
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py`, `0002_attendancesession_attendanceentry_attendanceaudit_and_more.py`, `0003_gradingrule_period_evaluation_grade_and_more.py` y `0004_rubric_rubriccriterion_rubricevaluation_rubriclevel_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` a `core.0004` están aplicadas en desarrollo.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0005_period_closed_period_closed_at_period_closed_by_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` a `core.0005` están aplicadas en desarrollo.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -16,7 +16,7 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `AttendanceEntry` | `session`, `enrollment` (`PROTECT`), `status` (`present`/`absent`/`permission`/`escape`), timestamps. Única por jornada/matrícula. Un pendiente se representa sin fila y se serializa como `status: null`. |
 | `AttendanceAudit` | `session`, acción `created`/`corrected`, versión positiva, actor (`PROTECT`), cambios JSON y fecha. Única por jornada/versión. |
 | `GradingRule` | Regla de calificación versionada (singleton): `version`, `scale_min`/`scale_max`, `decimal_places`, `passing_grade`, `weighting_scheme`, `rounding_scheme`. E3 siembra la versión 1. |
-| `Period` | `assignment` (`PROTECT`), `name`, fechas opcionales, `version >= 1` (optimista para notas). Único por asignación/nombre. |
+| `Period` | `assignment` (`PROTECT`), `name`, fechas opcionales, `version >= 1` (optimista para notas), `closed`, `closed_at`, `closed_by` (cierre). Único por asignación/nombre. |
 | `Evaluation` | `period` (`CASCADE`), `name`, `weight` Decimal 2 cifras con `0 < weight <= 100`. Única por período/nombre. |
 | `Grade` | `evaluation` (`CASCADE`), `enrollment` (`PROTECT`), `value` Decimal 2 cifras (0–10) o `null` = pendiente. Única por evaluación/matrícula. |
 | `Rubric` | OneToOne a `Evaluation`, `version` positiva. Representa la definición vigente de la rúbrica. |
@@ -24,6 +24,7 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `RubricLevel` | `criterion` (`CASCADE`), `name`, `description`, `points` Decimal 2 cifras (0–10). |
 | `RubricEvaluation` | `evaluation`, `enrollment`, `rubric_version`, `snapshot` JSON (criterios/niveles utilizados), `score`. Única por evaluación/matrícula; conserva la versión histórica. |
 | `Recovery` | `period`, `enrollment`, `value` Decimal 2 cifras (0–6, topado al guardar). Única por período/matrícula. |
+| `ClosureAudit` | `period`, acción `closed`/`reopened`, actor, `reason` (motivo de reapertura) y fecha. Historial de cierre/reapertura. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:
@@ -50,6 +51,12 @@ Reglas E4:
 - La recuperación es elegible solo con subtotal menor que 6.0; se topa a 6.0 y reemplaza al subtotal únicamente si es mayor. La nota original (las filas `Grade`) no se modifica.
 - El CSV (notas y rúbricas) es atómico: cualquier error impide aplicar el lote; la exportación neutraliza contenido interpretable como fórmula.
 
+Reglas E5:
+
+- El cierre es por período de materia; `Period.closed` bloquea escrituras de notas, recuperación, rúbricas, evaluaciones y CSV; la lectura sigue permitida. `ClosureAudit` conserva cada cierre/reapertura con autor, fecha y motivo.
+- Cerrar exige evaluación, pesos 100 y sin notas pendientes; reabrir exige motivo. Un período cerrado no se modifica sin esa trazabilidad.
+- Los reportes solo incluyen notas (no asistencia) y muestran pendientes explícitos, sin inventar totales.
+
 Índices E2: las tres restricciones únicas crean índices para sección/fecha/turno, jornada/matrícula y jornada/versión; las claves foráneas conservan sus índices de Django. No se añadió un índice secundario especulativo: las consultas reales se filtran por sección/asignación, fecha y turno y deben medirse antes de incorporar otro. En E3 las unicidades de período/matrícula, evaluación/nombre y nota/evaluación/matrícula crean sus índices; se filtra por asignación y período.
 
 ## Entidades previstas para entregas posteriores
@@ -59,7 +66,6 @@ Los nombres son conceptuales y no están implementados.
 | Entidad | Relaciones y restricciones previstas |
 |---|---|
 | Centro | Único inicialmente; configuración institucional sin asumir multitenencia. |
-| Cierre | Ámbito, versión/fecha, autor y estado; eventos de reapertura con motivo. |
 | Tablero / tarea | Propietario, estado y orden; vínculos académicos opcionales y autorizados. |
 | Anecdótico / entrada de diario | Autor, ámbito, fecha, contenido y visibilidad restringida. |
 | Importación / auditoría | Fuente, resumen, incidencias, ejecutor y cambios relevantes; sin duplicar expedientes en logs. |

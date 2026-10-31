@@ -1,6 +1,6 @@
 # Reglas académicas
 
-Las reglas de asistencia E2, notas E3 y rúbricas/recuperación/CSV E4 siguientes fueron aprobadas expresamente por el usuario para este producto. Las demás reglas académicas continúan pendientes: no asumir valores por tratarse de bachillerato en El Salvador. Una decisión de producto no equivale por sí sola a validación normativa del centro.
+Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes/cierres E5 siguientes fueron aprobadas expresamente por el usuario para este producto. Las demás reglas académicas continúan pendientes: no asumir valores por tratarse de bachillerato en El Salvador. Una decisión de producto no equivale por sí sola a validación normativa del centro.
 
 ## Asistencia E2 aprobada
 
@@ -31,14 +31,22 @@ Las reglas de asistencia E2, notas E3 y rúbricas/recuperación/CSV E4 siguiente
 - **Recuperación**: elegible solo si el subtotal del período es menor que 6.0; el valor se topa a 6.0 y reemplaza al subtotal únicamente si es mayor. Intentos ilimitados; conserva el último resultado. La nota original no se borra.
 - **CSV**: importa/exporta notas y rúbricas con política **atómica** (todo o nada). Esquema explícito, UTF-8 y separador coma; los identificadores fuera de ámbito y las filas repetidas o inválidas se rechazan sin cambios. La exportación neutraliza contenido interpretable como fórmula.
 
+## Reportes y cierres E5 aprobada
+
+- El **cierre** es por **período de una materia** (asignación + período). Bloquea toda escritura de notas, recuperación, rúbricas y CSV de ese período; la asistencia (por sección y fecha) queda en su propio módulo y no se bloquea aquí.
+- No se puede cerrar un período incompleto: exige al menos una evaluación, pesos que sumen exactamente 100% y ninguna nota pendiente en las matrículas activas. Un cierre incompleto se rechaza.
+- **El docente** puede cerrar y reabrir los períodos de **sus** asignaciones; dirección/subdirección también. Reabrir exige un **motivo** y queda auditado (autor, fecha y motivo). No se modifica un período cerrado sin esa trazabilidad.
+- **Reportes**: por asignación + período (estudiantes, total de período con recuperación, nota final, aprobado y pendientes) y consolidado por sección (matriz estudiantes × materias), con exportación CSV y vista imprimible. Distinguen pendientes y solo muestran el ámbito permitido.
+- La **asistencia** no aparece en los reportes de notas ni afecta la nota en E5.
+
 ## Decisiones pendientes
 
 | Decisión pendiente | Preguntas mínimas | Bloquea |
 |---|---|---|
-| Calendario de períodos | Fechas de los períodos y qué puede editarse fuera de ellos. La estructura por materia ya está aprobada. | E3/E5 |
-| Efecto académico de asistencia | Si algún estado afecta notas, promoción o reportes; justificaciones adicionales. | E5 |
+| Calendario de períodos | Fechas de los períodos y qué puede editarse fuera de ellos. La estructura por materia ya está aprobada. | E5/E8 |
+| Efecto académico de asistencia | Si algún estado afecta notas, promoción o reportes. En E2/E5 se aprobó que no afecta. | E5/piloto |
 | Matrícula | Traslados, retiros, reingresos y tratamiento del historial fuera de E1/E2. | E8 |
-| Cierre | Quién cierra/reabre, motivos y consecuencias sobre reportes. | E5 |
+| Cierre | Reapertura masiva o por coordinación más allá del docente, y consecuencias histórico-legales. | E5/piloto |
 
 ## Invariantes propuestos
 

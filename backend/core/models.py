@@ -301,6 +301,15 @@ class Period(models.Model):
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
+    closed = models.BooleanField(default=False)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="closed_periods",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -321,6 +330,37 @@ class Period(models.Model):
 
     def __str__(self):
         return f"{self.assignment.subject.name} · {self.name}"
+
+
+class ClosureAudit(models.Model):
+    """Auditoría de cierres y reaperturas de un período (E5)."""
+
+    ACTION_CLOSED = "closed"
+    ACTION_REOPENED = "reopened"
+    ACTION_CHOICES = [
+        (ACTION_CLOSED, "Cierre"),
+        (ACTION_REOPENED, "Reapertura"),
+    ]
+
+    period = models.ForeignKey(Period, on_delete=models.CASCADE, related_name="closure_audit")
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="closure_audits"
+    )
+    reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(action__in=["closed", "reopened"]),
+                name="closure_audit_action_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.period} · {self.get_action_display()} · {self.actor}"
 
 
 class Evaluation(models.Model):

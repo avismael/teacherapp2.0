@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0–E4 están disponibles para prueba técnica en Docker; E5–E8 siguen pendientes.** E1–E4 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
+**E0–E5 están disponibles para prueba técnica en Docker; E6–E8 siguen pendientes.** E1–E5 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
 
 ## E0 — Reconocer la aplicación
 
@@ -55,7 +55,9 @@ Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, 
 
 ## E5 — Reportar y cerrar
 
-Revise asignación/período, pendientes y totales antes de generar el reporte. Solicite o ejecute el cierre según sus permisos. Una corrección posterior exige reapertura autorizada con motivo; no busque rutas alternativas de edición.
+En **Tus grupos** puede abrir **Reporte** de una asignación o, dentro de notas, el **Reporte de la asignación** y el **Consolidado de la sección**. Revise pendientes, totales por período (con recuperación), nota final y estado; use **Imprimir** o **Exportar CSV**. Los pendientes se muestran como «Pendiente»; no se inventan totales.
+
+Para **cerrar**, el período debe tener al menos una evaluación, pesos que sumen 100% y ninguna nota pendiente. Pulse **Cerrar período** y confirme: mientras esté cerrado no se podrán modificar notas, rúbricas, recuperaciones ni importar CSV. Si necesita corregir, pulse **Reabrir período**, escriba el **motivo** (obligatorio) y confirme; queda registrado en el historial con su nombre y la fecha. No busque rutas alternativas de edición con el período cerrado.
 
 ## E6 — Organizar tareas
 

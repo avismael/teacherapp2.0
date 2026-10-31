@@ -47,7 +47,8 @@ Todos los usuarios comparten la misma contraseña de demostración (`demo2026` p
 2. Abrir la asignación, elegir fecha y turno, marcar estados y **Guardar asistencia**.
 3. Reabrir la misma jornada para confirmar persistencia, o **Guardar corrección** para corregir.
 4. Con **Abrir notas**, crear un período y evaluaciones con pesos (suma 100%), ingresar notas dejando celdas vacías como pendiente, y **Guardar notas**; revisar resultados (subtotal, final y Aprobado). Opcional: crear una **rúbrica**, valorar, registrar **recuperación** (solo con subtotal < 6.00) e importar/exportar **CSV** con previsualización.
-5. Con `direccion` crear un año/sección, con `secretaria` matricular un estudiante y con `direccion` asignarlo, para recorrer el flujo E1 completo.
-6. Probar `inactivo` para confirmar el rechazo de acceso.
+5. Con **Reporte** de una asignación (o el **Consolidado de la sección** dentro de notas), revisar notas finales y pendientes, y probar **Imprimir**/**Exportar CSV**. Con **Cerrar período** verificar el bloqueo de edición y reabrir con un **motivo**.
+6. Con `direccion` crear un año/sección, con `secretaria` matricular un estudiante y con `direccion` asignarlo, para recorrer el flujo E1 completo.
+7. Probar `inactivo` para confirmar el rechazo de acceso.
 
 La guía completa por rol está en [guia-docente.md](guia-docente.md). Las notas usan escala 0–10 con 2 decimales y aprobación 6.00; pendiente no equivale a cero. La asistencia registrada no afecta notas.

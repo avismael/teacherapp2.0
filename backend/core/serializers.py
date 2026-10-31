@@ -12,6 +12,7 @@ from core.models import (
     AttendanceAudit,
     AttendanceEntry,
     AttendanceSession,
+    ClosureAudit,
     Enrollment,
     Evaluation,
     Grade,
@@ -409,9 +410,22 @@ class AttendanceSessionSerializer(serializers.ModelSerializer):
         ]
 
 
+class ClosureAuditSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ClosureAudit
+        fields = ["action", "actor_name", "reason", "created_at"]
+
+    def get_actor_name(self, obj):
+        return obj.actor.get_full_name() or obj.actor.get_username()
+
+
 class PeriodSerializer(serializers.ModelSerializer):
     weight_total = serializers.SerializerMethodField()
     complete = serializers.SerializerMethodField()
+    closed_by_name = serializers.SerializerMethodField()
+    closure_audit = ClosureAuditSerializer(many=True, read_only=True)
 
     class Meta:
         model = Period
@@ -424,9 +438,15 @@ class PeriodSerializer(serializers.ModelSerializer):
             "version",
             "weight_total",
             "complete",
+            "closed",
+            "closed_at",
+            "closed_by",
+            "closed_by_name",
+            "closure_audit",
             "created_at",
             "updated_at",
         ]
+        read_only_fields = ["closed", "closed_at", "closed_by", "closure_audit"]
         validators = []
 
     def get_weight_total(self, obj):
@@ -436,6 +456,11 @@ class PeriodSerializer(serializers.ModelSerializer):
 
     def get_complete(self, obj):
         return self.get_weight_total(obj) == Decimal("100.00")
+
+    def get_closed_by_name(self, obj):
+        if obj.closed_by is None:
+            return None
+        return obj.closed_by.get_full_name() or obj.closed_by.get_username()
 
     def validate(self, attrs):
         attrs = clean_date_range(attrs, self.instance)

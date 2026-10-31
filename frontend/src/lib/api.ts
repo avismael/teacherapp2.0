@@ -10,6 +10,7 @@ export class ApiError extends Error {
   code?: string
   fields?: Record<string, string[]>
   errors?: ImportRowError[]
+  payload?: Record<string, unknown>
 
   constructor(
     status: number,
@@ -17,6 +18,7 @@ export class ApiError extends Error {
     code?: string,
     fields?: Record<string, string[]>,
     errors?: ImportRowError[],
+    payload?: Record<string, unknown>,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -24,6 +26,7 @@ export class ApiError extends Error {
     this.code = code
     this.fields = fields
     this.errors = errors
+    this.payload = payload
   }
 }
 
@@ -76,6 +79,7 @@ function parseError(status: number, data: unknown): ApiError {
     typeof body.code === 'string' ? body.code : undefined,
     Object.keys(fields).length ? fields : undefined,
     rowErrors,
+    body,
   )
 }
 
@@ -115,8 +119,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T
 }
 
-async function exportCsv(path: string): Promise<string> {
-  const response = await requestResponse(path, { method: 'POST' })
+async function exportCsv(path: string, method: 'GET' | 'POST' = 'POST'): Promise<string> {
+  const response = await requestResponse(path, { method, headers: { Accept: 'text/csv' } })
   if (!response.ok) {
     const data: unknown = await response.json().catch(() => null)
     if (response.status === 401) unauthorizedHandler?.()

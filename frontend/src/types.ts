@@ -112,6 +112,15 @@ export type Teacher = {
   is_active: boolean
 }
 
+export type ClosureAction = 'closed' | 'reopened'
+
+export type ClosureAuditEntry = {
+  action: ClosureAction
+  actor_name: string
+  reason: string | null
+  created_at: string
+}
+
 export type Period = {
   id: number
   assignment: number
@@ -121,6 +130,10 @@ export type Period = {
   version: number
   weight_total: number
   complete: boolean
+  closed: boolean
+  closed_at: string | null
+  closed_by_name: string | null
+  closure_audit: ClosureAuditEntry[]
   created_at: string
   updated_at: string
 }
@@ -213,4 +226,69 @@ export type Recovery = {
   student_name: string
   student_nie: string
   updated_at: string
+}
+
+/* E5 — reportes y cierres */
+
+export type AssignmentReportSummary = {
+  id: number
+  subject_name: string
+  section_name: string
+  academic_year_name: string
+}
+
+export type AssignmentReportPeriod = {
+  id: number
+  name: string
+  closed: boolean
+  complete: boolean
+}
+
+export type AssignmentReportStudentPeriod = {
+  period_id: number
+  raw: number | null
+  recovery: number | null
+  total: number | null
+  pending: boolean
+}
+
+export type AssignmentReportStudent = {
+  enrollment: number
+  student_name: string
+  student_nie: string
+  periods: AssignmentReportStudentPeriod[]
+  final: number | null
+  passed: boolean | null
+}
+
+export type AssignmentReport = {
+  assignment: AssignmentReportSummary
+  rule_version: number
+  periods: AssignmentReportPeriod[]
+  students: AssignmentReportStudent[]
+}
+
+export type SectionReportSummary = {
+  id: number
+  name: string
+  academic_year_name: string
+}
+
+export type SectionReportAssignment = {
+  id: number
+  subject_name: string
+}
+
+export type SectionReportStudent = {
+  enrollment: number
+  student_name: string
+  student_nie: string
+  finals: Record<string, number | null>
+  pending: boolean
+}
+
+export type SectionReport = {
+  section: SectionReportSummary
+  assignments: SectionReportAssignment[]
+  students: SectionReportStudent[]
 }

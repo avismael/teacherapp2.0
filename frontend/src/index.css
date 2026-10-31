@@ -945,3 +945,124 @@
   .recovery-row > button { grid-column: 2; grid-row: 1 / span 2; }
   .rubric-grading-foot { flex-direction: column; align-items: stretch; }
 }
+
+/* E5 — cierres y reportes */
+.assignment-report-action { grid-column: 1 / -1; }
+.report-entry { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.report-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 21px;
+}
+.report-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 14px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.report-table th, .report-table td { white-space: normal; }
+.report-pending-list {
+  display: inline-block;
+  min-width: 120px;
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.report-clear { color: var(--primary); font-size: 11px; font-weight: 600; }
+
+.closure-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.closure-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 14px;
+  border-left: 3px solid var(--primary);
+  background: var(--success-soft);
+  font-size: 12px;
+}
+.closure-status span { color: var(--muted-foreground); font-size: 11px; }
+.closure-pending-list { margin: 8px 0 0; padding-left: 18px; }
+.closure-pending-list li { font-size: 11px; line-height: 1.6; }
+.closure-audit { margin-top: 18px; }
+.closure-audit h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.closure-audit ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.closure-audit li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.closure-audit li strong { font-size: 12px; }
+.closure-audit li span { color: var(--muted-foreground); }
+.closure-audit li p { color: var(--foreground); }
+
+.period-closed-notice {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.period-closed-notice strong { color: var(--danger); }
+
+.modal-small { width: min(560px, 100%); }
+.field textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+.field textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--ring); }
+.field textarea[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft); }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.csv-file-label.is-disabled { opacity: .6; cursor: not-allowed; }
+.csv-file-label.is-disabled:hover { border-color: var(--border); }
+
+@media (max-width: 760px) {
+  .report-actions { width: 100%; justify-content: stretch; }
+  .report-actions button { flex: 1 1 160px; }
+  .report-card { padding: 16px; }
+}
+
+@media print {
+  .app-header,
+  .app-nav,
+  .site-footer,
+  .skip-link,
+  .print-hide,
+  .back-button,
+  .report-entry,
+  .save-message { display: none !important; }
+  body { background: #fff; color: #000; }
+  .page-width { width: 100%; margin: 0; }
+  .app-main { min-height: 0; padding: 0; }
+  .report-card { border: 0; padding: 0; }
+  .report-view .section-intro { margin-bottom: 12px; }
+  .report-table-wrap { overflow: visible; border: 0; }
+  .grade-table { font-size: 10pt; }
+  .grade-table th, .grade-table td { padding: 6px 7px; white-space: normal; }
+  .grade-table thead th { background: #eee; color: #000; }
+  .pending-label { color: #000; }
+  @page { margin: 12mm; }
+}

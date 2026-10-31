@@ -27,4 +27,8 @@ Ensayo: crear respaldo → restaurar en base aislada → comprobar esquema, cant
 
 Revisar cuentas activas y asignaciones al cambiar año o personal. Aprobar política de retención y exportación con el centro; en particular para registros anecdóticos. Rotar credenciales ante exposición. Las pruebas y tickets utilizan datos sintéticos o anonimizados.
 
+## Cierres de período
+
+Un período cerrado bloquea notas, recuperación, rúbricas y CSV en el servidor; la reapertura exige motivo y queda auditada con autor y fecha (`ClosureAudit`). Ante una corrección posterior al cierre, reabrir con motivo, corregir y volver a cerrar; no intentar rutas alternativas. Registrar en el incidente el período, el motivo y quién autorizó la reapertura cuando exceda el uso docente habitual.
+
 **Bloqueo inicial resuelto:** acceso Docker habilitado y comprobado; desarrollo y producción local de E0 ensayados con persistencia. El estado operativo y los límites de despliegue real permanecen en `context/STATE.md`.

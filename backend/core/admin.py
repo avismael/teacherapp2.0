@@ -3,6 +3,7 @@ from django.contrib import admin
 from core.models import (
     AcademicYear,
     Assignment,
+    ClosureAudit,
     Enrollment,
     Evaluation,
     Grade,
@@ -73,9 +74,26 @@ class GradingRuleAdmin(admin.ModelAdmin):
 
 @admin.register(Period)
 class PeriodAdmin(admin.ModelAdmin):
-    list_display = ["name", "assignment", "start_date", "end_date", "version"]
-    list_filter = ["assignment__academic_year"]
+    list_display = [
+        "name",
+        "assignment",
+        "start_date",
+        "end_date",
+        "version",
+        "closed",
+        "closed_at",
+        "closed_by",
+    ]
+    list_filter = ["assignment__academic_year", "closed"]
     search_fields = ["name", "assignment__subject__name"]
+
+
+@admin.register(ClosureAudit)
+class ClosureAuditAdmin(admin.ModelAdmin):
+    list_display = ["period", "action", "actor", "created_at"]
+    list_filter = ["action"]
+    search_fields = ["period__name", "actor__username"]
+    readonly_fields = ["period", "action", "actor", "reason", "created_at"]
 
 
 @admin.register(Evaluation)
