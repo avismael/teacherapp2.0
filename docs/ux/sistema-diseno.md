@@ -5,6 +5,7 @@ Objetivo: una herramienta docente legible y rápida, con densidad moderada y len
 ## Fundamentos
 
 - Fondo neutro, superficies claras, texto oscuro y un acento institucional por confirmar; semántica de éxito, advertencia y error separada del acento.
+- E0 implementa tinta azul `#18354a`, acción verde petróleo `#176b63`, superficies blancas y fondo gris azulado, con acento oro discreto para desarrollo. Identidad definitiva pendiente de validación docente. Títulos de bienvenida en serif de sistema y controles en sans-serif; sin fuentes remotas.
 - Tokens semánticos compartidos: fondo, superficie, texto, texto secundario, borde, foco, acción, peligro y estados. Verificar contraste AA antes de aprobar colores.
 - Tipografía de sistema legible; base orientativa 16 px, encabezados jerárquicos y cifras alineadas en tablas.
 - Espaciado basado en múltiplos de 4 px; áreas de interacción táctil objetivo 44 × 44 px; foco siempre visible.

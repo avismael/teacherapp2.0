@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #18354a;
+  background: #f0f4f7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --background: #f0f4f7;
+  --foreground: #18354a;
+  --card: #fff;
+  --primary: #176b63;
+  --primary-foreground: #fff;
+  --muted: #eaf0f3;
+  --muted-foreground: #526575;
+  --border: #d6e0e6;
+  --ring: #176b63;
+  --gold: #ae8738;
+  --gold-foreground: #74551c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+}
+
+@layer base {
+  body { margin: 0; min-width: 320px; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button, summary { cursor: pointer; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+  h1, h2, h3, p { margin: 0; }
+}
+
+.page-width { width: min(1184px, calc(100% - 80px)); margin-inline: auto; }
+.site-header { background: var(--card); border-top: 4px solid var(--foreground); border-bottom: 1px solid var(--border); }
+.header-inner { min-height: 90px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { display: flex; align-items: center; gap: 13px; }
+.brand-symbol { width: 47px; height: 47px; background: var(--foreground); color: white; border-radius: 10px; display: grid; place-items: center; }
+.brand-name { display: block; font-weight: 750; font-size: 23px; letter-spacing: -.7px; }
+.brand-caption { color: var(--muted-foreground); font-size: 12px; }
+.header-context { display: flex; align-items: center; gap: 22px; font-size: 13px; color: var(--muted-foreground); }
+.page-context { display: flex; justify-content: space-between; padding-block: 27px; color: var(--muted-foreground); font-size: 12px; }
+.page-context span:first-child { font-weight: 600; color: var(--foreground); }
+.welcome-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 66px; padding: 25px 0 54px; align-items: start; }
+.welcome h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(38px, 4.3vw, 57px); line-height: 1.12; letter-spacing: -1.9px; margin-block: 22px; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.welcome-description { max-width: 590px; font-size: 16px; line-height: 1.8; color: var(--muted-foreground); margin-bottom: 26px; }
+.development-note { display: flex; gap: 12px; max-width: 560px; margin-top: 31px; color: var(--muted-foreground); font-size: 12px; line-height: 1.75; }
+.development-note svg { flex-shrink: 0; color: var(--primary); margin-top: 2px; }
+.development-note strong { color: var(--foreground); }
+.health-panel { background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: 9px; padding: 23px; }
+.section-heading { display: flex; gap: 9px; align-items: center; }
+.section-heading h2 { font-weight: 650; font-size: 14px; }
+.section-heading svg { color: var(--muted-foreground); }
+.connection-status { margin-top: 25px; min-height: 176px; }
+.connection-status > svg { color: var(--primary); margin-bottom: 12px; }
+.connection-status h3 { font-size: 19px; font-weight: 650; margin-bottom: 9px; }
+.connection-status p { color: var(--muted-foreground); font-size: 13px; line-height: 1.7; margin-bottom: 13px; }
+.connection-actions { margin-block: 18px; }
+.connection-actions button { width: 100%; }
+.panel-note { padding-top: 15px; border-top: 1px solid var(--border); font-size: 11px; line-height: 1.7; color: var(--muted-foreground); }
+.section-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+.section-kicker { font-size: 12px; font-weight: 600; color: var(--primary); margin-bottom: 7px; }
+.section-intro h2 { font-size: 24px; font-weight: 650; letter-spacing: -.6px; }
+.section-intro > p, .roadmap-caption { color: var(--muted-foreground); font-size: 12px; line-height: 1.7; }
+.steps-section { border-top: 1px solid var(--border); padding-top: 32px; scroll-margin-top: 24px; }
+.steps-list { padding: 0; margin: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.steps-list li { display: flex; gap: 15px; padding: 26px 23px; }
+.steps-list li + li { border-left: 1px solid var(--border); }
+.step-number { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.steps-list h3 { font-size: 14px; font-weight: 650; line-height: 1.6; margin-bottom: 8px; }
+.steps-list p, .milestone p { font-size: 13px; line-height: 1.8; color: var(--muted-foreground); margin-bottom: 18px; }
+.text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 12px; font-weight: 650; color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+.text-link:hover { color: var(--foreground); }
+.roadmap-section { padding-block: 42px 46px; }
+.roadmap-caption { display: flex; align-items: center; gap: 8px; }
+.milestone-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.milestone { border-top: 2px solid var(--border); padding: 22px 0 0; }
+.milestone-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+.milestone-top > svg { color: var(--primary); }
+.milestone h3 { font-size: 16px; font-weight: 650; margin-bottom: 8px; }
+.milestone p { margin-bottom: 0; max-width: 340px; }
+.site-footer { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border); padding-block: 23px 30px; color: var(--muted-foreground); font-size: 11px; }
+.site-footer span span { margin-inline: 8px; color: var(--gold-foreground); }
+.skip-link { position: fixed; left: 16px; top: -100px; padding: 12px 18px; background: var(--card); z-index: 10; border: 2px solid var(--primary); border-radius: 4px; }
+.skip-link:focus { top: 12px; }
+
+@media (max-width: 1000px) {
+  .page-width { width: calc(100% - 48px); }
+  .welcome-layout { gap: 32px; grid-template-columns: minmax(0, 1fr) 310px; }
+  .desktop-break { display: none; }
+  .steps-list li { padding: 22px 16px; gap: 10px; }
+}
+@media (max-width: 760px) {
+  .header-context > span:first-child { display: none; }
+  .welcome-layout { grid-template-columns: 1fr; padding-top: 12px; gap: 32px; }
+  .welcome h1 { max-width: 530px; }
+  .health-panel { max-width: none; }
+  .connection-status { min-height: 0; }
+  .section-intro { align-items: start; flex-direction: column; gap: 9px; }
+  .steps-list, .milestone-grid { grid-template-columns: 1fr; }
+  .steps-list li { padding: 24px; }
+  .steps-list li + li { border-left: 0; border-top: 1px solid var(--border); }
+  .milestone p { max-width: 560px; }
+  .site-footer { flex-direction: column; gap: 8px; }
+}
+@media (max-width: 420px) {
+  .page-width { width: calc(100% - 32px); }
+  .header-inner { gap: 10px; }
+  .brand { gap: 9px; }
+  .brand-name { font-size: 20px; }
+  .brand-caption { font-size: 10px; }
+  .brand-symbol { width: 38px; height: 42px; }
+  .header-context { gap: 0; }
+  .header-context > span { font-size: 10px; padding-inline: 8px; }
+  .welcome h1 { letter-spacing: -1.2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

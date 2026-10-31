@@ -1,6 +1,6 @@
 # Despliegue: Compose y Dokploy
 
-Objetivo pendiente de verificación; completar nombres de servicios, puertos, dominio y rutas reales cuando existan manifiestos.
+Manifiestos implementados y combinaciones validadas con `config --quiet`. Construcción y ejecución de contenedores pendientes por permisos del daemon; no hay despliegue Dokploy acreditado.
 
 ## Producción prevista
 
@@ -11,18 +11,34 @@ docker compose --env-file .env -f compose.yaml -f compose.prod.yaml config --qui
 docker compose --env-file .env -f compose.yaml -f compose.prod.yaml up -d --build
 ```
 
-Estos comandos son planificados, no verificados. El permiso del daemon Docker sigue bloqueado hasta actualización del coordinador. La composición de producción debe servir frontend compilado, ejecutar Django con servidor de producción, desactivar depuración y mantener PostgreSQL fuera del acceso público.
+El primero pasó con `.env.example` ficticio; el segundo sigue bloqueado. Antes de producción reemplazar clave Django y contraseña de desarrollo por valores únicos. Configurar `ALLOWED_HOSTS` con el dominio y `CSRF_TRUSTED_ORIGINS=https://dominio`. Nunca usar el archivo de ejemplo como credenciales reales.
+
+Servicios: `db` (PostgreSQL 17, volumen persistente), `migrate` (trabajo único), `backend` (Gunicorn, usuario no root), `frontend` (React compilado y Nginx). `migrate` espera PostgreSQL, aplica migraciones y ejecuta `collectstatic`; backend espera su finalización exitosa. Frontend espera readiness del backend. La sonda usa un Host permitido tomado de configuración.
+
+Solo `frontend` publica `127.0.0.1:${WEB_PORT:-8080}:80`; DB/backend permanecen internos. El HTTP local sirve para smoke técnico; el acceso autenticado de producción requiere HTTPS por las cookies seguras. El volumen `staticfiles` se llena desde `migrate`; Nginx lo monta en solo lectura. `private_media` no tiene una ruta pública.
 
 ## Secuencia de publicación
 
 1. Identificar versión e imágenes, revisar migraciones y tomar respaldo recuperable.
 2. Validar configuración sin imprimir secretos; construir y comprobar imágenes.
-3. Ejecutar migraciones una sola vez mediante el mecanismo que defina E0; no inventar nombres de servicio ni comandos de contenedor.
+3. Levantar la composición; el servicio `migrate` realiza migraciones y estáticos antes de Gunicorn. No ejecutarlas desde cada worker. Si falla, revisar logs de `migrate` y no publicar la nueva versión.
 4. Levantar servicios, esperar healthchecks y comprobar HTTPS, acceso, datos y recursos estáticos.
 5. Registrar evidencia y versión. Si falla, aplicar el plan de reversión compatible con el esquema; no revertir migraciones automáticamente.
 
 ## Dokploy
 
-Configurar un proyecto Compose con `compose.yaml` y `compose.prod.yaml` combinados mediante el mecanismo soportado por la instalación. Confirmar esa capacidad en el entorno antes de publicar. Cargar secretos con la gestión de entorno de Dokploy, sin incluirlos en imágenes. Conectar dominio y TLS al servicio web expuesto; verificar encabezados de proxy y confianza HTTPS de Django.
+Usar modalidad **Docker Compose**, no Stack/Swarm: este proyecto utiliza `build` y condiciones de dependencia. Configurar origen Git cuando el usuario autorice publicar el repositorio; no se ha creado remoto ni hecho push.
+
+La documentación oficial de Dokploy permite reemplazar su comando en Advanced. Mantener el nombre de proyecto estable mostrado por la instalación y adaptar el comando completo (Dokploy antepone `docker`):
+
+```text
+compose -p <nombre-estable-de-Dokploy> --env-file .env -f compose.yaml -f compose.prod.yaml up -d --build --remove-orphans
+```
+
+Configurar dominio y TLS hacia **frontend, puerto de contenedor 80**. Las variables de Environment se guardan en `.env` y la interpolación de Compose las inyecta explícitamente donde se requieren. No basta con definirlas en la UI si no se referencian en el manifiesto. Los archivos Nginx van incluidos en la imagen, no montados desde el checkout.
+
+Nginx preserva Host/puerto y HTTPS enviado por el proxy de Dokploy; Django habilita `TRUST_PROXY_HEADERS` solo en producción. El proxy exterior debe sobrescribir `X-Forwarded-Proto`, y el backend debe seguir privado. Comprobar inicio de sesión/CSRF, estáticos del admin y HTTPS en el destino real. Nginx usa DNS de Docker para reencontrar backend cuando se recrea.
+
+Fuente consultada: https://docs.dokploy.com/docs/core/docker-compose (secciones Environment y Advanced). Esta lectura no acredita una publicación real.
 
 Persistir PostgreSQL y cualquier archivo autorizado en volúmenes; evitar exposición pública de la base. Definir healthchecks, política de reinicio, límites y acceso a logs. Validar respaldo fuera del volumen activo y restauración en entorno aislado. E8 exige ensayo de reversión y responsable de publicación identificado.

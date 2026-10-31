@@ -1,0 +1,65 @@
+name: Verificaciones
+
+on: [push, pull_request]
+
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: teacherapp_test
+          POSTGRES_USER: teacherapp
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U teacherapp -d teacherapp_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      SECRET_KEY: ci-only-secret-not-used-outside-tests
+      DATABASE_URL: postgresql://teacherapp:ci-only-password@localhost:5432/teacherapp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.24"
+          python-version: "3.14"
+      - run: uv sync --locked --project backend
+      - run: uv run --locked --project backend ruff check backend
+      - run: uv run --locked --project backend ruff format --check backend
+      - run: uv run --locked --project backend python backend/manage.py check
+      - run: uv run --locked --project backend python backend/manage.py test core
+      - run: uv run --locked --project backend python backend/manage.py migrate --noinput
+      - name: Comprobar conexión PostgreSQL real
+        run: uv run --locked --project backend python backend/manage.py shell -c "from core.views import ready; from rest_framework.test import APIRequestFactory; assert ready(APIRequestFactory().get('/api/ready/')).status_code == 200"
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run check
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run build
+      - run: python scripts/check-docs.py
+      - run: docker compose -f compose.yaml -f compose.dev.yaml config --quiet
+      - run: docker compose --env-file .env.example -f compose.yaml -f compose.prod.yaml config --quiet
+
+  production-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir y arrancar configuración de producción
+        run: docker compose --env-file .env.example -f compose.yaml -f compose.prod.yaml up --build -d --wait --wait-timeout 180
+      - name: Verificar web y API a través de Nginx
+        run: |
+          curl --fail --retry 10 --retry-connrefused http://127.0.0.1:8080/healthz
+          curl --fail http://127.0.0.1:8080/api/ready/
+          curl --fail http://127.0.0.1:8080/
+      - name: Logs y cierre
+        if: always()
+        run: |
+          docker compose --env-file .env.example -f compose.yaml -f compose.prod.yaml logs --no-color
+          docker compose --env-file .env.example -f compose.yaml -f compose.prod.yaml down -v

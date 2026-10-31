@@ -1,0 +1,49 @@
+name: teacherapp
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-teacherapp}
+      POSTGRES_USER: ${POSTGRES_USER:-teacherapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-teacherapp}
+      POSTGRES_USER: ${POSTGRES_USER:-teacherapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      STATIC_ROOT: /app/staticfiles
+      MEDIA_ROOT: /app/private-media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import os, urllib.request; request = urllib.request.Request('http://127.0.0.1:8000/api/ready/', headers={'Host': os.environ['ALLOWED_HOSTS'].split(',')[0].strip()}); urllib.request.urlopen(request, timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      start_period: 20s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+
+volumes:
+  postgres_data:

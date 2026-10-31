@@ -1,0 +1,60 @@
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD para producción}
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: production
+    environment:
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY para producción}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Define ALLOWED_HOSTS para producción}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Define CSRF_TRUSTED_ORIGINS para producción}
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-teacherapp}
+      POSTGRES_USER: ${POSTGRES_USER:-teacherapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD para producción}
+      STATIC_ROOT: /app/staticfiles
+    command: [sh, -c, "python manage.py migrate --noinput && python manage.py collectstatic --noinput"]
+    volumes:
+      - staticfiles:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      target: production
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY_HEADERS: "true"
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY para producción}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Define ALLOWED_HOSTS para producción}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?Define CSRF_TRUSTED_ORIGINS para producción}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD para producción}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - private_media:/app/private-media
+
+  frontend:
+    build:
+      target: production
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    volumes:
+      - staticfiles:/srv/staticfiles:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  staticfiles:
+  private_media:

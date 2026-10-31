@@ -21,7 +21,9 @@ Los IDs identifican subtareas accionables. El coordinador asigna personas y arch
 - Backend, frontend e infraestructura: responsables de sus archivos de implementación según asignación expresa del coordinador.
 - Referente académico y docente: validan reglas y uso; no se presume su aprobación.
 
-Todas las fichas requieren actualizar su guion y la [guía docente](../guia-docente.md) mediante el responsable documental. No hacer commits sin nueva instrucción expresa. No escribir en `../teacherApp`.
+Todas las fichas requieren actualizar su guion y la [guía docente](../guia-docente.md) mediante el responsable documental. El usuario autorizó commits por incremento tras verificar funcionamiento; el coordinador integra y registra alcance/bloqueos. No push ni escrituras en `../teacherApp`.
+
+Perfiles locales creados en `.opencode/agents/`: `backend`, `frontend`, `infra`, `qa` y `graph`. Reiniciar OpenCode para descubrirlos. El agente `qa` tiene edición denegada; los demás solo trabajan en el alcance delegado. Las sesiones ya abiertas siguen usando los agentes cargados inicialmente.
 
 ## Evidencia y finalización
 
