@@ -64,6 +64,48 @@ class KanbanTests(TestCase):
         self.assertFalse(restored["tasks"][1]["archived"])
         self.assertEqual(restored["tasks"][1]["title"], "Segunda")
 
+    def test_drag_move_uses_status_and_position(self):
+        first = self.create("Primera").json()["tasks"][0]["id"]
+        second = self.create("Segunda", 1).json()["tasks"][1]["id"]
+        third = self.create("Tercera", 2).json()["tasks"][2]["id"]
+        # Mover la tercera al inicio de En curso.
+        moved = self.patch(third, 3, status="in_progress", position=0).json()
+        self.assertEqual(moved["version"], 4)
+        in_progress = [t["id"] for t in moved["tasks"] if t["status"] == "in_progress"]
+        self.assertEqual(in_progress, [third])
+        pending = [t["id"] for t in moved["tasks"] if t["status"] == "pending"]
+        self.assertEqual(pending, [first, second])
+        # Reordenar dentro de Pendiente: segunda al inicio.
+        reordered = self.patch(second, 4, position=0).json()
+        pending = [t["id"] for t in reordered["tasks"] if t["status"] == "pending"]
+        self.assertEqual(pending, [second, first])
+        self.assertEqual(
+            [t["position"] for t in reordered["tasks"] if t["status"] == "pending"], [0, 1]
+        )
+        # Persistencia tras recargar.
+        saved = self.client.get("/api/kanban-tasks/").json()
+        self.assertEqual(
+            [t["id"] for t in saved["tasks"] if t["status"] == "pending"], [second, first]
+        )
+
+    def test_drag_move_between_columns_inserts_at_index_and_clamps(self):
+        first = self.create("A").json()["tasks"][0]["id"]
+        second = self.create("B", 1).json()["tasks"][1]["id"]
+        third = self.create("C", 2).json()["tasks"][2]["id"]
+        # Mover B al final de Hecho (posición mayor que la longitud).
+        moved = self.patch(third, 3, status="done", position=99).json()
+        self.assertEqual([t["id"] for t in moved["tasks"] if t["status"] == "done"], [third])
+        moved = self.patch(second, 4, status="done", position=0).json()
+        done = [t["id"] for t in moved["tasks"] if t["status"] == "done"]
+        self.assertEqual(done, [second, third])
+        self.assertEqual([t["position"] for t in moved["tasks"] if t["status"] == "done"], [0, 1])
+        self.assertEqual([t["id"] for t in moved["tasks"] if t["status"] == "pending"], [first])
+
+    def test_drag_move_requires_current_version(self):
+        task = self.create().json()["tasks"][0]["id"]
+        self.assertEqual(self.patch(task, 0, status="done", position=0).status_code, 409)
+        self.assertEqual(KanbanTask.objects.get().status, "pending")
+
     def test_stale_edit_and_repeated_create_do_not_overwrite_or_duplicate(self):
         task = self.create().json()["tasks"][0]["id"]
         self.assertEqual(self.create(version=0).status_code, 409)

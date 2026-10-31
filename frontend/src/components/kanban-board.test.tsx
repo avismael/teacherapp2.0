@@ -28,7 +28,7 @@ describe('Kanban personal E6', () => {
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
     finish?.(json({ version: 1, tasks: [task] }, 201))
     expect(await screen.findByRole('article', { name: task.title })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('confirmado por el servidor')
+    expect(screen.getByText('Cambio guardado y confirmado por el servidor.')).toBeInTheDocument()
   })
 
   it('no mueve visualmente ante fallo de red y permite reintentar', async () => {
@@ -64,6 +64,15 @@ describe('Kanban personal E6', () => {
     await user.click(screen.getByRole('button', { name: 'Recargar tablero' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled())
     expect(screen.getByLabelText('Título')).toHaveValue('Borrador nuevo')
+  })
+
+  it('muestra asa de arrastre y conserva el selector como alternativa', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ version: 1, tasks: [task] })))
+    render(<KanbanBoard />)
+    await screen.findByRole('article', { name: task.title })
+    expect(screen.getByRole('button', { name: `Arrastrar ${task.title}` })).toBeInTheDocument()
+    expect(screen.getByLabelText('Mover a')).toBeInTheDocument()
+    expect(screen.getByText(/Arrastra con el asa o usa el selector de estado/)).toBeInTheDocument()
   })
 
   it('archiva y restaura manteniendo contenido', async () => {

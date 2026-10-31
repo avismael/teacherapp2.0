@@ -4,11 +4,11 @@ export type BoardStatus = 'pending' | 'in_progress' | 'completed'
  * Orden de una columna: primero el orden de tablero guardado y, si una tarjeta
  * aún no tiene posición explícita, el orden curricular original.
  */
-export function orderedColumn(
+export function orderedColumn<S extends string>(
   curriculum: number[],
-  statusOf: (id: number) => BoardStatus,
+  statusOf: (id: number) => S,
   positions: Record<number, number>,
-  status: BoardStatus,
+  status: S,
 ): number[] {
   const curriculumIndex = new Map(curriculum.map((id, index) => [id, index]))
   return curriculum
@@ -29,17 +29,17 @@ export function orderedColumn(
  * Traduce el destino de un arrastre a estado + índice. No muta datos.
  * `overId` puede ser un id de tarjeta o la columna (`column-<estado>`).
  */
-export function resolveDrop(args: {
+export function resolveDrop<S extends string>(args: {
   curriculum: number[]
-  statusOf: (id: number) => BoardStatus
+  statusOf: (id: number) => S
   positions: Record<number, number>
   activeId: number
   overId: number | string | null
-}): { status: BoardStatus; position: number } | null {
+}): { status: S; position: number } | null {
   const { curriculum, statusOf, positions, activeId, overId } = args
   if (overId === null) return null
   if (typeof overId === 'string' && overId.startsWith('column-')) {
-    const status = overId.replace('column-', '') as BoardStatus
+    const status = overId.replace('column-', '') as S
     const list = orderedColumn(curriculum, statusOf, positions, status).filter(id => id !== activeId)
     return { status, position: list.length }
   }
@@ -51,11 +51,11 @@ export function resolveDrop(args: {
   return { status, position: index < 0 ? list.length : index }
 }
 
-export function isNoopMove(
+export function isNoopMove<S extends string>(
   current: number[],
   activeId: number,
-  target: { status: BoardStatus; position: number },
-  statusOf: (id: number) => BoardStatus,
+  target: { status: S; position: number },
+  statusOf: (id: number) => S,
 ): boolean {
   if (statusOf(activeId) !== target.status) return false
   return current.indexOf(activeId) === target.position

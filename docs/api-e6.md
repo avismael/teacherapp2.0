@@ -72,14 +72,17 @@ Implementado en `backend/core/kanban.py`, con sesión y CSRF de [E1](api-e1.md).
 - `GET <id>/` → detalle propio; ajeno o inexistente devuelve 404.
 - `POST` con `{version,title,description?,status?,archived?}` → 201 con tablero completo actualizado. Por defecto `pending`, sin archivar; se agrega al final de la columna.
 - `PATCH <id>/` con `{version,title?,description?,status?,archived?}` → 200 con tablero actualizado. Cambiar columna, archivar o restaurar conserva contenido y agrega al final del grupo destino.
-- `PATCH <id>/` con `{version,direction:"up"|"down"}` → ordena dentro de la columna activa o archivada; no se combina con edición de campos.
+- `PATCH <id>/` con `{version,direction:"up"|"down"}` → ordena un paso dentro de la columna activa o archivada; no se combina con edición de campos.
+- `PATCH <id>/` con `{version,status?,position?}` → **arrastre tipo Trello**: cambia de columna y/o inserta en el índice `position` (se ajusta al rango). Reordena y compacta las posiciones de origen y destino. `position` no se combina con `direction`.
 - Sin DELETE: archivo reversible mediante `archived`. El servidor deriva propietario de la sesión; campos de propietario enviados no conceden autoridad.
 
-Campos: título obligatorio no vacío (máximo 160), descripción opcional (máximo 10 000). Estados aprobados `pending` (Pendiente), `in_progress` (En curso), `done` (Hecho). `position` es de solo lectura y lo administra el servidor.
+Campos: título obligatorio no vacío (máximo 160), descripción opcional (máximo 10 000). Estados aprobados `pending` (Pendiente), `in_progress` (En curso), `done` (Hecho). `position` lo calcula el servidor al crear y ordenar; el cliente solo lo envía como índice destino al arrastrar.
 
 ## Orden, conflictos y recuperación
 
 Todas las escrituras exigen la versión actual del **tablero**, incrementándola por operación aceptada. Se bloquea la fila del propietario durante la transacción, incluso en dos primeras creaciones simultáneas. El orden persiste por columna/archivo y se compacta tras mover tareas.
+
+El tablero usa `@dnd-kit` con ratón, táctil y teclado. Cada tarjeta tiene un asa «Arrastrar …». Se mantienen el selector de estado y los botones Subir/Bajar como alternativa accesible; arrastrar no es la única vía. En la vista de archivadas el arrastre se desactiva, pero se puede restaurar con el botón. Un fallo de red revierte la tarjeta a su último estado confirmado; un conflicto 409 bloquea escrituras hasta recargar.
 
 Versión obsoleta: 409 `{code:"kanban_conflict",detail:"…",current_version:N}`; no aplica cambios ni duplica tareas al repetir un POST con la versión anterior. El cliente debe recargar y revisar el resultado antes de reenviar. No hay rebase ni sobrescritura silenciosa.
 

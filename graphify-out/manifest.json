@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "docs/acceptance/E6.md": {
-    "mtime": 1793469909.6152205,
-    "seen": 1793469971.305581,
-    "ast_hash": "789cfc905af5ab483d9162afd067912f",
+    "mtime": 1793471843.2868168,
+    "seen": 1793471865.0269768,
+    "ast_hash": "8e7a80bde20f82db1332ea9731576257",
     "semantic_hash": ""
   },
   "docs/acceptance/E7.md": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "docs/guia-docente.md": {
-    "mtime": 1793469881.0347068,
-    "seen": 1793469971.3056488,
-    "ast_hash": "34aa5cc25e296be6f6c0bb1ac7a02864",
+    "mtime": 1793471843.2862046,
+    "seen": 1793471865.027064,
+    "ast_hash": "a86f7d0afec9335492740fba5b6257ee",
     "semantic_hash": ""
   },
   "docs/migracion.md": {
@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "docs/ux/flujos.md": {
-    "mtime": 1793469925.571299,
-    "seen": 1793469971.3057373,
-    "ast_hash": "9b8e5f84f3d8be6f78dea43e6f105fc2",
+    "mtime": 1793471843.2877505,
+    "seen": 1793471865.0271711,
+    "ast_hash": "d9d34b8433bf0a920e7f90f55b1b5b81",
     "semantic_hash": ""
   },
   "docs/ux/sistema-diseno.md": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "docs/demo.md": {
-    "mtime": 1793469925.5711958,
-    "seen": 1793469971.3056352,
-    "ast_hash": "620b779576ff79e57d28b1e7691a6c22",
+    "mtime": 1793471843.288189,
+    "seen": 1793471865.0270467,
+    "ast_hash": "94d1b733194a608232d39a2e58db86b9",
     "semantic_hash": ""
   },
   "backend/core/grading.py": {
@@ -672,9 +672,9 @@
     "semantic_hash": ""
   },
   "backend/core/kanban.py": {
-    "mtime": 1793459889.796406,
-    "seen": 1793460726.6965315,
-    "ast_hash": "8d78a9a2cbfa8ed5244383a97e649960",
+    "mtime": 1793470953.8267622,
+    "seen": 1793471865.0265567,
+    "ast_hash": "f83c2fea18458099237410d232495cb3",
     "semantic_hash": ""
   },
   "backend/core/migrations/0006_kanbanboard_kanbantask.py": {
@@ -684,27 +684,27 @@
     "semantic_hash": ""
   },
   "backend/core/test_e6.py": {
-    "mtime": 1793459889.796406,
-    "seen": 1793460726.6966128,
-    "ast_hash": "75000a98a9687911b067951dd283efa1",
+    "mtime": 1793470985.3227618,
+    "seen": 1793471865.026694,
+    "ast_hash": "82d84421a6add80eabf168f42589d01d",
     "semantic_hash": ""
   },
   "frontend/src/components/kanban-board.test.tsx": {
-    "mtime": 1793460049.3208015,
-    "seen": 1793460726.696671,
-    "ast_hash": "5736c7ff63e31b014ec979dfb9f0b60d",
+    "mtime": 1793471286.639176,
+    "seen": 1793471865.0267892,
+    "ast_hash": "0cba6ac638f55ae28d2b12228918e4f5",
     "semantic_hash": ""
   },
   "frontend/src/components/kanban-board.tsx": {
-    "mtime": 1793460446.1446137,
-    "seen": 1793460726.6966755,
-    "ast_hash": "effb4ad1ff1825e444a52d716e57360c",
+    "mtime": 1793471107.1828754,
+    "seen": 1793471865.0267959,
+    "ast_hash": "c4557cf5568ccddf7268fb6a674b11bf",
     "semantic_hash": ""
   },
   "docs/api-e6.md": {
-    "mtime": 1793469864.337548,
-    "seen": 1793469971.3056138,
-    "ast_hash": "9e514180ecf859ecd0a25aa55fc9ce80",
+    "mtime": 1793471825.996837,
+    "seen": 1793471865.0270205,
+    "ast_hash": "36600f9a18ae859e66a0a3c9168d6180",
     "semantic_hash": ""
   },
   "backend/core/curriculum.py": {
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "frontend/src/lib/board-order.ts": {
-    "mtime": 1793466429.5782852,
-    "seen": 1793467669.137203,
-    "ast_hash": "1a9e2c9838ff9d440900cf8c2b2b3cae",
+    "mtime": 1793471018.7957618,
+    "seen": 1793471865.0268438,
+    "ast_hash": "e8bf83887edfdcff0e3bf3a43f02c0ba",
     "semantic_hash": ""
   },
   "backend/core/migrations/0009_merge_content_plan_duplicates.py": {

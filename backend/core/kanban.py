@@ -38,6 +38,7 @@ class TaskChangeSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=KanbanTask.STATUS_CHOICES, required=False)
     archived = serializers.BooleanField(required=False)
     direction = serializers.ChoiceField(choices=["up", "down"], required=False)
+    position = serializers.IntegerField(min_value=0, required=False)
 
     def validate(self, attrs):
         if "direction" in attrs and len(attrs) != 2:
@@ -101,8 +102,13 @@ class KanbanViewSet(viewsets.ViewSet):
             task.position = board.tasks.filter(status=task.status, archived=task.archived).count()
             task.save()
         else:
-            old_group = (task.status, task.archived)
             direction = data.pop("direction", None)
+            position = data.pop("position", None)
+            old_group = (task.status, task.archived)
+            for key, value in data.items():
+                setattr(task, key, value)
+            new_group = (task.status, task.archived)
+            task.save()
             if direction:
                 siblings = list(board.tasks.filter(status=task.status, archived=task.archived))
                 index = next(i for i, row in enumerate(siblings) if row.pk == task.pk)
@@ -110,15 +116,24 @@ class KanbanViewSet(viewsets.ViewSet):
                 if 0 <= target < len(siblings):
                     siblings[index], siblings[target] = siblings[target], siblings[index]
                     self.order(siblings)
-            else:
-                for key, value in data.items():
-                    setattr(task, key, value)
-                if old_group != (task.status, task.archived):
-                    task.position = board.tasks.filter(
-                        status=task.status, archived=task.archived
-                    ).count()
-                task.save()
-                self.order(list(board.tasks.filter(status=old_group[0], archived=old_group[1])))
+            elif position is not None or old_group != new_group:
+                destination = list(
+                    board.tasks.filter(status=task.status, archived=task.archived).exclude(
+                        pk=task.pk
+                    )
+                )
+                index = position if position is not None else len(destination)
+                index = max(0, min(index, len(destination)))
+                destination.insert(index, task)
+                self.order(destination)
+                if old_group != new_group:
+                    self.order(
+                        list(
+                            board.tasks.filter(status=old_group[0], archived=old_group[1]).exclude(
+                                pk=task.pk
+                            )
+                        )
+                    )
         board.version += 1
         board.save(update_fields=["version"])
         return Response(board_data(board), status=201 if pk is None else 200)

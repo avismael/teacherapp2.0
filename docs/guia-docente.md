@@ -73,7 +73,7 @@ Para **cerrar**, el período debe tener al menos una evaluación, pesos que sume
 
 **Guardado:** espere la confirmación del servidor. Mientras se guarda, la tarjeta se muestra de forma provisional; si falla la red, vuelve a su último estado confirmado y puede reintentar. Ante conflicto, **Recargar planificación** permite revisar lo guardado por otra sesión; conserva su borrador local mientras siga en la pantalla. Las planificaciones son privadas y solo permiten seguimiento de asignaciones propias vinculadas. No cambian notas, asistencia ni cierres.
 
-**Tareas personales:** el tablero anterior sigue disponible con sus tareas y funciones de archivo/restauración. No se convirtió automáticamente ninguna tarea en contenido curricular.
+**Tareas personales:** abre **Tareas personales** para tu tablero privado. Arrastra una tarjeta por su asa entre Pendiente, En curso y Hecho, o dentro de una columna para reordenarla; también puedes usar el selector de estado y los botones Subir/Bajar. Con teclado: asa + Espacio + flechas + Espacio. Archivar y restaurar conservan el contenido y no convierten la tarea en contenido curricular.
 
 ## E7 — Registrar seguimiento
 
