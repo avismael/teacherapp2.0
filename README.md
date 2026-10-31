@@ -30,7 +30,7 @@ Con el stack dev activo, crear datos sintéticos y usuarios demo (requiere `DEBU
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo
 ```
 
-Los usuarios demo y sus recorridos están en [docs/demo.md](docs/demo.md): `direccion`, `subdireccion`, `secretaria`, `docente.a`, `docente.b` e `inactivo`. La contraseña se entrega por entorno, no se versiona. Para abrir desde un teléfono en la misma red, ajustar `DEV_BIND_IP=0.0.0.0`, `VITE_ALLOWED_HOSTS`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con la IP LAN del host y visitar `http://<IP>:5173`. Es acceso solo de desarrollo; no acredita TLS ni Dokploy. Si la IP cambia, actualizar la configuración y recrear los servicios.
+Los usuarios demo y sus recorridos están en [docs/demo.md](docs/demo.md): `direccion`, `subdireccion`, `secretaria`, `docente.a`, `docente.b` e `inactivo`. La contraseña demo por defecto es `demo2026` (fija temporal, solo desarrollo; `DEMO_PASSWORD` la sobrescribe). Para abrir desde un teléfono en la misma red, ajustar `DEV_BIND_IP=0.0.0.0`, `VITE_ALLOWED_HOSTS`, `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` con la IP LAN del host y visitar `http://<IP>:5173`. Es acceso solo de desarrollo; no acredita TLS ni Dokploy. Si la IP cambia, actualizar la configuración y recrear los servicios.
 
 ### Vista previa opcional sin Docker
 

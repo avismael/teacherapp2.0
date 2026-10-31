@@ -5,7 +5,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
-from django.utils.crypto import get_random_string
 
 from core.models import AcademicYear, Assignment, Enrollment, Section, Student, Subject
 from core.permissions import (
@@ -16,6 +15,10 @@ from core.permissions import (
 )
 
 User = get_user_model()
+
+# Contraseña demo fija SOLO para desarrollo (DEBUG=true). Temporal por decisión del
+# usuario para facilitar la prueba; revertir a generación aleatoria antes de producción.
+DEFAULT_DEMO_PASSWORD = "demo2026"
 
 
 DEMO_USERS = [
@@ -29,7 +32,7 @@ DEMO_USERS = [
 
 
 class Command(BaseCommand):
-    help = "Crea datos sintéticos E1. Solo funciona con DEBUG=true."
+    help = "Crea datos sintéticos de demostración. Solo funciona con DEBUG=true."
 
     def add_arguments(self, parser):
         parser.add_argument("--password", help="Contraseña común para las cuentas de demostración.")
@@ -42,7 +45,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("seed_demo solo está permitido con DEBUG=true.")
-        password = options["password"] or os.environ.get("DEMO_PASSWORD") or get_random_string(14)
+        password = options["password"] or os.environ.get("DEMO_PASSWORD") or DEFAULT_DEMO_PASSWORD
         year_name = options["year"] or "2026"
         start_date = options["start_date"]
         end_date = options["end_date"]

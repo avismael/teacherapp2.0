@@ -10,11 +10,13 @@ Con el stack dev levantado y `DEBUG=true`:
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo
 ```
 
-La contraseña común se toma de `DEMO_PASSWORD`; si la variable está vacía, el comando genera una aleatoria y **la imprime en la salida**. No hay contraseña fija versionada en el repositorio. Para fijarla explícitamente:
+La contraseña común por defecto es **`demo2026`** (fija de forma temporal, solo desarrollo). El orden de precedencia es: `--password` > `DEMO_PASSWORD` > `demo2026`. Para fijarla explícitamente:
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo --password 'ClaveDemo2026'
 ```
+
+Esta contraseña fija es temporal por decisión del usuario para facilitar la prueba; revertir a generación aleatoria antes de producción.
 
 El comando es no destructivo: no borra cuentas ni datos ya creados, y completa el calendario del año `YYYY` (por defecto `2026`, del 01-01 al 31-12) si faltaba.
 
@@ -29,7 +31,7 @@ El comando es no destructivo: no borra cuentas ni datos ya creados, y completa e
 | `docente.b` | Docente Grupo B | `teacher` | sí | Lengua · 1° B (2026): tomar y corregir asistencia de sus secciones. |
 | `inactivo` | Cuenta Inactiva | `teacher` | no | Verificar que una cuenta desactivada no inicia sesión. |
 
-Todos los usuarios comparten la misma contraseña de demostración.
+Todos los usuarios comparten la misma contraseña de demostración (`demo2026` por defecto).
 
 ## Datos sintéticos creados
 
