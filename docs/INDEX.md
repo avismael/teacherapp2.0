@@ -4,7 +4,7 @@
 
 1. `context/STATE.md`: estado operativo y evidencia, administrados por el coordinador; si no existe, pedir su actualización.
 2. [Tareas](tasks/README.md): alcance, dependencias, responsables por rol y criterios por entrega.
-3. Evidencia: [E0](acceptance/E0.md) y E1–E6 verificadas técnicamente; [E6](acceptance/E6.md) espera aprobación del entregable. La aceptación de uso del centro sigue pendiente. Guiones E7–E8: comprobaciones propuestas.
+3. Evidencia: [E0](acceptance/E0.md) y E1–E6 verificadas técnicamente; la adaptación curricular de [E6](acceptance/E6.md) espera aprobación final del entregable. La aceptación de uso del centro sigue pendiente. Guiones E7–E8: comprobaciones propuestas.
 4. Decisiones: [stack](decisions/0001-stack.md) y [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md).
 5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md), [API E5](api-e5.md) y [API E6](api-e6.md).
 

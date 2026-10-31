@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "backend/core/models.py": {
-    "mtime": 1793459834.5482903,
-    "seen": 1793460726.6965764,
-    "ast_hash": "c21fa31585fe5719eb47cee29b86692f",
+    "mtime": 1793463157.0634425,
+    "seen": 1793464944.8794239,
+    "ast_hash": "5cc03a30d694c3102ec44859a203d8be",
     "semantic_hash": ""
   },
   "backend/core/pagination.py": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "backend/core/urls.py": {
-    "mtime": 1793459834.551458,
-    "seen": 1793460726.6966202,
-    "ast_hash": "98010e41a72fcdb4db1d82819643ba15",
+    "mtime": 1793463166.9514349,
+    "seen": 1793464944.8794782,
+    "ast_hash": "4dbc9eb7a31b5401555999708f726695",
     "semantic_hash": ""
   },
   "backend/core/views.py": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.tsx": {
-    "mtime": 1793460433.0664966,
-    "seen": 1793460726.6966574,
-    "ast_hash": "fce4af6949b42fb658c6f43192690efd",
+    "mtime": 1793463367.0183458,
+    "seen": 1793464944.8795187,
+    "ast_hash": "e6da6bf5912d237982f37d005a0ed15b",
     "semantic_hash": ""
   },
   "frontend/src/components/admin-home.tsx": {
@@ -342,9 +342,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1793460559.9153647,
-    "seen": 1793460726.6967504,
-    "ast_hash": "f835fdde80057fc680ffdf611fb4dec9",
+    "mtime": 1793464512.281142,
+    "seen": 1793464944.8796504,
+    "ast_hash": "7f970e3842e9bd308ac7e25da05087be",
     "semantic_hash": ""
   },
   "backend/README.md": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/INDEX.md": {
-    "mtime": 1793460559.909173,
-    "seen": 1793460726.696758,
-    "ast_hash": "64e0c6dc5021d6a9e80e545dc59a2cdb",
+    "mtime": 1793464895.0310373,
+    "seen": 1793464944.8796601,
+    "ast_hash": "4d3d822fcfa0acbe965e8c7a537c5cde",
     "semantic_hash": ""
   },
   "docs/acceptance/E0.md": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "docs/acceptance/E6.md": {
-    "mtime": 1793460709.9282022,
-    "seen": 1793460726.6967928,
-    "ast_hash": "8ac85ddeb1a6205b160629338ed47e45",
+    "mtime": 1793464895.0300374,
+    "seen": 1793464944.8796954,
+    "ast_hash": "c7c9ff2891a1d6c23da1d8b0b886d0dd",
     "semantic_hash": ""
   },
   "docs/acceptance/E7.md": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "docs/guia-docente.md": {
-    "mtime": 1793460559.9065027,
-    "seen": 1793460726.6968472,
-    "ast_hash": "b97b481dc9c44b8bf5ce9978a1a88f46",
+    "mtime": 1793464512.259142,
+    "seen": 1793464944.879788,
+    "ast_hash": "ee7b844d3991cbf6e8b95a9a048bbd2a",
     "semantic_hash": ""
   },
   "docs/migracion.md": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "docs/modelo-datos.md": {
-    "mtime": 1793460506.8287487,
-    "seen": 1793460726.6968539,
-    "ast_hash": "96ed3457c10b549389cb61753f7245b8",
+    "mtime": 1793464512.2601418,
+    "seen": 1793464944.8797994,
+    "ast_hash": "591be0afafc040d01726165fdc5688fd",
     "semantic_hash": ""
   },
   "docs/operacion.md": {
@@ -492,9 +492,9 @@
     "semantic_hash": ""
   },
   "docs/permisos.md": {
-    "mtime": 1793460559.9128668,
-    "seen": 1793460726.6968644,
-    "ast_hash": "59c20a9bd5c4df9aa9fbf1c2623cfd5b",
+    "mtime": 1793464512.275142,
+    "seen": 1793464944.879818,
+    "ast_hash": "579f6e85a5ed32c5a32ade250200cf6e",
     "semantic_hash": ""
   },
   "docs/producto.md": {
@@ -510,15 +510,15 @@
     "semantic_hash": ""
   },
   "docs/requisitos.md": {
-    "mtime": 1793460559.911867,
-    "seen": 1793460726.6968753,
-    "ast_hash": "209e05b207ed2f115573ad7b76daa683",
+    "mtime": 1793464512.279142,
+    "seen": 1793464944.8798382,
+    "ast_hash": "e002fa6dc77bc5222b468d8599c4aa32",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1793460559.9114287,
-    "seen": 1793460726.69688,
-    "ast_hash": "f0d9bc4e06330ea29dbbf8f44e056c18",
+    "mtime": 1793464512.278142,
+    "seen": 1793464944.879845,
+    "ast_hash": "76674ca3a894d1303663342dbe5ab6e4",
     "semantic_hash": ""
   },
   "docs/tasks/E0.md": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/tasks/E6.md": {
-    "mtime": 1793460506.7167485,
-    "seen": 1793460726.696903,
-    "ast_hash": "33e1893a0348afbbf6ce8ee6f49f3598",
+    "mtime": 1793464436.839921,
+    "seen": 1793464944.879883,
+    "ast_hash": "9a50adb4cbf5e8ac5b89eaf4904eb27c",
     "semantic_hash": ""
   },
   "docs/tasks/E7.md": {
@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "docs/ux/flujos.md": {
-    "mtime": 1793460506.7717485,
-    "seen": 1793460726.6969182,
-    "ast_hash": "03feda4f6606aaee571cdbb7ae575ca7",
+    "mtime": 1793464512.276142,
+    "seen": 1793464944.8799052,
+    "ast_hash": "dc6f7f88837485312f3222dd62fbab1d",
     "semantic_hash": ""
   },
   "docs/ux/sistema-diseno.md": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "docs/demo.md": {
-    "mtime": 1793459611.1138356,
-    "seen": 1793459616.237974,
-    "ast_hash": "84c79b7864500510812caeb126e690af",
+    "mtime": 1793464512.279142,
+    "seen": 1793464944.87977,
+    "ast_hash": "ad702ec3acd82e7566fabb85dc538298",
     "semantic_hash": ""
   },
   "backend/core/grading.py": {
@@ -702,9 +702,39 @@
     "semantic_hash": ""
   },
   "docs/api-e6.md": {
-    "mtime": 1793460506.6617482,
-    "seen": 1793460726.6968205,
-    "ast_hash": "7b98b251bf0dd2d9b08c010d4e1f74a3",
+    "mtime": 1793464436.822921,
+    "seen": 1793464944.8797402,
+    "ast_hash": "b51f88a8a9b5651c9405ece1f27ef30f",
+    "semantic_hash": ""
+  },
+  "backend/core/curriculum.py": {
+    "mtime": 1793463996.8945456,
+    "seen": 1793464944.8793545,
+    "ast_hash": "b5f8cecf75ef2e47ec58a0d808eaaa53",
+    "semantic_hash": ""
+  },
+  "backend/core/migrations/0007_contentplan_contentnode_contentprogress_and_more.py": {
+    "mtime": 1793463176.9354277,
+    "seen": 1793464944.8794134,
+    "ast_hash": "324d61be194fb795b8ce966631ffd58c",
+    "semantic_hash": ""
+  },
+  "backend/core/test_content_tracking.py": {
+    "mtime": 1793464270.2297442,
+    "seen": 1793464944.8794417,
+    "ast_hash": "757180133b0c87c4bb1427959fb81bc5",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/content-planner.test.tsx": {
+    "mtime": 1793463905.854333,
+    "seen": 1793464944.8795357,
+    "ast_hash": "2d355dd75a556317994c39899927fcf8",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/content-planner.tsx": {
+    "mtime": 1793464561.723277,
+    "seen": 1793464944.8795426,
+    "ast_hash": "8123b93476911fc3aa2d458cc81f966f",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

@@ -1,4 +1,52 @@
-# Contrato E6 — tablero personal
+# Contrato E6 — desarrollo de contenidos y tareas conservadas
+
+## Planificación curricular (adaptación aprobada)
+
+Implementación en `backend/core/curriculum.py`. Sesión/CSRF de [E1](api-e1.md), base `/api/`, barra final. Una planificación del docente vincula asignaciones propias que comparten **materia, grado y año**; comparte definiciones y orden, nunca progreso. No se modifica asistencia, notas ni cierres de E5.
+
+### `content-plans/`
+
+- `GET` → lista sin paginación de planificaciones propias (`id,title,subject_name,academic_year_name,grade`).
+- `POST {title,assignments:[id,…]}` → 201 con detalle. Contexto y propietario se derivan de las asignaciones; al menos una, sin repetidas ni ajenas ni contextos mezclados. Mismo título/propietario/contexto se rechaza sin duplicar.
+- `GET <id>/` → detalle coherente: contexto, `version` (inicial 1), `assignments`, `nodes`, `progress`, `summaries`.
+- `PATCH <id>/ {version,title?,assignments?}` → 200. Los vínculos son **aditivos**: incorporar una sección reutiliza los nodos y su avance comienza pendiente. No se elimina seguimiento al vincular otra sección.
+- Planificación ajena → 404, incluso para coordinación. Sin DELETE.
+
+### Jerarquía y orden
+
+- `POST <id>/nodes/ {version,kind,title,parent?,description?}`: `kind` es `unit`, `topic` o `subtopic`. Unidad sin padre; tema bajo unidad; subtema bajo tema de la misma planificación. Devuelve detalle actualizado (200).
+- `PATCH <id>/nodes/<node_id>/ {version,title?,description?,archived?}` edita o archiva/restaura. Padre y nivel no son editables. Archivar un padre oculta descendientes de las vistas activas sin borrar datos ni cambiar su archivo individual.
+- `PATCH <id>/nodes/<node_id>/ {version,direction:"up"|"down"}` ordena entre hermanos. No se combina con edición. El orden curricular permanece independiente del estado del desarrollo.
+- Título obligatorio (160 caracteres), descripción opcional (10 000). Una jerarquía activa no admite hijos bajo un padre archivado.
+- **Protección de historial:** un tema que ya tiene seguimiento no puede convertirse silenciosamente en padre de nuevos subtemas. Se rechaza y se propone conservarlo y ampliar con otro tema.
+
+Cada nodo devuelve `id,parent,kind,title,description,position,archived,effective_archived,trackable`. `effective_archived` incluye archivo heredado del padre; `trackable` es verdadero en subtemas o temas que nunca tuvieron hijos. Unidades y temas con hijos no se marcan manualmente.
+
+### Seguimiento por sección/asignación
+
+`POST <id>/follow-up/ {version,node,assignment,status?,note?,next_step?}` → 200 con detalle.
+
+- Solo temas sin subtemas o subtemas **activos** y asignaciones propias vinculadas/contextualmente válidas. Un cambio de titular o contexto de la asignación revoca el acceso a su avance, conservando las filas históricas.
+- Estados: `pending` (Pendiente), `in_progress` (En desarrollo), `completed` (Finalizado = contenido desarrollado; no demuestra dominio evaluado).
+- Inicio automático en el primer avance; fecha de finalización al marcar Finalizado. Retomar limpia la fecha final actual, conserva inicio e historial. Marcar Finalizado directamente también registra inicio.
+- Una anotación o próximo paso puede guardarse sin cambiar el estado. Sin cambio ni texto se rechaza. Textos: máximo 10 000 caracteres.
+- Cada operación crea `ContentFollowUp` con actor, fecha, estado anterior/nuevo, nota y próximo paso. No hay ruta que sobrescriba o elimine ese historial.
+
+`progress` contiene `node,assignment,status,started_on,finished_on,next_step,history`. Ausencia de progreso persistido significa Pendiente, sin fechas inventadas. `history` contiene `id,from_status,to_status,note,next_step,created_at,actor_name`.
+
+### Resumen de padres y vistas
+
+`summaries` contiene `node,assignment,status,completed,total`. El servidor resume las hojas activas: todas finalizadas → Finalizado; alguna iniciada/finalizada → En desarrollo; ninguna iniciada → Pendiente. Sin hojas activas: Pendiente, 0/0. Archivar/restaurar modifica el conjunto visible, no borra los progresos previos.
+
+La interfaz **Contenidos** ofrece Mapa ordenado, Tablero por sección y Comparativo. Las tres usan el mismo árbol y los resúmenes autoritativos del servidor. «Organizar contenidos y secciones» concentra las operaciones de configuración; fechas, última anotación y próximo paso están visibles en mapa y tarjetas. Seleccionar otra sección no copia estados ni notas.
+
+### Conflictos
+
+Todas las escrituras posteriores al alta requieren la `version` de la planificación y la incrementan. Versión obsoleta → 409 `content_conflict` sin cambios. Transacción y bloqueo del propietario serializan también escrituras de secciones diferentes de la misma planificación. GET de detalle toma el mismo bloqueo para un snapshot coherente.
+
+El cliente espera confirmación antes de mostrar un movimiento guardado. Error de red conserva estado confirmado/borrador; 409 bloquea escrituras hasta recargar y revisar. La recarga conserva los borradores locales mientras la pantalla permanezca abierta. No se promete trabajo offline.
+
+## Tareas personales previas (conservadas)
 
 Implementado en `backend/core/kanban.py`, con sesión y CSRF de [E1](api-e1.md). Base `/api/`, JSON, barra final. Cada cuenta con rol académico tiene su propio tablero. Ni coordinación puede acceder al de otro propietario.
 
@@ -23,6 +71,6 @@ El frontend espera confirmación antes de mover la tarjeta; un fallo conserva el
 
 ## Integración
 
-«Mi tablero» está en la navegación institucional. Crear/editar usa guardado explícito; mover usa selector, ordenar usa Subir/Bajar y archivar/restaurar usa botones. El foco se conserva en la tarjeta tras movimiento o vuelve al formulario si deja de estar visible. No requiere arrastrar.
+«Tareas personales» conserva el antiguo tablero y sus datos. Crear/editar usa guardado explícito; mover usa selector, ordenar usa Subir/Bajar y archivar/restaurar usa botones. No requiere arrastrar.
 
-Las tareas no modifican notas, asistencia ni cierres de E5. No se añadieron relaciones académicas opcionales en este incremento.
+Las tareas no se migran automáticamente a contenidos: no tienen contexto de materia/sección. Los modelos de planificación son adicionales; la migración `0007` no modifica `KanbanTask`.

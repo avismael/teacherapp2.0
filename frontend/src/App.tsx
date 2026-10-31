@@ -4,6 +4,7 @@ import { AdminHome } from '@/components/admin-home'
 import { LoginPage } from '@/components/login-page'
 import { TeacherHome } from '@/components/teacher-home'
 import { KanbanBoard } from '@/components/kanban-board'
+import { ContentPlanner } from '@/components/content-planner'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import type { Role, SessionUser } from '@/types'
@@ -15,7 +16,7 @@ const ROLE_LABELS: Record<Role, string> = {
   teacher: 'Docente',
 }
 
-type View = 'groups' | 'admin' | 'tasks'
+type View = 'groups' | 'admin' | 'tasks' | 'contents'
 
 export default function App() {
   const { status } = useAuth()
@@ -48,7 +49,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   const [kanbanDirty, setKanbanDirty] = useState(false)
 
   function canLeave() {
-    return view !== 'tasks' || !kanbanDirty || window.confirm('Hay cambios sin guardar en la tarea. ¿Quieres descartarlos?')
+    return !['tasks', 'contents'].includes(view) || !kanbanDirty || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')
   }
 
   function navigate(next: View) {
@@ -107,13 +108,16 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
           >
             Administración
           </button>}
-          <button type="button" className={`nav-button${view === 'tasks' ? ' is-active' : ''}`} aria-current={view === 'tasks' ? 'page' : undefined} onClick={() => navigate('tasks')}>Mi tablero</button>
+          <button type="button" className={`nav-button${view === 'contents' ? ' is-active' : ''}`} aria-current={view === 'contents' ? 'page' : undefined} onClick={() => navigate('contents')}>Contenidos</button>
+          <button type="button" className={`nav-button${view === 'tasks' ? ' is-active' : ''}`} aria-current={view === 'tasks' ? 'page' : undefined} onClick={() => navigate('tasks')}>Tareas personales</button>
         </nav>
       )}
 
       <main id="contenido" className="page-width app-main" tabIndex={-1}>
         {!isTeacher && !hasAdmin ? (
           <NoAccess onLogout={handleLogout} leaving={leaving} />
+        ) : view === 'contents' ? (
+          <ContentPlanner key={user.id} userId={user.id} onDirtyChange={setKanbanDirty} />
         ) : view === 'tasks' ? (
           <KanbanBoard key={user.id} onDirtyChange={setKanbanDirty} />
         ) : view === 'groups' ? (
@@ -124,7 +128,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       </main>
 
       <footer className="page-width site-footer">
-        <span>TeacherApp <span aria-hidden="true">/</span> E6 · Tablero docente</span>
+        <span>TeacherApp <span aria-hidden="true">/</span> E6 · Desarrollo de contenidos</span>
         <span>Bachillerato · El Salvador</span>
       </footer>
     </>

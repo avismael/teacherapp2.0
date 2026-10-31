@@ -92,6 +92,8 @@ Reglas aplicadas:
 
 Cada cuenta con rol académico solo consulta y modifica **su tablero**. No hay excepción de lectura para dirección/subdirección sobre tareas ajenas. El propietario procede de la sesión; listas, detalle y escrituras se filtran en servidor. Tarea ajena devuelve 404; sin rol 403 y anónimo 401. Archivo reversible, sin DELETE. No se conceden privilegios académicos mediante tareas.
 
+**Adaptación curricular:** las planificaciones también son privadas por propietario, incluida coordinación. Se comparten definiciones solo entre sus asignaciones propias con materia, grado y año compatibles. El seguimiento exige una asignación vinculada y actualmente propia/contextualmente válida; cambiar el titular revoca el acceso sin borrar su historia. No se puede insertar un nodo de otro plan ni registrar avance en una unidad/padre o contenido archivado. `content_conflict` rechaza versiones obsoletas. El progreso curricular no escribe notas, asistencia ni cierres.
+
 ## Permisos propuestos para E7–E8
 
 Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.

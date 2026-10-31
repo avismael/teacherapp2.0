@@ -2,7 +2,7 @@
 
 ## Implementado en E1–E6
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0006_kanbanboard_kanbantask.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0007_contentplan_contentnode_contentprogress_and_more.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -27,9 +27,15 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `ClosureAudit` | `period`, acción `closed`/`reopened`, actor, `reason` (motivo de reapertura) y fecha. Historial de cierre/reapertura. |
 | `KanbanBoard` | Propietario OneToOne y versión optimista (comienza en 0). Todas las operaciones se restringen al propietario, incluida coordinación. |
 | `KanbanTask` | Tablero, título (160), descripción, estado validado (`pending`/`in_progress`/`done`), posición, archivo reversible y timestamps. Orden persistente por columna/archivo. |
+| `ContentPlan` | Propietario, materia, año, grado, título, versión (inicial 1), asignaciones M2M. Único por propietario/contexto/título; secciones compatibles comparten definición, no progreso. |
+| `ContentNode` | Plan, padre opcional (`PROTECT`), nivel validado Unidad/Tema/Subtema, título, descripción, posición entre hermanos y archivo. Identidad/padre/nivel estables tras creación por API. |
+| `ContentProgress` | Nodo + asignación únicos (`PROTECT`); estado Pendiente/En desarrollo/Finalizado, inicio, finalización y próximo paso. Una fila por contenido seguido/sección. |
+| `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:
+
+- E6 curricular: jerarquía y compatibilidad docente/materia/grado/año validadas en servidor. Solo hojas activas de tipo tema/subtema reciben progreso manual; padres resumen hojas activas. El archivo de antecesor no borra el archivo individual de descendientes ni el historial. Versión de plan y bloqueo del propietario serializan escrituras; no se convierten temas con seguimiento en padres.
 
 - Claves foráneas con `PROTECT`: no se borra historia académica al eliminar un año, sección, materia, usuario o matrícula relacionados.
 - El año de matrícula y asignación siempre procede de la sección; el cliente no puede imponerlo.

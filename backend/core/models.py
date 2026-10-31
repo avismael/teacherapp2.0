@@ -557,3 +557,81 @@ class KanbanTask(models.Model):
                 name="kanban_task_status_valid",
             )
         ]
+
+
+class ContentPlan(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT)
+    grade = models.CharField(max_length=30)
+    title = models.CharField(max_length=160)
+    assignments = models.ManyToManyField(Assignment, related_name="content_plans")
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["title", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "subject", "academic_year", "grade", "title"],
+                name="unique_owner_content_plan_context_title",
+            )
+        ]
+
+
+class ContentNode(models.Model):
+    KIND_CHOICES = [("unit", "Unidad"), ("topic", "Tema"), ("subtopic", "Subtema")]
+    plan = models.ForeignKey(ContentPlan, on_delete=models.PROTECT, related_name="nodes")
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    position = models.PositiveIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=["unit", "topic", "subtopic"]),
+                name="content_node_kind_valid",
+            )
+        ]
+
+
+class ContentProgress(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pendiente"),
+        ("in_progress", "En desarrollo"),
+        ("completed", "Finalizado"),
+    ]
+    node = models.ForeignKey(ContentNode, on_delete=models.PROTECT, related_name="progress")
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    started_on = models.DateField(null=True, blank=True)
+    finished_on = models.DateField(null=True, blank=True)
+    next_step = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["node", "assignment"], name="unique_content_progress_section"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "in_progress", "completed"]),
+                name="content_progress_status_valid",
+            ),
+        ]
+
+
+class ContentFollowUp(models.Model):
+    progress = models.ForeignKey(ContentProgress, on_delete=models.PROTECT, related_name="history")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    from_status = models.CharField(max_length=20)
+    to_status = models.CharField(max_length=20)
+    note = models.TextField(blank=True)
+    next_step = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]

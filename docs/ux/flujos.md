@@ -10,7 +10,7 @@ Diseño previsto en español, con contexto de año/sección/materia visible. Mos
 | E3 | Elegir período/evaluación → ingresar notas → guardar → revisar cálculo explicado. | Regla no configurada, nota inválida y resultado pendiente. |
 | E4 | Crear rúbrica/aplicar valoración; registrar recuperación; importar CSV → previsualizar → confirmar. | Errores por fila y repetición de importación. |
 | E5 | Seleccionar reporte → contrastar → cerrar → consultar versión cerrada. | Cierre bloqueado por pendientes; reapertura con permiso y motivo. |
-| E6 | Mi tablero → crear/editar → Pendiente/En curso/Hecho → ordenar con Subir/Bajar → archivar/restaurar. | Vacío, carga/reintento, error conserva estado confirmado; conflicto 409 exige recargar preservando borrador. Operable por teclado sin arrastrar. |
+| E6 | Contenidos → crear plan común para secciones compatibles → Unidad/Tema/Subtema → elegir sección → mapa/tablero/comparativo → estado y seguimiento. Tareas personales previas conservadas. | Padres derivados, orden curricular estable, archivo reversible; vacío/carga/reintento y conflicto 409 sin sobrescritura; borrador conservado, teclado sin arrastrar. |
 | E7 | Elegir ámbito autorizado → redactar entrada → guardar → consultar historial. | Visibilidad explícita y acceso denegado a entrada ajena. |
 | E8 | Revisar datos migrados → ejecutar jornada piloto → reportar incidencia → validar adopción. | Discrepancia visible, soporte y reversión acordada. |
 

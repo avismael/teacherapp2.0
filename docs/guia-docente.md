@@ -59,11 +59,20 @@ En **Tus grupos** puede abrir **Reporte** de una asignación o, dentro de notas,
 
 Para **cerrar**, el período debe tener al menos una evaluación, pesos que sumen 100% y ninguna nota pendiente. Pulse **Cerrar período** y confirme: mientras esté cerrado no se podrán modificar notas, rúbricas, recuperaciones ni importar CSV. Si necesita corregir, pulse **Reabrir período**, escriba el **motivo** (obligatorio) y confirme; queda registrado en el historial con su nombre y la fecha. No busque rutas alternativas de edición con el período cerrado.
 
-## E6 — Organizar tareas
+## E6 — Seguir el desarrollo de contenidos
 
-Abra **Mi tablero** en la navegación. Escriba el título y, si lo necesita, una descripción; pulse **Crear tarea**. Use **Editar** y **Guardar tarea** para corregir el texto. Cada tarjeta permite elegir **Pendiente**, **En curso** o **Hecho** mediante «Mover a»; **Subir/Bajar** ordena dentro de la columna. Todo funciona con Tab, flechas y Enter, sin arrastrar.
+1. Abra **Contenidos** → **Nueva planificación compartida**. Ponga un nombre y seleccione sus secciones de la misma materia, grado y año. La estructura se define una vez; el avance de cada grupo es independiente.
+2. En **Organizar contenidos y secciones**, añada **unidades**, luego **temas** dentro de cada unidad y, si lo necesita, **subtemas** dentro de los temas. Use **Editar contenido** y **Subir/Bajar** para ajustar textos y orden del programa. Puede vincular más secciones compatibles sin volver a escribir los contenidos.
+3. Elija la **Sección de seguimiento**. En **Mapa ordenado** verá la secuencia completa; en **Tablero por sección**, los temas sin subtemas y subtemas se distribuyen en **Pendiente**, **En desarrollo** y **Finalizado**. Finalizado significa que terminó de desarrollar ese contenido, no una evaluación del dominio del grupo.
+4. Cambie el estado de un tema sin hijos o de un subtema. El estado de temas con hijos y de unidades se calcula automáticamente: todas sus hojas finalizadas → Finalizado; alguna iniciada/finalizada → En desarrollo; ninguna iniciada → Pendiente. Mover de estado no cambia el orden del programa.
+5. Pulse **Seguimiento** para registrar una anotación y el próximo paso. Se conservan inicio, finalización, autor, fecha e historial de cambios. Retomar un contenido conserva la historia y limpia su fecha final actual.
+6. Abra **Comparativo** para ver en qué punto está cada sección sobre la misma planificación. Finalizar en A no cambia B.
 
-**Archivar** conserva el contenido; en **Ver archivadas** puede **Restaurar** al final de su columna. Las tareas son privadas incluso frente a coordinación y no alteran notas, asistencia ni cierres. Espere la confirmación del servidor. Si falla la conexión, el movimiento no se muestra como guardado y puede reintentarlo; si otra sesión cambió el tablero, **Recargar tablero** permite revisar el estado real antes de continuar. El formulario conserva el borrador durante ese conflicto mientras siga abierto.
+**Archivo:** archivar una unidad o tema oculta sus descendientes del mapa/avance activo, sin borrar historia. En **Ver contenidos archivados**, restaure primero el superior; un hijo archivado individualmente mantiene ese estado. Un tema ya seguido no se puede convertir en padre ocultando su avance: consérvelo y cree otro tema para ampliar la planificación.
+
+**Guardado:** espere la confirmación del servidor. Si falla la red, el estado confirmado se conserva y puede reintentar. Ante conflicto, **Recargar planificación** permite revisar lo guardado por otra sesión; conserva su borrador local mientras siga en la pantalla. Las planificaciones son privadas y solo permiten seguimiento de asignaciones propias vinculadas. No cambian notas, asistencia ni cierres.
+
+**Tareas personales:** el tablero anterior sigue disponible con sus tareas y funciones de archivo/restauración. No se convirtió automáticamente ninguna tarea en contenido curricular.
 
 ## E7 — Registrar seguimiento
 
