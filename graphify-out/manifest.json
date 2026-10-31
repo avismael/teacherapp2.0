@@ -1,25 +1,29 @@
 {
-  "graphifyy_version": "0.9.82",
+  "graphifyy_version": "0.9.99",
   "mode": "AST + enlaces documentales EXTRACTED + semántica del anfitrión validada",
   "files": {
     "AGENTS.md": {
-      "sha256": "e0fed6851f211ecd43652a4bff7cb326becb5984d75663826c76c58b28481dc7",
+      "sha256": "04291d76504dbaed54bd24baac72bba9e794bb068e41aa9ee3864fb2f0930fd0",
       "kind": "document"
     },
     "README.md": {
-      "sha256": "c532464860e7c8f4dab6570a6df517cf7ea035ffb716ec60672f4a4cc8927806",
+      "sha256": "4fe7503f40ff09b78aa0332371ba02fa422eb788187627eb796d7b419159e0a1",
       "kind": "document"
     },
     "backend/README.md": {
-      "sha256": "e45fdba2d07c758bc53b9982a658218b634197a3db8abeffc7d6186f2b550714",
+      "sha256": "d7f34af4c629f09aff0c0c1d47a7112f565ec47a29a2e863b2551471273acede",
       "kind": "document"
     },
     "backend/config/__init__.py": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "kind": "code"
     },
+    "backend/config/csrf.py": {
+      "sha256": "b94401c17e84a6a9e27907f78fd3fab0b7e03b111637d8d071d17344174adb5a",
+      "kind": "code"
+    },
     "backend/config/settings.py": {
-      "sha256": "c365f5fd1b634db16fd2b3d7709b75bef4b5af9bb42a3c7f997bf7ec35978da2",
+      "sha256": "5fef9b5f714930ecc7be640afaacc1324ace45cad7e6d9919a17b0df69534f48",
       "kind": "code"
     },
     "backend/config/urls.py": {
@@ -34,8 +38,64 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "kind": "code"
     },
+    "backend/core/admin.py": {
+      "sha256": "39ea0319b1169dd4b8188d4f93ce4f3ef90c4cda6669ee2b5e19c610f9b1a19e",
+      "kind": "code"
+    },
+    "backend/core/api.py": {
+      "sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd",
+      "kind": "code"
+    },
     "backend/core/apps.py": {
       "sha256": "bf5ed4638a9bab73339adcd2ba6542beda0edb0ac40103855bc189a89ca75e84",
+      "kind": "code"
+    },
+    "backend/core/authentication.py": {
+      "sha256": "f6ea1797a977c464d5c563b5d4b39b7d640d97d9c1ab2ccb8c50793e4201bc16",
+      "kind": "code"
+    },
+    "backend/core/exceptions.py": {
+      "sha256": "ec4f8fe58ef0080a0e5a18536046c514639ba8c3cceef373c482c877de4fbb6e",
+      "kind": "code"
+    },
+    "backend/core/management/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "code"
+    },
+    "backend/core/management/commands/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "code"
+    },
+    "backend/core/management/commands/seed_demo.py": {
+      "sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535",
+      "kind": "code"
+    },
+    "backend/core/migrations/0001_initial.py": {
+      "sha256": "0454bf146edbf6138e3acfdda5be1c2f3f5fcd66e9bac9a0f4fda9b923f13f30",
+      "kind": "code"
+    },
+    "backend/core/migrations/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "kind": "code"
+    },
+    "backend/core/models.py": {
+      "sha256": "acb8bc112c065e0a50d29d216005d41f2cc4546e0b00dab0f18f5a445da5c5cf",
+      "kind": "code"
+    },
+    "backend/core/pagination.py": {
+      "sha256": "31c6754d36be5c462580f291d85e58a4ab00f126a09c67524e55208938187e33",
+      "kind": "code"
+    },
+    "backend/core/permissions.py": {
+      "sha256": "5754c94bd48e825022631b92ae4ce2c9bc7557e51e95a6e2b47f4ea204fad192",
+      "kind": "code"
+    },
+    "backend/core/serializers.py": {
+      "sha256": "4b9baaf9b4c56fbedbb890e78b0e7066f6320c8cd8aa00f92c74f3f7397512ed",
+      "kind": "code"
+    },
+    "backend/core/test_e1.py": {
+      "sha256": "86ccb4ecc229c53e8598a90ae7a5986fab4fbd43746e93413e9a957be7c59dc4",
       "kind": "code"
     },
     "backend/core/tests.py": {
@@ -43,7 +103,7 @@
       "kind": "code"
     },
     "backend/core/urls.py": {
-      "sha256": "6d8138763a758df1219e7f374a5ba5df99bad14a57f3dce68a5f15a0ae362787",
+      "sha256": "0c8ba092fe9dd941740304e7630145231fd91be48891c9fef18b93bc41b3c48c",
       "kind": "code"
     },
     "backend/core/views.py": {
@@ -55,7 +115,7 @@
       "kind": "code"
     },
     "docs/INDEX.md": {
-      "sha256": "815d334746ff0f91e3ec7fe0f1ec06b91b6e7ff351030e1847a8092320ec7354",
+      "sha256": "04074730268b6fa4be05ae8b436a91d87a645e6caf294153e0ba90ea181a7f72",
       "kind": "document"
     },
     "docs/acceptance/E0.md": {
@@ -63,7 +123,7 @@
       "kind": "document"
     },
     "docs/acceptance/E1.md": {
-      "sha256": "331e2ff14614c239b6b219dfd162e6d4433ea94bbbf01444b71df7b348a0f576",
+      "sha256": "6d6a520d89ce244daafbe3f27609560ac070dfad77553dc2a9ddf9c06333c75d",
       "kind": "document"
     },
     "docs/acceptance/E2.md": {
@@ -94,28 +154,36 @@
       "sha256": "749d310136e04bce8e07448f663cedcbaed903511f01caf2ad23a7b1c9aa2177",
       "kind": "document"
     },
+    "docs/api-e1.md": {
+      "sha256": "080348b06cc9271e508e97e8dedcbd4ce908dbed896f5f6619aae62fe6fc070c",
+      "kind": "document"
+    },
     "docs/arquitectura.md": {
       "sha256": "40cc0d8cc3868a9082ba42beb8891028b0565dad9757b9a48b9fb4b727d33121",
       "kind": "document"
     },
     "docs/context/CHANGELOG.md": {
-      "sha256": "0f0eace9b4d2811a00d57b4eef56e1ca8688a3c28029bab66c5fb35b83380e74",
+      "sha256": "9c8051f9a9cbb7ceb7a316e7074c868b7181fec4d497240c269f7fd033f437ad",
       "kind": "document"
     },
     "docs/decisions/0001-stack.md": {
       "sha256": "c624792cb653343af8c4417364038e54c8dec2a7a2c2a7cc89bc8a4ca1bb5989",
       "kind": "document"
     },
+    "docs/decisions/0002-e1-acceso-matricula.md": {
+      "sha256": "1f1162e43e836a4ee8c30223ebcc34f91d8f7af73349dda485125a4f25f1ab80",
+      "kind": "document"
+    },
     "docs/desarrollo.md": {
-      "sha256": "0709bbc05c846f99ce9b38a233b400fa82a503195c609d02d3b7c1fc753d32de",
+      "sha256": "2585be94ce22d0598529c64c6085171fd46122c342b0eafa7f3eb33511c874c1",
       "kind": "document"
     },
     "docs/despliegue.md": {
-      "sha256": "bab30d50071b912b5052cceee9b9ad1796aeb7a9cc8768c8b0e5fe636105c030",
+      "sha256": "91013eaf8fa01b5c4d9ec2f6c3c7cffdd18d5762573eaefb43bd28d8ec1f8dc9",
       "kind": "document"
     },
     "docs/guia-docente.md": {
-      "sha256": "907c0e7ece231dcc278498ca5c0c86760ec268bc7adff9c926e339599efa322a",
+      "sha256": "4522f7940fde6d03d54324827accd0938b2670b5ea011710f7a0e294c583f72a",
       "kind": "document"
     },
     "docs/migracion.md": {
@@ -123,7 +191,7 @@
       "kind": "document"
     },
     "docs/modelo-datos.md": {
-      "sha256": "15704005e7fe93370ac2ab6d8c76cec9b796edc49295279bceb2823d7fff6ca9",
+      "sha256": "682a3a2e4c512754b0293f1accb81a7c3257a5e6cd95ef323344a9f335bca519",
       "kind": "document"
     },
     "docs/operacion.md": {
@@ -135,7 +203,7 @@
       "kind": "document"
     },
     "docs/permisos.md": {
-      "sha256": "88c68ec296cb0c13d3d28304f9cf1bc8bb3737a9e688388d07c2e9ede2204087",
+      "sha256": "27031ff4c5dbfc71ba562a304eb4232e870a75314b627fc1c396aea23162df09",
       "kind": "document"
     },
     "docs/producto.md": {
@@ -147,11 +215,11 @@
       "kind": "document"
     },
     "docs/requisitos.md": {
-      "sha256": "db43d98bafd66ef60b8c083cc83c5f3a74b9c585bf82ce2a38cb6064c1d1c40c",
+      "sha256": "eec39c9314084c6bb911cbd4dc5d202937a94fd8d3a0ba65178ba93a973cbd29",
       "kind": "document"
     },
     "docs/roadmap.md": {
-      "sha256": "a78ffa6dffebd4cf588ba823a25cb0768fe00445ff35b733b967a02baa979db2",
+      "sha256": "dfac36566d181bac0f89d185250a183620daf4760cf646c6f00172190f584ec7",
       "kind": "document"
     },
     "docs/tasks/E0.md": {
@@ -159,7 +227,7 @@
       "kind": "document"
     },
     "docs/tasks/E1.md": {
-      "sha256": "ba5a1e394f3e552276954b98523f30539f8890ec069f15110d9f0abdaebb82d3",
+      "sha256": "20c29d97400952a3566619b17cb35f85d41c093bc8d179d43ada190033be75cd",
       "kind": "document"
     },
     "docs/tasks/E2.md": {
@@ -191,7 +259,7 @@
       "kind": "document"
     },
     "docs/tasks/README.md": {
-      "sha256": "7bb1d8886ca7bd4d3af61a84413ea9ab2cffbeb4d1b38623e305827894a5f371",
+      "sha256": "6dbcfdf4a67852cdc5f4610039ccf9921aab89ad45118b3038a4050a0cced073",
       "kind": "document"
     },
     "docs/ux/flujos.md": {
@@ -202,8 +270,16 @@
       "sha256": "18a082265eb704fac8bbbaffa214e1864d29b0ada6bf0a8c46e5754697e3fe49",
       "kind": "document"
     },
+    "frontend/src/App.test.tsx": {
+      "sha256": "60d74141debf91e0f30a4014a74edeb10d8c582cd8dad1903b654030c8980141",
+      "kind": "code"
+    },
     "frontend/src/App.tsx": {
-      "sha256": "4b22724973532b4c29c56d97956abe2774bea9fcceb083ea09fbc6c56a41b1e5",
+      "sha256": "6e58b926088eb29ae5aa232af31bb52e844d4e46207317208552df33cf3da091",
+      "kind": "code"
+    },
+    "frontend/src/components/admin-home.tsx": {
+      "sha256": "367fd36b0a77ba0268cc9e327bf7756bec9f25a00b064a44af6d5483aee2dcf7",
       "kind": "code"
     },
     "frontend/src/components/health-panel.test.tsx": {
@@ -214,6 +290,14 @@
       "sha256": "af3a98a3526def7dcf8408915d1ef1d4d0bd7366866a6b774fe4f368ee02102d",
       "kind": "code"
     },
+    "frontend/src/components/login-page.tsx": {
+      "sha256": "e4b798a773b8405f3d0fde474f9be557966d12c3c0a65b11b1230bfa82c97fed",
+      "kind": "code"
+    },
+    "frontend/src/components/teacher-home.tsx": {
+      "sha256": "ea23ca51a1be8ae61d2e2a002dcffc57d3689d9ea27a7ffe649bfc4310bfe768",
+      "kind": "code"
+    },
     "frontend/src/components/ui/badge.tsx": {
       "sha256": "4822ae5eed72c1cb6da2e0ea96eb99d02d5ff15f6e9e64ff6887fdfaad314fb4",
       "kind": "code"
@@ -222,20 +306,32 @@
       "sha256": "b2844d5a119b85fafd7dc1cd145288f1e45bd3032e66d2283e71dd766e4510a1",
       "kind": "code"
     },
+    "frontend/src/lib/api.ts": {
+      "sha256": "b2cad788e4d4c62390b9d8c28137542aeb35ae313a7814b183b81a9804dabeb7",
+      "kind": "code"
+    },
+    "frontend/src/lib/auth.tsx": {
+      "sha256": "01396fa9875ee6e1df040838819611ac2da40ae0789c57f4ac9d5776a56c156e",
+      "kind": "code"
+    },
     "frontend/src/lib/utils.ts": {
       "sha256": "e46429536f43f5910f5b2b0c50bb2769b510a4558bb4b5d20a3b0a9091dbf7c3",
       "kind": "code"
     },
     "frontend/src/main.tsx": {
-      "sha256": "07ddc2935ae2240e96f17208c752f88970f60ec80d5a04ccbaf6f2e50cf7b28f",
+      "sha256": "ae1bf0efeb1ce50e4da4cbe24d86b154fe39167ec6abfc2200d876bc5e36ecc9",
       "kind": "code"
     },
     "frontend/src/test/setup.ts": {
       "sha256": "c8b41359f6ea9ba0e95967c27a9fe97abde2a5f7e6d2319e545f271ca52689f1",
       "kind": "code"
     },
+    "frontend/src/types.ts": {
+      "sha256": "52b53b937941e03a3e5147e6f027aed0584472565cf368872fa152cd53544636",
+      "kind": "code"
+    },
     "frontend/vite.config.ts": {
-      "sha256": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508",
+      "sha256": "56e44a4b56203881a2789032cc24e55cb448028ed234c3ffc31f698dc85389d6",
       "kind": "code"
     },
     "scripts/check-docs.py": {
@@ -247,9 +343,9 @@
       "kind": "code"
     },
     "scripts/smoke-production.py": {
-      "sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8",
+      "sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1",
       "kind": "code"
     }
   },
-  "host_semantic_sha256": "2928ff32245838175d4a89d88ddd6e9ce370370e7363184adaba31f1f5eca7ce"
+  "host_semantic_sha256": "a70783e861edfc78960b222e7656f9fe3d5396a80c8d87dfce846d541adf4c4f"
 }

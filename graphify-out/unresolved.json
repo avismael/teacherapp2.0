@@ -3,9 +3,9 @@
     "link": "docs/graph.md",
     "reason": "missing_or_excluded_or_non_document",
     "source_file": "README.md",
-    "source_location": "README.md:42",
-    "source_line": 42,
-    "source_sha256": "c532464860e7c8f4dab6570a6df517cf7ea035ffb716ec60672f4a4cc8927806",
+    "source_location": "README.md:52",
+    "source_line": 52,
+    "source_sha256": "4fe7503f40ff09b78aa0332371ba02fa422eb788187627eb796d7b419159e0a1",
     "evidence": "- [Grafo y continuidad del contexto](docs/graph.md)"
   }
 ]

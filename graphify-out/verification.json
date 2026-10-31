@@ -1,8 +1,8 @@
 {
-  "source_count": 62,
+  "source_count": 86,
   "source_kinds": {
-    "document": 40,
-    "code": 22
+    "document": 42,
+    "code": 44
   },
   "hashes_match": true,
   "semantic_snapshot_hash_matches": true,
@@ -17,46 +17,69 @@
   ],
   "html_document_present": true,
   "technical_e0_criteria_with_recorded_result": 4,
-  "graph_nodes": 263,
-  "graph_edges": 607,
-  "extraction_nodes": 223,
-  "extraction_edges": 711,
+  "technical_e1_criteria_with_recorded_result": 3,
+  "graph_nodes": 517,
+  "graph_edges": 1222,
+  "extraction_nodes": 461,
+  "extraction_edges": 1364,
   "node_methods": {
-    "document_links": 40,
+    "document_links": 42,
     "explicit_identifier": 92,
-    "graphify_ast": 69,
-    "host_semantic": 22
+    "graphify_ast": 286,
+    "host_semantic": 41
   },
   "edge_methods": {
-    "document_links": 451,
-    "graphify_ast": 162,
-    "host_semantic": 98
+    "document_links": 510,
+    "graphify_ast": 674,
+    "host_semantic": 180
   },
   "semantic_confidences": {
-    "EXTRACTED": 85,
-    "INFERRED": 13
+    "EXTRACTED": 155,
+    "INFERRED": 25
   },
-  "ast_nodes": 69,
+  "ast_nodes": 286,
   "ast_sources": {
     "backend/config/__init__.py": 1,
+    "backend/config/csrf.py": 2,
     "backend/config/settings.py": 3,
     "backend/config/urls.py": 1,
     "backend/config/wsgi.py": 1,
     "backend/core/__init__.py": 1,
+    "backend/core/admin.py": 7,
+    "": 16,
+    "backend/core/api.py": 25,
     "backend/core/apps.py": 2,
-    "": 7,
+    "backend/core/authentication.py": 4,
+    "backend/core/exceptions.py": 2,
+    "backend/core/management/__init__.py": 1,
+    "backend/core/management/commands/__init__.py": 1,
+    "backend/core/management/commands/seed_demo.py": 4,
+    "backend/core/migrations/0001_initial.py": 2,
+    "backend/core/migrations/__init__.py": 1,
+    "backend/core/models.py": 23,
+    "backend/core/pagination.py": 2,
+    "backend/core/permissions.py": 17,
+    "backend/core/serializers.py": 30,
+    "backend/core/test_e1.py": 20,
     "backend/core/tests.py": 11,
     "backend/core/urls.py": 1,
     "backend/core/views.py": 4,
     "backend/manage.py": 2,
-    "frontend/src/App.tsx": 3,
+    "frontend/src/App.test.tsx": 7,
+    "frontend/src/App.tsx": 9,
+    "frontend/src/components/admin-home.tsx": 16,
     "frontend/src/components/health-panel.test.tsx": 3,
     "frontend/src/components/health-panel.tsx": 5,
+    "frontend/src/components/login-page.tsx": 3,
+    "frontend/src/components/teacher-home.tsx": 7,
     "frontend/src/components/ui/badge.tsx": 3,
     "frontend/src/components/ui/button.tsx": 4,
+    "frontend/src/lib/api.ts": 9,
+    "frontend/src/lib/auth.tsx": 6,
     "frontend/src/lib/utils.ts": 2,
     "frontend/src/main.tsx": 1,
     "frontend/src/test/setup.ts": 1,
+    "frontend/src/types.ts": 13,
     "frontend/vite.config.ts": 1,
     "scripts/check-docs.py": 2,
     "scripts/dev-local.py": 4,
@@ -67,6 +90,9 @@
     "backend/config/urls.py",
     "backend/config/wsgi.py",
     "backend/core/__init__.py",
+    "backend/core/management/__init__.py",
+    "backend/core/management/commands/__init__.py",
+    "backend/core/migrations/__init__.py",
     "backend/core/urls.py",
     "frontend/src/main.tsx",
     "frontend/src/test/setup.ts",
@@ -76,9 +102,25 @@
   "code_without_any_ast_node": [],
   "empty_code_files": [
     "backend/config/__init__.py",
-    "backend/core/__init__.py"
+    "backend/core/__init__.py",
+    "backend/core/management/__init__.py",
+    "backend/core/management/commands/__init__.py",
+    "backend/core/migrations/__init__.py"
   ],
   "dangling_raw_edges": [
+    {
+      "source": "backend_config_csrf",
+      "target": "django_http",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/config/csrf.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "b94401c17e84a6a9e27907f78fd3fab0b7e03b111637d8d071d17344174adb5a"
+    },
     {
       "source": "backend_config_settings",
       "target": "os",
@@ -90,7 +132,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "c365f5fd1b634db16fd2b3d7709b75bef4b5af9bb42a3c7f997bf7ec35978da2"
+      "source_sha256": "5fef9b5f714930ecc7be640afaacc1324ace45cad7e6d9919a17b0df69534f48"
     },
     {
       "source": "backend_config_settings",
@@ -103,7 +145,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "c365f5fd1b634db16fd2b3d7709b75bef4b5af9bb42a3c7f997bf7ec35978da2"
+      "source_sha256": "5fef9b5f714930ecc7be640afaacc1324ace45cad7e6d9919a17b0df69534f48"
     },
     {
       "source": "backend_config_settings",
@@ -116,7 +158,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "c365f5fd1b634db16fd2b3d7709b75bef4b5af9bb42a3c7f997bf7ec35978da2"
+      "source_sha256": "5fef9b5f714930ecc7be640afaacc1324ace45cad7e6d9919a17b0df69534f48"
     },
     {
       "source": "backend_config_settings",
@@ -129,7 +171,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "c365f5fd1b634db16fd2b3d7709b75bef4b5af9bb42a3c7f997bf7ec35978da2"
+      "source_sha256": "5fef9b5f714930ecc7be640afaacc1324ace45cad7e6d9919a17b0df69534f48"
     },
     {
       "source": "backend_config_urls",
@@ -184,6 +226,136 @@
       "source_sha256": "eb7f8735b681c167c367035512691ea8a41bf6986db9fc43c28c51f3841ecac4"
     },
     {
+      "source": "backend_core_admin",
+      "target": "django_contrib",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/admin.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "39ea0319b1169dd4b8188d4f93ce4f3ef90c4cda6669ee2b5e19c610f9b1a19e"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "django_contrib_auth",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "django_middleware_csrf",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "django_utils_decorators",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "django_views_decorators_csrf",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "rest_framework",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "rest_framework_decorators",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "rest_framework_permissions",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "rest_framework_response",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L8",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
+      "source": "backend_core_api",
+      "target": "rest_framework_views",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/api.py",
+      "source_location": "L9",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "712d893429c8701e8b3652439df587531eb19e191ebd9de6cbb658fc447dd2bd"
+    },
+    {
       "source": "backend_core_apps",
       "target": "django_apps",
       "relation": "imports_from",
@@ -195,6 +367,344 @@
       "_origin": "ast",
       "extraction_method": "graphify_ast",
       "source_sha256": "bf5ed4638a9bab73339adcd2ba6542beda0edb0ac40103855bc189a89ca75e84"
+    },
+    {
+      "source": "backend_core_authentication",
+      "target": "rest_framework_authentication",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/authentication.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "f6ea1797a977c464d5c563b5d4b39b7d640d97d9c1ab2ccb8c50793e4201bc16"
+    },
+    {
+      "source": "backend_core_exceptions",
+      "target": "rest_framework_views",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/exceptions.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "ec4f8fe58ef0080a0e5a18536046c514639ba8c3cceef373c482c877de4fbb6e"
+    },
+    {
+      "source": "backend_core_management_commands_seed_demo",
+      "target": "os",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/management/commands/seed_demo.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535"
+    },
+    {
+      "source": "backend_core_management_commands_seed_demo",
+      "target": "django_conf",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/management/commands/seed_demo.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535"
+    },
+    {
+      "source": "backend_core_management_commands_seed_demo",
+      "target": "django_contrib_auth",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/management/commands/seed_demo.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535"
+    },
+    {
+      "source": "backend_core_management_commands_seed_demo",
+      "target": "django_contrib_auth_models",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/management/commands/seed_demo.py",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535"
+    },
+    {
+      "source": "backend_core_management_commands_seed_demo",
+      "target": "django_core_management_base",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/management/commands/seed_demo.py",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535"
+    },
+    {
+      "source": "backend_core_management_commands_seed_demo",
+      "target": "django_utils_crypto",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/management/commands/seed_demo.py",
+      "source_location": "L7",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "1e3641b26366bba190f524a7c974bb642ffdd02d1dced0004bc8a5ed13897535"
+    },
+    {
+      "source": "backend_core_migrations_0001_initial",
+      "target": "django_db_models_deletion",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/migrations/0001_initial.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "0454bf146edbf6138e3acfdda5be1c2f3f5fcd66e9bac9a0f4fda9b923f13f30"
+    },
+    {
+      "source": "backend_core_migrations_0001_initial",
+      "target": "django_conf",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/migrations/0001_initial.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "0454bf146edbf6138e3acfdda5be1c2f3f5fcd66e9bac9a0f4fda9b923f13f30"
+    },
+    {
+      "source": "backend_core_migrations_0001_initial",
+      "target": "django_db",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/migrations/0001_initial.py",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "0454bf146edbf6138e3acfdda5be1c2f3f5fcd66e9bac9a0f4fda9b923f13f30"
+    },
+    {
+      "source": "backend_core_models",
+      "target": "django_conf",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/models.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "acb8bc112c065e0a50d29d216005d41f2cc4546e0b00dab0f18f5a445da5c5cf"
+    },
+    {
+      "source": "backend_core_models",
+      "target": "django_core_exceptions",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/models.py",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "acb8bc112c065e0a50d29d216005d41f2cc4546e0b00dab0f18f5a445da5c5cf"
+    },
+    {
+      "source": "backend_core_models",
+      "target": "django_db",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/models.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "acb8bc112c065e0a50d29d216005d41f2cc4546e0b00dab0f18f5a445da5c5cf"
+    },
+    {
+      "source": "backend_core_models",
+      "target": "django_db_models",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/models.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "acb8bc112c065e0a50d29d216005d41f2cc4546e0b00dab0f18f5a445da5c5cf"
+    },
+    {
+      "source": "backend_core_pagination",
+      "target": "rest_framework_pagination",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/pagination.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "31c6754d36be5c462580f291d85e58a4ab00f126a09c67524e55208938187e33"
+    },
+    {
+      "source": "backend_core_permissions",
+      "target": "rest_framework_permissions",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/permissions.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "5754c94bd48e825022631b92ae4ce2c9bc7557e51e95a6e2b47f4ea204fad192"
+    },
+    {
+      "source": "backend_core_serializers",
+      "target": "django_contrib_auth",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/serializers.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "4b9baaf9b4c56fbedbb890e78b0e7066f6320c8cd8aa00f92c74f3f7397512ed"
+    },
+    {
+      "source": "backend_core_serializers",
+      "target": "django_contrib_auth_models",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/serializers.py",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "4b9baaf9b4c56fbedbb890e78b0e7066f6320c8cd8aa00f92c74f3f7397512ed"
+    },
+    {
+      "source": "backend_core_serializers",
+      "target": "django_core_exceptions",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/serializers.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "4b9baaf9b4c56fbedbb890e78b0e7066f6320c8cd8aa00f92c74f3f7397512ed"
+    },
+    {
+      "source": "backend_core_serializers",
+      "target": "rest_framework",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/serializers.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "4b9baaf9b4c56fbedbb890e78b0e7066f6320c8cd8aa00f92c74f3f7397512ed"
+    },
+    {
+      "source": "backend_core_test_e1",
+      "target": "json",
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/test_e1.py",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "86ccb4ecc229c53e8598a90ae7a5986fab4fbd43746e93413e9a957be7c59dc4"
+    },
+    {
+      "source": "backend_core_test_e1",
+      "target": "django_contrib_auth",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/test_e1.py",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "86ccb4ecc229c53e8598a90ae7a5986fab4fbd43746e93413e9a957be7c59dc4"
+    },
+    {
+      "source": "backend_core_test_e1",
+      "target": "django_contrib_auth_models",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/test_e1.py",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "86ccb4ecc229c53e8598a90ae7a5986fab4fbd43746e93413e9a957be7c59dc4"
+    },
+    {
+      "source": "backend_core_test_e1",
+      "target": "django_test",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/test_e1.py",
+      "source_location": "L5",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "86ccb4ecc229c53e8598a90ae7a5986fab4fbd43746e93413e9a957be7c59dc4"
+    },
+    {
+      "source": "backend_core_test_e1",
+      "target": "django_urls",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/test_e1.py",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "86ccb4ecc229c53e8598a90ae7a5986fab4fbd43746e93413e9a957be7c59dc4"
     },
     {
       "source": "backend_core_tests",
@@ -259,7 +769,20 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "6d8138763a758df1219e7f374a5ba5df99bad14a57f3dce68a5f15a0ae362787"
+      "source_sha256": "0c8ba092fe9dd941740304e7630145231fd91be48891c9fef18b93bc41b3c48c"
+    },
+    {
+      "source": "backend_core_urls",
+      "target": "rest_framework_routers",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "backend/core/urls.py",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "0c8ba092fe9dd941740304e7630145231fd91be48891c9fef18b93bc41b3c48c"
     },
     {
       "source": "backend_core_views",
@@ -353,8 +876,47 @@
       "source_sha256": "cd72243a661590a6b54a22e6a1afe7066d0a17b1187f4e083ff8e69d804b708b"
     },
     {
+      "source": "frontend_src_app_test",
+      "target": "ref_testing_library_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/App.test.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "60d74141debf91e0f30a4014a74edeb10d8c582cd8dad1903b654030c8980141"
+    },
+    {
+      "source": "frontend_src_app_test",
+      "target": "ref_testing_library_user_event",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/App.test.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "60d74141debf91e0f30a4014a74edeb10d8c582cd8dad1903b654030c8980141"
+    },
+    {
+      "source": "frontend_src_app_test",
+      "target": "ref_vitest",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/App.test.tsx",
+      "source_location": "L3",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "60d74141debf91e0f30a4014a74edeb10d8c582cd8dad1903b654030c8980141"
+    },
+    {
       "source": "frontend_src_app",
-      "target": "ref_lucide_react",
+      "target": "ref_react",
       "relation": "imports_from",
       "context": "import",
       "confidence": "EXTRACTED",
@@ -363,7 +925,46 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "4b22724973532b4c29c56d97956abe2774bea9fcceb083ea09fbc6c56a41b1e5"
+      "source_sha256": "6e58b926088eb29ae5aa232af31bb52e844d4e46207317208552df33cf3da091"
+    },
+    {
+      "source": "frontend_src_app",
+      "target": "ref_lucide_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/App.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "6e58b926088eb29ae5aa232af31bb52e844d4e46207317208552df33cf3da091"
+    },
+    {
+      "source": "frontend_src_components_admin_home",
+      "target": "ref_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/admin-home.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "367fd36b0a77ba0268cc9e327bf7756bec9f25a00b064a44af6d5483aee2dcf7"
+    },
+    {
+      "source": "frontend_src_components_admin_home",
+      "target": "ref_lucide_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/admin-home.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "367fd36b0a77ba0268cc9e327bf7756bec9f25a00b064a44af6d5483aee2dcf7"
     },
     {
       "source": "frontend_src_components_health_panel_test",
@@ -429,6 +1030,58 @@
       "_origin": "ast",
       "extraction_method": "graphify_ast",
       "source_sha256": "af3a98a3526def7dcf8408915d1ef1d4d0bd7366866a6b774fe4f368ee02102d"
+    },
+    {
+      "source": "frontend_src_components_login_page",
+      "target": "ref_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/login-page.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "e4b798a773b8405f3d0fde474f9be557966d12c3c0a65b11b1230bfa82c97fed"
+    },
+    {
+      "source": "frontend_src_components_login_page",
+      "target": "ref_lucide_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/login-page.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "e4b798a773b8405f3d0fde474f9be557966d12c3c0a65b11b1230bfa82c97fed"
+    },
+    {
+      "source": "frontend_src_components_teacher_home",
+      "target": "ref_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/teacher-home.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "ea23ca51a1be8ae61d2e2a002dcffc57d3689d9ea27a7ffe649bfc4310bfe768"
+    },
+    {
+      "source": "frontend_src_components_teacher_home",
+      "target": "ref_lucide_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/components/teacher-home.tsx",
+      "source_location": "L2",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "ea23ca51a1be8ae61d2e2a002dcffc57d3689d9ea27a7ffe649bfc4310bfe768"
     },
     {
       "source": "frontend_src_components_ui_badge",
@@ -497,6 +1150,19 @@
       "source_sha256": "b2844d5a119b85fafd7dc1cd145288f1e45bd3032e66d2283e71dd766e4510a1"
     },
     {
+      "source": "frontend_src_lib_auth",
+      "target": "ref_react",
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "frontend/src/lib/auth.tsx",
+      "source_location": "L1",
+      "weight": 1.0,
+      "_origin": "ast",
+      "extraction_method": "graphify_ast",
+      "source_sha256": "01396fa9875ee6e1df040838819611ac2da40ae0789c57f4ac9d5776a56c156e"
+    },
+    {
       "source": "frontend_src_lib_utils",
       "target": "ref_clsx",
       "relation": "imports_from",
@@ -533,7 +1199,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "07ddc2935ae2240e96f17208c752f88970f60ec80d5a04ccbaf6f2e50cf7b28f"
+      "source_sha256": "ae1bf0efeb1ce50e4da4cbe24d86b154fe39167ec6abfc2200d876bc5e36ecc9"
     },
     {
       "source": "frontend_src_main",
@@ -546,7 +1212,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "07ddc2935ae2240e96f17208c752f88970f60ec80d5a04ccbaf6f2e50cf7b28f"
+      "source_sha256": "ae1bf0efeb1ce50e4da4cbe24d86b154fe39167ec6abfc2200d876bc5e36ecc9"
     },
     {
       "source": "frontend_src_main",
@@ -555,11 +1221,11 @@
       "context": "import",
       "confidence": "EXTRACTED",
       "source_file": "frontend/src/main.tsx",
-      "source_location": "L4",
+      "source_location": "L5",
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "07ddc2935ae2240e96f17208c752f88970f60ec80d5a04ccbaf6f2e50cf7b28f"
+      "source_sha256": "ae1bf0efeb1ce50e4da4cbe24d86b154fe39167ec6abfc2200d876bc5e36ecc9"
     },
     {
       "source": "frontend_src_test_setup",
@@ -611,7 +1277,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508"
+      "source_sha256": "56e44a4b56203881a2789032cc24e55cb448028ed234c3ffc31f698dc85389d6"
     },
     {
       "source": "frontend_vite_config",
@@ -624,7 +1290,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508"
+      "source_sha256": "56e44a4b56203881a2789032cc24e55cb448028ed234c3ffc31f698dc85389d6"
     },
     {
       "source": "frontend_vite_config",
@@ -637,7 +1303,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508"
+      "source_sha256": "56e44a4b56203881a2789032cc24e55cb448028ed234c3ffc31f698dc85389d6"
     },
     {
       "source": "frontend_vite_config",
@@ -650,7 +1316,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508"
+      "source_sha256": "56e44a4b56203881a2789032cc24e55cb448028ed234c3ffc31f698dc85389d6"
     },
     {
       "source": "frontend_vite_config",
@@ -663,7 +1329,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "ad8a67bae1c2bb6cef3e8649402f4bc58f93698f844036dd2a71646dec922508"
+      "source_sha256": "56e44a4b56203881a2789032cc24e55cb448028ed234c3ffc31f698dc85389d6"
     },
     {
       "source": "scripts_check_docs",
@@ -793,7 +1459,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production",
@@ -806,7 +1472,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production",
@@ -819,7 +1485,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production",
@@ -832,7 +1498,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production",
@@ -845,7 +1511,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production",
@@ -858,7 +1524,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_dev_local_main",
@@ -914,7 +1580,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production_main",
@@ -928,7 +1594,7 @@
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     },
     {
       "source": "scripts_smoke_production_main",
@@ -938,31 +1604,31 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "scripts/smoke-production.py",
-      "source_location": "L42",
+      "source_location": "L62",
       "weight": 1.0,
       "_origin": "ast",
       "extraction_method": "graphify_ast",
-      "source_sha256": "7c5a175d012796f0c6fed197a38d736403b0c349485c71cf376c5c663b9cbfe8"
+      "source_sha256": "4b9045fc99f375265fbf3c5d470317fdf791e013c056ff98b35b53d04d0a07b1"
     }
   ],
   "raw_dangling_review": {
-    "total_before_library_normalization": 66,
-    "external_stdlib_or_third_party": 65,
+    "total_before_library_normalization": 115,
+    "external_stdlib_or_third_party": 114,
     "existing_css_not_in_supported_corpus": 1
   },
   "library_diagnostics": {
-    "dangling_endpoint_edges": 43,
-    "external_reference_edges": 23,
+    "dangling_endpoint_edges": 81,
+    "external_reference_edges": 34,
     "missing_endpoint_edges": 0,
     "self_loop_edges": 0,
-    "directed_same_endpoint_collapsed_edges": 104
+    "directed_same_endpoint_collapsed_edges": 142
   },
-  "synthetic_nodes_added_by_library": 40,
+  "synthetic_nodes_added_by_library": 56,
   "unresolved_count": 1,
   "unresolved_links_review": [
     {
       "link": "docs/graph.md",
-      "source_location": "README.md:42",
+      "source_location": "README.md:52",
       "exists": true,
       "directory": false,
       "intentional_exclusion": true
@@ -970,36 +1636,52 @@
   ],
   "query_counts": {
     "matrícula asignación": {
-      "nodes": 56,
-      "edges": 200
+      "nodes": 39,
+      "edges": 125
     },
     "hot reload": {
-      "nodes": 26,
-      "edges": 76
-    },
-    "privacidad migración": {
-      "nodes": 30,
+      "nodes": 36,
       "edges": 99
     },
+    "privacidad migración": {
+      "nodes": 46,
+      "edges": 150
+    },
     "Docker desbloqueado": {
-      "nodes": 41,
-      "edges": 98
+      "nodes": 44,
+      "edges": 106
     },
     "Producción local aislada": {
-      "nodes": 46,
-      "edges": 104
+      "nodes": 80,
+      "edges": 278
     },
     "CI preparada": {
-      "nodes": 63,
-      "edges": 199
+      "nodes": 39,
+      "edges": 82
     },
     "Histórico E0": {
       "nodes": 41,
-      "edges": 84
+      "edges": 87
     },
     "Aceptación de uso docente": {
-      "nodes": 60,
-      "edges": 158
+      "nodes": 80,
+      "edges": 317
+    },
+    "E1 verificada técnicamente": {
+      "nodes": 82,
+      "edges": 304
+    },
+    "Aislamiento docente": {
+      "nodes": 81,
+      "edges": 330
+    },
+    "Aceptación de uso E1": {
+      "nodes": 81,
+      "edges": 314
+    },
+    "TLS Dokploy E1": {
+      "nodes": 82,
+      "edges": 288
     }
   },
   "status_query_labels_verified": {
@@ -1007,16 +1689,20 @@
     "Producción local aislada": "Producción local aislada Gunicorn Nginx persistencia y recuperación",
     "CI preparada": "CI preparada sin ejecución remota en GitHub",
     "Histórico E0": "Histórico E0 antes de habilitar Docker no vigente",
-    "Aceptación de uso docente": "Aceptación de uso docente pendiente"
+    "Aceptación de uso docente": "Aceptación de uso docente pendiente",
+    "E1 verificada técnicamente": "E1 implementada y verificada técnicamente con aceptación pendiente",
+    "Aislamiento docente": "Aislamiento docente de asignaciones y nómina",
+    "Aceptación de uso E1": "Aceptación de uso E1 no firmada",
+    "TLS Dokploy E1": "Dokploy y TLS real pendientes sin sesión autenticada acreditada"
   },
   "published_graph_has_dangling_endpoints": false,
   "source_state_excluded": true,
   "limits": [
-    "Partial host semantics; E0 technical checks attributed to coordinator/infra, not rerun by graph agent.",
-    "Historical Docker permission block resolved; current E0 technical verification recorded.",
-    "Teacher acceptance, real Dokploy/TLS, authenticated session and remote GitHub CI not accredited.",
+    "Partial host semantics; E0/E1 technical checks are attributed to recorded evidence, not rerun by graph agent.",
+    "Historical Docker permission block resolved; current E0 and E1 technical verification recorded.",
+    "Center acceptance, real Dokploy/TLS, authenticated production session over TLS and remote GitHub CI not accredited.",
     "Compose YAML, Nginx config, Dockerfiles and CI YAML are not directly extracted; changes evidenced by acceptance documentation.",
-    "Backup/restore and E1-E8 academic capabilities remain pending.",
+    "Backup/restore and E2-E8 capabilities remain pending.",
     "Raw AST external/unresolved endpoints and repeated-edge collapse retained in extraction/diagnostics."
   ]
 }

@@ -23,24 +23,44 @@ concepts = [
     ('backend', 'Stack backend Django DRF PostgreSQL', 'docs/decisions/0001-stack.md', 13),
     ('context', 'Contexto docente año sección materia', 'docs/ux/flujos.md', 3),
     ('roles', 'Roles y aislamiento por ámbito', 'docs/permisos.md', 3),
-    ('enrollment', 'Matrícula estudiante sección año', 'docs/modelo-datos.md', 11),
-    ('assignment', 'Asignación docente materia sección año', 'docs/modelo-datos.md', 12),
+    ('enrollment', 'Matrícula estudiante sección año', 'docs/modelo-datos.md', 13),
+    ('assignment', 'Asignación docente materia sección año', 'docs/modelo-datos.md', 14),
     ('grades', 'Consistencia de notas y versión de regla', 'docs/reglas-academicas.md', 20),
     ('rules', 'Reglas académicas pendientes de aprobación', 'docs/reglas-academicas.md', 24),
     ('integrity', 'Integridad transaccional sin duplicados', 'docs/requisitos.md', 20),
     ('delivery', 'Entregas utilizables con aceptación', 'docs/producto.md', 17),
     ('infra', 'Infraestructura Compose dev prod y Dokploy', 'docs/decisions/0001-stack.md', 15),
     ('reload', 'Hot reload React y Django en desarrollo', 'docs/acceptance/E0.md', 65),
-    ('privacy', 'Privacidad y acceso a datos académicos', 'docs/permisos.md', 27),
+    ('privacy', 'Privacidad y acceso a datos académicos', 'docs/permisos.md', 23),
     ('migration', 'Migración conciliada sin modificar fuentes', 'docs/migracion.md', 3),
     ('ci', 'CI preparada sin ejecución remota en GitHub', 'docs/acceptance/E0.md', 78),
-    ('docker', 'Docker desbloqueado y desarrollo PostgreSQL verificado', 'docs/desarrollo.md', 75),
+    ('docker', 'Docker desbloqueado y desarrollo PostgreSQL verificado', 'docs/desarrollo.md', 92),
     ('local', 'E0 verificada técnicamente y lista para prueba docente', 'docs/acceptance/E0.md', 3),
     ('historical', 'Histórico E0 antes de habilitar Docker no vigente', 'docs/acceptance/E0.md', 53),
     ('production', 'Producción local aislada Gunicorn Nginx persistencia y recuperación', 'docs/acceptance/E0.md', 70),
     ('tls', 'Dokploy y TLS real pendientes sin sesión autenticada acreditada', 'docs/acceptance/E0.md', 77),
     ('teacher', 'Aceptación de uso docente pendiente', 'docs/acceptance/E0.md', 85),
     ('smoke', 'Smoke HTTP producción sin datos ni simulación TLS', 'scripts/smoke-production.py', 2),
+    # E1: technical implementation/verification is distinct from center acceptance.
+    ('e1_technical', 'E1 implementada y verificada técnicamente con aceptación pendiente', 'docs/tasks/E1.md', 3),
+    ('e1_acceptance', 'Aceptación de uso E1 no firmada', 'docs/acceptance/E1.md', 68),
+    ('api_contract', 'Contrato API E1 de sesión recursos paginados y permisos', 'docs/api-e1.md', 3),
+    ('session_csrf', 'Sesión Django y CSRF con 401 y 403 explícitos', 'docs/api-e1.md', 9),
+    ('permissions_e1', 'Permisos E1 por grupos y mínimo privilegio', 'docs/permisos.md', 7),
+    ('teacher_scope', 'Aislamiento docente de asignaciones y nómina', 'docs/acceptance/E1.md', 24),
+    ('enrollment_integrity', 'Integridad de matrícula y año derivado de sección', 'backend/core/models.py', 109),
+    ('assignment_integrity', 'Asignación única solo para docente activo con rol', 'docs/api-e1.md', 37),
+    ('admin_ui', 'Panel administrativo E1 con acciones limitadas por permisos', 'frontend/src/components/admin-home.tsx', 140),
+    ('teacher_ui', 'Vista docente de asignaciones y nómina activa', 'frontend/src/components/teacher-home.tsx', 146),
+    ('lan_dev', 'Acceso LAN solo de desarrollo sin acreditar TLS', 'docs/desarrollo.md', 54),
+    ('demo_seed', 'Semilla demo condicionada a DEBUG', 'backend/core/management/commands/seed_demo.py', 38),
+    ('tests_e1', 'Verificación automatizada E1 con 19 pruebas backend y 12 frontend', 'docs/acceptance/E1.md', 47),
+    ('prod_smoke_e1', 'Smoke de producción local E1 sin login válido por cookies Secure', 'docs/acceptance/E1.md', 61),
+    ('adr_e1', 'ADR 0002 roles y matrícula E1 confirmados', 'docs/decisions/0002-e1-acceso-matricula.md', 3),
+    ('frontend_session_ui', 'Frontend gestiona sesión expirada y errores de acceso', 'frontend/src/lib/auth.tsx', 46),
+    ('migration_e1', 'Migración E1 con restricción de matrícula activa anual', 'backend/core/migrations/0001_initial.py', 211),
+    ('backend_tests_e1', 'Pruebas backend E1 de sesión aislamiento y permisos', 'backend/core/test_e1.py', 129),
+    ('frontend_tests_e1', 'Pruebas frontend E1 de acceso nómina y sesión', 'frontend/src/App.test.tsx', 69),
 ]
 nodes, edges, ids = [], [], {}
 
@@ -71,8 +91,11 @@ plans = [
     ('E0', 'E0-01', 'infra', 7), ('E0', 'E0-02', 'backend', 8),
     ('E0', 'E0-03', 'frontend', 9), ('E0', 'E0-04', 'reload', 10),
     ('E1', 'E1-01', 'roles', 7), ('E1', 'E1-01', 'enrollment', 7),
-    ('E1', 'E1-01', 'assignment', 7), ('E1', 'E1-02', 'context', 8),
-    ('E1', 'E1-03', 'roles', 9), ('E3', 'E3-01', 'rules', 7),
+    ('E1', 'E1-01', 'assignment', 7), ('E1', 'E1-01', 'session_csrf', 7),
+    ('E1', 'E1-01', 'permissions_e1', 7), ('E1', 'E1-02', 'context', 8),
+    ('E1', 'E1-02', 'admin_ui', 8), ('E1', 'E1-02', 'teacher_ui', 8),
+    ('E1', 'E1-03', 'roles', 9), ('E1', 'E1-03', 'api_contract', 9),
+    ('E1', 'E1-03', 'frontend_session_ui', 9), ('E3', 'E3-01', 'rules', 7),
     ('E3', 'E3-02', 'grades', 8), ('E3', 'E3-03', 'context', 9),
     ('E8', 'E8-01', 'migration', 7), ('E8', 'E8-02', 'migration', 8),
     ('E8', 'E8-03', 'infra', 9),
@@ -83,8 +106,11 @@ for delivery, task, concept, line in plans:
 
 criteria = [
     ('E0', 'AC-E0-02', 'reload', 12), ('E0', 'AC-E0-04', 'infra', 14),
-    ('E1', 'AC-E1-01', 'enrollment', 7), ('E1', 'AC-E1-01', 'assignment', 7),
-    ('E1', 'AC-E1-02', 'roles', 8), ('E1', 'AC-E1-03', 'integrity', 9),
+    ('E1', 'AC-E1-01', 'enrollment', 13), ('E1', 'AC-E1-01', 'assignment', 14),
+    ('E1', 'AC-E1-01', 'admin_ui', 12), ('E1', 'AC-E1-01', 'permissions_e1', 16),
+    ('E1', 'AC-E1-02', 'teacher_scope', 24), ('E1', 'AC-E1-02', 'session_csrf', 27),
+    ('E1', 'AC-E1-03', 'enrollment_integrity', 36),
+    ('E1', 'AC-E1-03', 'assignment_integrity', 37),
     ('E3', 'AC-E3-01', 'grades', 7), ('E3', 'AC-E3-02', 'grades', 8),
     ('E3', 'AC-E3-03', 'rules', 9), ('E3', 'AC-E3-03', 'roles', 9),
     ('E8', 'AC-E8-01', 'migration', 7), ('E8', 'AC-E8-02', 'migration', 8),
@@ -95,9 +121,12 @@ for delivery, criterion, concept, line in criteria:
 
 requirements = [
     ('R01', 'roles', 8), ('R01', 'enrollment', 8), ('R01', 'assignment', 8),
+    ('R01', 'session_csrf', 8), ('R01', 'teacher_scope', 8),
     ('R03', 'grades', 10), ('R03', 'rules', 10), ('R08', 'migration', 15),
-    ('RT01', 'roles', 19), ('RT02', 'integrity', 20), ('RT04', 'privacy', 22),
-    ('RT06', 'reload', 24),
+    ('RT01', 'roles', 19), ('RT01', 'permissions_e1', 19),
+    ('RT01', 'teacher_scope', 19), ('RT02', 'integrity', 20),
+    ('RT02', 'enrollment_integrity', 20), ('RT02', 'assignment_integrity', 20),
+    ('RT04', 'privacy', 22), ('RT06', 'reload', 24),
 ]
 for req, concept, line in requirements:
     edge(runner.node_id('docs/requisitos.md', req), ids[concept], 'requires', 'docs/requisitos.md', line)
@@ -133,6 +162,58 @@ edge(ids['production'], ids['infra'], 'records_dns_ip_change_evidence', 'docs/ac
 edge(ids['smoke'], ids['production'], 'has_recorded_local_pass_against_final_image', 'docs/acceptance/E0.md', 78)
 edge(ids['smoke'], ids['ci'], 'integrated_without_remote_execution', 'docs/acceptance/E0.md', 78)
 
+# E1 technical implementation/verification is recorded, but center acceptance,
+# TLS/Dokploy and remote CI remain outside the evidence. Task plans above are not
+# completion claims; these edges only point to explicit E1 records.
+e1 = runner.node_id('docs/roadmap.md', 'E1')
+edge(e1, ids['e1_technical'], 'has_recorded_technical_status', 'docs/roadmap.md', 8)
+edge(e1, ids['e1_acceptance'], 'awaits_user_acceptance', 'docs/acceptance/E1.md', 68)
+edge(e1, ids['tls'], 'does_not_accredit_target_deployment', 'docs/acceptance/E1.md', 65)
+edge(e1, ids['lan_dev'], 'has_recorded_dev_lan_verification', 'docs/acceptance/E1.md', 5)
+edge(e1, ids['tests_e1'], 'has_recorded_automated_verification', 'docs/acceptance/E1.md', 47)
+edge(e1, ids['prod_smoke_e1'], 'has_recorded_local_production_smoke', 'docs/acceptance/E1.md', 61)
+
+edge(ids['e1_technical'], ids['session_csrf'], 'records_session_csrf_evidence', 'docs/acceptance/E1.md', 27)
+edge(ids['e1_technical'], ids['permissions_e1'], 'records_permission_evidence', 'docs/acceptance/E1.md', 16)
+edge(ids['e1_technical'], ids['teacher_scope'], 'records_teacher_isolation_evidence', 'docs/acceptance/E1.md', 24)
+edge(ids['e1_technical'], ids['enrollment_integrity'], 'records_enrollment_integrity_evidence', 'docs/acceptance/E1.md', 36)
+edge(ids['e1_technical'], ids['assignment_integrity'], 'records_assignment_integrity_evidence', 'docs/acceptance/E1.md', 37)
+edge(ids['e1_technical'], ids['admin_ui'], 'records_admin_ui_evidence', 'docs/acceptance/E1.md', 12)
+edge(ids['e1_technical'], ids['teacher_ui'], 'records_teacher_ui_evidence', 'docs/acceptance/E1.md', 25)
+edge(ids['e1_technical'], ids['lan_dev'], 'records_dev_lan_evidence', 'docs/acceptance/E1.md', 66)
+edge(ids['e1_acceptance'], ids['e1_technical'], 'is_distinct_from_technical_verification', 'docs/acceptance/E1.md', 68, 'INFERRED', .95)
+
+edge(ids['api_contract'], ids['session_csrf'], 'defines_session_contract', 'docs/api-e1.md', 9)
+edge(ids['api_contract'], ids['permissions_e1'], 'defines_permission_contract', 'docs/api-e1.md', 31)
+edge(ids['api_contract'], ids['enrollment_integrity'], 'defines_enrollment_integrity', 'docs/api-e1.md', 36)
+edge(ids['api_contract'], ids['assignment_integrity'], 'defines_assignment_integrity', 'docs/api-e1.md', 37)
+edge(ids['adr_e1'], ids['permissions_e1'], 'records_confirmed_role_scope', 'docs/decisions/0002-e1-acceso-matricula.md', 5)
+edge(ids['adr_e1'], ids['enrollment_integrity'], 'records_single_active_enrollment', 'docs/decisions/0002-e1-acceso-matricula.md', 7)
+edge(ids['adr_e1'], ids['lan_dev'], 'limits_lan_to_development', 'docs/decisions/0002-e1-acceso-matricula.md', 10)
+
+edge(ids['permissions_e1'], ids['roles'], 'details_implemented_role_model', 'docs/permisos.md', 7)
+edge(ids['permissions_e1'], ids['teacher_scope'], 'defines_teacher_isolation', 'docs/permisos.md', 23)
+edge(ids['teacher_scope'], ids['session_csrf'], 'requires_explicit_session_errors', 'docs/permisos.md', 25)
+edge(ids['enrollment_integrity'], ids['enrollment'], 'implements_year_derivation_for', 'backend/core/models.py', 109, 'INFERRED', .95)
+edge(ids['enrollment_integrity'], ids['integrity'], 'implements_unique_active_enrollment_rule', 'backend/core/migrations/0001_initial.py', 211, 'INFERRED', .95)
+edge(ids['assignment_integrity'], ids['assignment'], 'implements_unique_assignment_rule', 'backend/core/models.py', 136, 'INFERRED', .95)
+edge(ids['assignment_integrity'], ids['permissions_e1'], 'requires_active_teacher_role', 'docs/permisos.md', 27)
+edge(ids['admin_ui'], ids['permissions_e1'], 'enforces_permission_gated_actions', 'frontend/src/components/admin-home.tsx', 140)
+edge(ids['admin_ui'], ids['enrollment'], 'provides_enrollment_form_for', 'frontend/src/components/admin-home.tsx', 227)
+edge(ids['teacher_ui'], ids['teacher_scope'], 'renders_teacher_scoped_data', 'frontend/src/components/teacher-home.tsx', 146)
+edge(ids['teacher_ui'], ids['enrollment'], 'shows_active_roster_for', 'frontend/src/components/teacher-home.tsx', 146)
+edge(ids['frontend_session_ui'], ids['session_csrf'], 'handles_expired_session_response', 'frontend/src/lib/auth.tsx', 46)
+edge(ids['demo_seed'], ids['permissions_e1'], 'creates_synthetic_role_accounts', 'backend/core/management/commands/seed_demo.py', 21)
+edge(ids['demo_seed'], ids['privacy'], 'avoids_fixed_demo_password', 'backend/core/management/commands/seed_demo.py', 40)
+edge(ids['migration_e1'], ids['enrollment_integrity'], 'materializes_enrollment_constraint', 'backend/core/migrations/0001_initial.py', 211)
+edge(ids['migration_e1'], ids['assignment_integrity'], 'materializes_assignment_constraint', 'backend/core/migrations/0001_initial.py', 225)
+edge(ids['tests_e1'], ids['e1_technical'], 'supports_technical_verification', 'docs/acceptance/E1.md', 47)
+edge(ids['prod_smoke_e1'], ids['production'], 'extends_local_production_smoke_for_e1', 'docs/acceptance/E1.md', 61)
+edge(ids['lan_dev'], ids['tls'], 'does_not_accredit_tls_or_dokploy', 'docs/desarrollo.md', 54)
+edge(ids['backend_tests_e1'], ids['teacher_scope'], 'verifies_teacher_isolation', 'backend/core/test_e1.py', 129)
+edge(ids['backend_tests_e1'], ids['tests_e1'], 'provides_backend_test_evidence', 'backend/core/test_e1.py', 129)
+edge(ids['frontend_tests_e1'], ids['tests_e1'], 'provides_frontend_test_evidence', 'frontend/src/App.test.tsx', 69)
+
 # Requirement/task/criterion traceability: explicit task advancement is recorded,
 # while criterion-to-requirement mappings are interpretations, not full compliance.
 for criterion, line in [('AC-E0-01', 85), ('AC-E0-02', 86),
@@ -151,19 +232,44 @@ for criterion, task, line in [('AC-E0-01', 'E0-03', 9),
          runner.node_id('docs/acceptance/E0.md', criterion),
          'work_supports_criterion', 'docs/tasks/E0.md', line, 'INFERRED', .85)
 for req, criterion, line in [('R00', 'AC-E0-01', 7),
-                            ('RT03', 'AC-E0-03', 21),
-                            ('RT06', 'AC-E0-02', 24)]:
+                             ('RT03', 'AC-E0-03', 21),
+                             ('RT06', 'AC-E0-02', 24)]:
     edge(runner.node_id('docs/requisitos.md', req),
-         runner.node_id('docs/acceptance/E0.md', criterion),
-         'has_partial_e0_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
+          runner.node_id('docs/acceptance/E0.md', criterion),
+          'has_partial_e0_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
+
+# E1 traceability is evidence-backed but deliberately narrower than a claim of
+# center acceptance or total requirement compliance. Criterion results are
+# explicit; task/requirement mappings are cross-document interpretations.
+for criterion, line in [('AC-E1-01', 10), ('AC-E1-02', 22), ('AC-E1-03', 34)]:
+    edge(runner.node_id('docs/acceptance/E1.md', criterion), ids['e1_technical'],
+         'has_recorded_technical_result', 'docs/acceptance/E1.md', line)
+for task, criterion, line in [('E1-01', 'AC-E1-01', 7),
+                              ('E1-02', 'AC-E1-02', 8),
+                              ('E1-03', 'AC-E1-02', 9),
+                              ('E1-03', 'AC-E1-03', 9)]:
+    edge(runner.node_id('docs/tasks/E1.md', task),
+         runner.node_id('docs/acceptance/E1.md', criterion),
+         'work_supports_criterion', 'docs/tasks/E1.md', line, 'INFERRED', .85)
+for req, criterion, line in [('R01', 'AC-E1-01', 8),
+                             ('R01', 'AC-E1-02', 8),
+                             ('RT01', 'AC-E1-02', 19),
+                             ('RT02', 'AC-E1-03', 20)]:
+    edge(runner.node_id('docs/requisitos.md', req),
+         runner.node_id('docs/acceptance/E1.md', criterion),
+         'has_partial_e1_validation_scope', 'docs/requisitos.md', line, 'INFERRED', .85)
 
 snapshot = {'source_manifest': {r: h['sha256'] for r, h in hashes.items()},
-            'scope': 'Curated partial host semantics and attributed E0 technical evidence; historical Docker block resolved. No teacher acceptance, remote CI or Dokploy/TLS claim.',
+            'scope': 'Curated partial host semantics with attributed E0 and E1 technical evidence; historical Docker block resolved. E1 technical verification does not imply center acceptance, remote CI or Dokploy/TLS.',
             'nodes': nodes, 'edges': edges, 'hyperedges': []}
 # Real schema/evidence gate before publication of the reproducible snapshot.
 path = out / 'host-semantic.snapshot.json'
 runner.dump(path, snapshot)
 base = json.loads((out / 'extraction.json').read_text())
 known = [n['id'] for n in base['nodes'] if n.get('extraction_method') != 'host_semantic']
+# New document sources may not exist in the previously published extraction; their
+# deterministic file nodes are added by the next build before the semantic layer.
+known += [runner.node_id(rel, 'document') for rel, meta in hashes.items()
+          if meta['kind'] == 'document']
 runner.load_semantic(path, runner.corpus(ROOT), hashes, known)
 print(f'Curated snapshot: {len(nodes)} nodes, {len(edges)} edges, {len(hashes)} source hashes')
