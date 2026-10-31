@@ -2,7 +2,7 @@
 
 ## Implementado en E1–E6
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0007_contentplan_contentnode_contentprogress_and_more.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0008_contentboardorder.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -31,6 +31,7 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `ContentNode` | Plan, padre opcional (`PROTECT`), nivel validado Unidad/Tema/Subtema, título, descripción, posición entre hermanos y archivo. Identidad/padre/nivel estables tras creación por API. |
 | `ContentProgress` | Nodo + asignación únicos (`PROTECT`); estado Pendiente/En desarrollo/Finalizado, inicio, finalización y próximo paso. Una fila por contenido seguido/sección. |
 | `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
+| `ContentBoardOrder` | Orden visual del tablero por nodo + asignación (único). Independiente de `ContentNode.position`; sin fila se usa el orden curricular como respaldo. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:

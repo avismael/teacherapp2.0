@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowDown, ArrowUp, BookOpen, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowDown, ArrowUp, BookOpen, GripVertical, RefreshCw } from 'lucide-react'
+import {
+  DndContext, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/button'
 import { ApiError, api } from '@/lib/api'
+import { isNoopMove, orderedColumn, resolveDrop } from '@/lib/board-order'
 import type { Assignment, Paginated } from '@/types'
 
 type Status = 'pending' | 'in_progress' | 'completed'
@@ -18,6 +27,7 @@ type Plan = PlanInfo & {
   subject: number; academic_year: number; version: number
   assignments: { id: number; section_name: string }[]
   nodes: Node[]; progress: Progress[]; summaries: Summary[]
+  board_orders: { node: number; assignment: number; position: number }[]
 }
 const statuses: { value: Status; label: string }[] = [
   { value: 'pending', label: 'Pendiente' }, { value: 'in_progress', label: 'En desarrollo' }, { value: 'completed', label: 'Finalizado' },
@@ -47,6 +57,51 @@ function useDraftWarning(dirty: boolean, onDirtyChange?: (dirty: boolean) => voi
     if (dirty) window.addEventListener('beforeunload', warn)
     return () => { onDirtyChange?.(false); window.removeEventListener('beforeunload', warn) }
   }, [dirty, onDirtyChange])
+}
+
+function DroppableColumn({ status, label, count, children }: {
+  status: Status; label: string; count: number; children: React.ReactNode
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: `column-${status}`, data: { status } })
+  return <section
+    ref={setNodeRef}
+    className={`kanban-column kanban-drop-${status}${isOver ? ' is-over' : ''}`}
+    aria-labelledby={`progress-column-${status}`}
+    data-status={status}
+  >
+    <h3 id={`progress-column-${status}`}>{label} <span>({count})</span></h3>
+    {children}
+  </section>
+}
+
+function SortableCard({ node, path, disabled, children }: {
+  node: Node; path: string; disabled: boolean; children: React.ReactNode
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: node.id, disabled,
+  })
+  return <li
+    ref={setNodeRef}
+    style={{ transform: CSS.Transform.toString(transform), transition }}
+    className={isDragging ? 'is-dragging' : undefined}
+  >
+    <article className="kanban-card" id={`content-node-${node.id}`} tabIndex={-1} aria-label={node.title}>
+      <div className="content-card-head">
+        <button
+          type="button"
+          className="drag-handle"
+          aria-label={`Arrastrar ${node.title}`}
+          disabled={disabled}
+          {...attributes}
+          {...listeners}
+        ><GripVertical aria-hidden="true" /></button>
+        <p className="section-kicker">{path}</p>
+      </div>
+      <h4>{node.title}</h4>
+      {node.description && <p>{node.description}</p>}
+      {children}
+    </article>
+  </li>
 }
 
 export function ContentPlanner({ userId, onDirtyChange }: { userId: number; onDirtyChange?: (dirty: boolean) => void }) {
@@ -133,7 +188,12 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
   const [nextStep, setNextStep] = useState('')
   const [linkIds, setLinkIds] = useState<number[]>([])
   const [configOpen, setConfigOpen] = useState(false)
+  const [dropping, setDropping] = useState<{ node: number; status: Status; position: number } | null>(null)
   const configInitialized = useRef(false)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
   const lock = useRef(false)
   const nodeTitleRef = useRef<HTMLInputElement>(null)
   const followRef = useRef<HTMLSelectElement>(null)
@@ -204,6 +264,84 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
   }
   visit(null, 0, '')
   const sectionName = plan?.assignments.find(a => a.id === assignmentId)?.section_name ?? 'Sin sección disponible'
+
+  const boardPositions = new Map<string, number>(
+    (plan?.board_orders ?? []).map(row => [`${row.node}:${row.assignment}`, row.position]),
+  )
+
+  function labelFor(nodeId: number) {
+    return ordered.find(item => item.node.id === nodeId)?.node.title ?? 'la tarjeta'
+  }
+
+  function columnLabel(overId: string | number) {
+    if (typeof overId === 'string' && overId.startsWith('column-')) {
+      return statusLabel(overId.replace('column-', '') as Status)
+    }
+    return labelFor(Number(overId))
+  }
+
+  function columnCards(status: Status): Node[] {
+    const cards = ordered.filter(({ node }) => node.trackable && !node.effective_archived)
+    const key = (node: Node) => {
+      const explicit = boardPositions.get(`${node.id}:${assignmentId}`)
+      const fallback = ordered.findIndex(item => item.node.id === node.id)
+      return { explicit: explicit === undefined, value: explicit ?? fallback }
+    }
+    const members = cards
+      .filter(({ node }) => node.id !== dropping?.node)
+      .filter(({ node }) => summary(node.id).status === status)
+      .sort((a, b) => {
+        const left = key(a.node)
+        const right = key(b.node)
+        return Number(left.explicit) - Number(right.explicit) || left.value - right.value
+      })
+      .map(({ node }) => node)
+    if (dropping && dropping.status === status) {
+      const moved = cards.find(({ node }) => node.id === dropping.node)?.node
+      if (moved) members.splice(Math.max(0, Math.min(dropping.position, members.length)), 0, moved)
+    }
+    return members
+  }
+
+  async function moveNode(nodeId: number, status: Status, position: number) {
+    if (!plan || lock.current || conflict || loading) return
+    lock.current = true; setBusy(true); setError(''); setMessage('')
+    setDropping({ node: nodeId, status, position })
+    try {
+      const next = await api.post<Plan>(`content-plans/${id}/move/`, {
+        version: plan.version, node: nodeId, assignment: assignmentId, status, position,
+      })
+      setPlan(next)
+      setMessage('Movimiento guardado y confirmado por el servidor.')
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) {
+        setConflict(true)
+        setError('La planificación cambió en otra sesión. Recarga y revisa; el tablero vuelve a su último estado confirmado.')
+      } else setError(errorText(cause))
+    } finally {
+      setDropping(null); lock.current = false; setBusy(false)
+    }
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    if (!plan || !event.over) return
+    const curriculum = ordered
+      .filter(({ node }) => node.trackable && !node.effective_archived)
+      .map(({ node }) => node.id)
+    const positions: Record<number, number> = {}
+    for (const row of plan.board_orders ?? []) {
+      if (row.assignment === assignmentId) positions[row.node] = row.position
+    }
+    const statusOf = (nodeId: number) => summary(nodeId).status
+    const activeId = Number(event.active.id)
+    const target = resolveDrop({
+      curriculum, statusOf, positions, activeId, overId: event.over.id as number | string,
+    })
+    if (!target) return
+    const current = orderedColumn(curriculum, statusOf, positions, target.status)
+    if (isNoopMove(current, activeId, target, statusOf)) return
+    void moveNode(activeId, target.status, target.position)
+  }
 
   function parentLabel(node: Node) {
     const parts = [node.title]
@@ -280,7 +418,35 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
       </form></details>
       <div className="kanban-controls"><Button variant="outline" disabled={busy} aria-pressed={showArchive} onClick={() => setShowArchive(!showArchive)}>{showArchive ? 'Ver contenidos activos' : 'Ver contenidos archivados'}</Button><p>Archivar oculta el contenido y sus descendientes del avance activo sin borrar el historial.</p></div>
       {view === 'comparison' && !showArchive ? <div className="content-comparison-scroll" tabIndex={0} role="region" aria-label="Comparativo de avances por sección"><table className="content-comparison"><caption>{plan.title} — avance por sección</caption><thead><tr><th scope="col">Contenido</th>{plan.assignments.map(a => <th key={a.id} scope="col">{a.section_name}</th>)}</tr></thead><tbody>{ordered.map(({ node, depth }) => <tr key={node.id}><th scope="row" style={{ paddingInlineStart: `${depth * 12 + 12}px` }}>{kinds[node.kind]} · {node.title}</th>{plan.assignments.map(a => <td key={a.id}><span className={`content-state content-${summary(node.id, a.id).status}`}>{statusLabel(summary(node.id, a.id).status)}</span></td>)}</tr>)}</tbody></table></div>
-        : view === 'board' && !showArchive ? <div className="kanban-columns" aria-label={`Tablero de ${sectionName}`}>{statuses.map(status => <section className="kanban-column" key={status.value} aria-labelledby={`progress-column-${status.value}`}><h3 id={`progress-column-${status.value}`}>{status.label}</h3><ol className="kanban-list">{ordered.filter(({ node }) => node.trackable && summary(node.id).status === status.value).map(({ node, path }) => <li key={node.id}><article className="kanban-card" id={`content-node-${node.id}`} tabIndex={-1} aria-label={node.title}><p className="section-kicker">{path}</p><h4>{node.title}</h4>{node.description && <p>{node.description}</p>}{progressBrief(node)}{statusControl(node)}</article></li>)}</ol>{!ordered.some(({ node }) => node.trackable && summary(node.id).status === status.value) && <p>Sin contenidos en este estado.</p>}</section>)}</div>
+        : view === 'board' && !showArchive ? <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragEnd={handleDragEnd}
+          accessibility={{
+            announcements: {
+              onDragStart: ({ active }) => `Arrastrando ${labelFor(Number(active.id))}.`,
+              onDragOver: ({ over }) => over ? `Sobre ${columnLabel(over.id)}.` : 'Fuera de una columna.',
+              onDragEnd: ({ over }) => over ? `Soltado en ${columnLabel(over.id)}.` : 'Movimiento cancelado.',
+              onDragCancel: () => 'Movimiento cancelado.',
+            },
+          }}
+        >
+          <p className="panel-note content-drag-help">Arrastra con el asa o usa el selector de estado; también puedes arrastrar con el teclado: enfoca el asa, pulsa Espacio, mueve con flechas y suelta con Espacio.</p>
+          <div className="kanban-columns" aria-label={`Tablero de ${sectionName}`}>{statuses.map(status => {
+            const cards = columnCards(status.value)
+            return <DroppableColumn key={status.value} status={status.value} label={status.label} count={cards.length}>
+              <SortableContext items={cards.map(card => card.id)} strategy={verticalListSortingStrategy}>
+                <ol className="kanban-list">{cards.map(node => <SortableCard
+                  key={node.id}
+                  node={node}
+                  path={ordered.find(item => item.node.id === node.id)?.path ?? node.title}
+                  disabled={blocked}
+                >{progressBrief(node)}{statusControl(node)}</SortableCard>)}</ol>
+              </SortableContext>
+              {!cards.length && <p>Sin contenidos en este estado.</p>}
+            </DroppableColumn>
+          })}</div>
+        </DndContext>
           : <ol className="content-map">{ordered.map(({ node, depth }) => {
             const siblings = plan.nodes.filter(n => n.parent === node.parent).sort((a, b) => a.position - b.position || a.id - b.id)
             const index = siblings.findIndex(n => n.id === node.id)

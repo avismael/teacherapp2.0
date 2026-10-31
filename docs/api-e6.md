@@ -34,6 +34,19 @@ Cada nodo devuelve `id,parent,kind,title,description,position,archived,effective
 
 `progress` contiene `node,assignment,status,started_on,finished_on,next_step,history`. Ausencia de progreso persistido significa Pendiente, sin fechas inventadas. `history` contiene `id,from_status,to_status,note,next_step,created_at,actor_name`.
 
+### Arrastre de tablero (tipo Trello)
+
+`POST <id>/move/ {version,node,assignment,status,position?}` → 200 con detalle. `position` es el índice destino dentro de la columna; si se omite, la tarjeta va al final.
+
+- Mueve entre columnas (cambia estado, con historial `Movimiento en el tablero.`) o reordena dentro de la columna. Solo tarjetas seguibles activas.
+- El **orden de tablero** es independiente del orden curricular: se guarda en `ContentBoardOrder(node,assignment,position)` y no modifica `ContentNode.position`. El Mapa ordenado conserva la secuencia del programa.
+- Las columnas se ordenan por posición de tablero; las tarjetas sin posición explícita caen al orden curricular. Un arrastre renormaliza las posiciones de las columnas afectadas.
+- Cambiar de columna actualiza inicio/finalización igual que `follow-up/`; reordenar en Pendiente no crea fila de progreso.
+- El detalle incluye `board_orders:[{node,assignment,position}]`.
+- Versión obsoleta → 409 `content_conflict`. En la interfaz el movimiento se muestra provisionalmente mientras guarda; si falla, la tarjeta vuelve a su último estado confirmado. Ningún arrastre se presenta como guardado antes de la respuesta del servidor.
+
+El tablero usa `@dnd-kit` con ratón, táctil y teclado. Cada tarjeta tiene un asa «Arrastrar …»; con teclado se enfoca el asa, se pulsa Espacio, se mueve con flechas y se suelta con Espacio. Se conserva el selector de estado y los botones como alternativa accesible (WCAG 2.2), por lo que arrastrar nunca es la única vía.
+
 ### Resumen de padres y vistas
 
 `summaries` contiene `node,assignment,status,completed,total`. El servidor resume las hojas activas: todas finalizadas → Finalizado; alguna iniciada/finalizada → En desarrollo; ninguna iniciada → Pendiente. Sin hojas activas: Pendiente, 0/0. Archivar/restaurar modifica el conjunto visible, no borra los progresos previos.

@@ -70,7 +70,7 @@ describe('Desarrollo de contenidos E6', () => {
     await user.selectOptions(screen.getByLabelText('Sección de seguimiento'), '12')
     expect(screen.getByLabelText('Estado de Sencillas')).toHaveValue('pending')
     await user.click(screen.getByRole('button', { name: 'Tablero por sección' }))
-    const pending = screen.getByRole('region', { name: /^Pendiente$/ })
+    const pending = screen.getByRole('region', { name: /^Pendiente/ })
     expect(within(pending).getByRole('article', { name: 'Sencillas' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^Comparativo$/ }))
     const row = screen.getByRole('row', { name: /Subtema · Sencillas/ })
@@ -127,5 +127,14 @@ describe('Desarrollo de contenidos E6', () => {
     await waitFor(() => expect(body.title).toBe('Fracciones'))
     expect(body).toMatchObject({ parent: 2, kind: 'subtopic', version: 5 })
     expect(body).not.toHaveProperty('position')
+  })
+
+  it('muestra asas de arrastre y conserva el selector como alternativa accesible', async () => {
+    mockApi()
+    const user = await open()
+    await user.click(screen.getByRole('button', { name: 'Tablero por sección' }))
+    expect(screen.getByRole('button', { name: 'Arrastrar Sencillas' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Estado de Sencillas')).toBeInTheDocument()
+    expect(screen.getByText(/Arrastra con el asa o usa el selector de estado/)).toBeInTheDocument()
   })
 })

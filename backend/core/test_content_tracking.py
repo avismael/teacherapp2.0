@@ -274,6 +274,61 @@ class ContentTrackingTests(TestCase):
             self.follow(topic, assignment=own_unlinked, status="completed").status_code, 404
         )
 
+    def move(self, node, status="in_progress", position=None, assignment=None):
+        data = {"node": node, "assignment": (assignment or self.a).pk, "status": status}
+        if position is not None:
+            data["position"] = position
+        return self.write("move/", data)
+
+    def board_positions(self):
+        return {
+            (row["node"], row["assignment"]): row["position"] for row in self.plan["board_orders"]
+        }
+
+    def test_move_across_columns_changes_status_and_records_history(self):
+        unit, topic, sub1, sub2 = self.tree()
+        self.assertEqual(self.plan["board_orders"], [])
+        response = self.move(sub2, status="in_progress", position=0)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.summary(sub2, self.a)["status"], "in_progress")
+        self.assertEqual(self.board_positions()[(sub2, self.a.pk)], 0)
+        self.assertEqual(ContentFollowUp.objects.get().note, "Movimiento en el tablero.")
+        self.assertEqual(self.summary(sub2, self.b)["status"], "pending")
+
+    def test_move_within_column_only_reorders_board_not_curriculum(self):
+        unit, topic, sub1, sub2 = self.tree()
+        self.move(sub1, status="completed")
+        self.move(sub2, status="completed")
+        self.move(sub2, status="completed", position=0)
+        self.assertEqual(self.board_positions()[(sub2, self.a.pk)], 0)
+        self.assertEqual(self.board_positions()[(sub1, self.a.pk)], 1)
+        self.assertEqual(ContentNode.objects.get(pk=sub1).position, 0)
+        self.assertEqual(ContentNode.objects.get(pk=sub2).position, 1)
+        curriculum = [n["id"] for n in self.plan["nodes"] if n["parent"] == topic]
+        self.assertEqual(curriculum, [sub1, sub2])
+
+    def test_pending_reorder_does_not_create_progress_row(self):
+        unit, topic, sub1, sub2 = self.tree()
+        self.move(sub2, status="pending", position=0)
+        self.assertFalse(ContentProgress.objects.exists())
+        self.assertEqual(self.board_positions()[(sub2, self.a.pk)], 0)
+
+    def test_move_rejects_stale_version_and_invalid_targets(self):
+        unit, topic, sub1, sub2 = self.tree()
+        stale = self.plan["version"]
+        self.move(sub1, status="completed")
+        self.assertEqual(
+            self.write(
+                "move/",
+                {"version": stale, "node": sub2, "assignment": self.a.pk, "status": "completed"},
+            ).status_code,
+            409,
+        )
+        self.assertEqual(self.move(unit).status_code, 400)
+        self.write(f"nodes/{sub1}/", {"archived": True}, "patch")
+        self.assertEqual(self.move(sub1).status_code, 400)
+        self.assertEqual(self.move(sub2, assignment=self.foreign).status_code, 404)
+
 
 class ContentRaceTests(TransactionTestCase):
     def test_two_writers_with_same_version_cannot_both_commit(self):

@@ -635,3 +635,18 @@ class ContentFollowUp(models.Model):
 
     class Meta:
         ordering = ["created_at", "id"]
+
+
+class ContentBoardOrder(models.Model):
+    """Orden visual del tablero, independiente del orden curricular del nodo."""
+
+    node = models.ForeignKey(ContentNode, on_delete=models.PROTECT, related_name="board_orders")
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["node", "assignment"], name="unique_content_board_order"
+            )
+        ]

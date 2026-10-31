@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from core.kanban import KanbanPermission
 from core.models import (
     Assignment,
+    ContentBoardOrder,
     ContentFollowUp,
     ContentNode,
     ContentPlan,
@@ -72,6 +73,14 @@ class FollowUpInput(serializers.Serializer):
     next_step = serializers.CharField(max_length=10000, allow_blank=True, required=False)
 
 
+class MoveInput(serializers.Serializer):
+    version = serializers.IntegerField(min_value=1)
+    node = serializers.IntegerField(min_value=1)
+    assignment = serializers.IntegerField(min_value=1)
+    status = serializers.ChoiceField(choices=ContentProgress.STATUS_CHOICES)
+    position = serializers.IntegerField(min_value=0, required=False)
+
+
 def owned_assignments(user):
     # Compartir significa entre las secciones del mismo docente, no entre propietarios.
     return Assignment.objects.filter(teacher=user).select_related(
@@ -127,6 +136,50 @@ def node_structure(plan):
     return nodes, children, visible, trackable
 
 
+def visible_trackable_order(plan):
+    """Pre-orden curricular de tarjetas seguibles (respaldo del orden de tablero)."""
+    nodes, children, visible, trackable = node_structure(plan)
+    ordered = []
+
+    def visit(parent):
+        for node in sorted(children.get(parent, []), key=lambda n: (n.position, n.id)):
+            if node.pk in visible:
+                if node.pk in trackable:
+                    ordered.append(node)
+                visit(node.pk)
+
+    visit(None)
+    return ordered
+
+
+def board_column(plan, assignment, status, positions, exclude=None):
+    """Tarjetas de una columna: orden de tablero y, si falta, orden curricular."""
+    cards = visible_trackable_order(plan)
+    current = {
+        row.node_id: row.status
+        for row in ContentProgress.objects.filter(node__plan=plan, assignment=assignment)
+    }
+    curriculum = {node.pk: index for index, node in enumerate(cards)}
+    members = [
+        node for node in cards if current.get(node.pk, "pending") == status and node.pk != exclude
+    ]
+    members.sort(
+        key=lambda node: (
+            positions.get(node.pk) is None,
+            positions.get(node.pk, 0),
+            curriculum[node.pk],
+        )
+    )
+    return members
+
+
+def store_column(plan, assignment, members):
+    for index, node in enumerate(members):
+        ContentBoardOrder.objects.update_or_create(
+            node=node, assignment=assignment, defaults={"position": index}
+        )
+
+
 def plan_data(plan):
     assignments = list(linked_assignments(plan))
     nodes, children, visible, trackable = node_structure(plan)
@@ -167,6 +220,10 @@ def plan_data(plan):
         for root in children.get(None, []):
             if root.pk in visible:
                 summarize(root, assignment)
+    board_orders = [
+        {"node": row.node_id, "assignment": row.assignment_id, "position": row.position}
+        for row in ContentBoardOrder.objects.filter(node__plan=plan, assignment__in=assignments)
+    ]
     return {
         "id": plan.pk,
         "title": plan.title,
@@ -192,6 +249,7 @@ def plan_data(plan):
             for n in nodes
         ],
         "summaries": summaries,
+        "board_orders": board_orders,
         "progress": [
             {
                 "node": p.node_id,
@@ -409,4 +467,55 @@ class ContentPlanViewSet(viewsets.ViewSet):
             note=note,
             next_step=next_step,
         )
+        return self.finish(plan)
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def move(self, request, pk=None):
+        """Arrastre tipo tablero: estado y posición visual, sin alterar el orden curricular."""
+        plan, data = self.changed_plan(request, pk, MoveInput)
+        node = get_object_or_404(plan.nodes, pk=data["node"])
+        assignment = get_object_or_404(linked_assignments(plan), pk=data["assignment"])
+        trackable_pks = {item.pk for item in visible_trackable_order(plan)}
+        if node.pk not in trackable_pks:
+            raise serializers.ValidationError(
+                {"node": "Solo puedes mover temas sin subtemas o subtemas activos."}
+            )
+        positions = {
+            row.node_id: row.position
+            for row in ContentBoardOrder.objects.filter(node__plan=plan, assignment=assignment)
+        }
+        progress = ContentProgress.objects.filter(node=node, assignment=assignment).first()
+        before = progress.status if progress else "pending"
+        after = data["status"]
+        destination = board_column(plan, assignment, after, positions, exclude=node.pk)
+        index = data.get("position", len(destination))
+        index = max(0, min(index, len(destination)))
+        destination.insert(index, node)
+        source = (
+            board_column(plan, assignment, before, positions, exclude=node.pk)
+            if before != after
+            else None
+        )
+        if before != after:
+            progress, _ = ContentProgress.objects.get_or_create(node=node, assignment=assignment)
+            progress.status = after
+            if after != "pending" and not progress.started_on:
+                progress.started_on = timezone.localdate()
+            if after == "completed" and before != "completed":
+                progress.finished_on = timezone.localdate()
+            elif after != "completed":
+                progress.finished_on = None
+            progress.save()
+            ContentFollowUp.objects.create(
+                progress=progress,
+                actor=request.user,
+                from_status=before,
+                to_status=after,
+                note="Movimiento en el tablero.",
+                next_step=progress.next_step,
+            )
+        store_column(plan, assignment, destination)
+        if source is not None:
+            store_column(plan, assignment, source)
         return self.finish(plan)

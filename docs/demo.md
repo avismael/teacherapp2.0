@@ -55,6 +55,6 @@ La guía completa por rol está en [guia-docente.md](guia-docente.md). Las notas
 
 ## Probar el desarrollo de contenidos (E6 adaptada)
 
-Entre como `docente.a` y abra **Contenidos**. Cree una planificación seleccionando sus secciones compatibles. Añada Unidad → Tema → Subtemas; marque avance en una sección y consulte **Comparativo** para comprobar que las demás siguen pendientes. En **Seguimiento** registre una anotación y próximo paso; recargue para verificar persistencia. **Tareas personales** conserva el tablero anterior.
+Entre como `docente.a` y abra **Contenidos**. Cree una planificación seleccionando sus secciones compatibles. Añada Unidad → Tema → Subtemas; marque avance en una sección y consulte **Comparativo** para comprobar que las demás siguen pendientes. En **Seguimiento** registre una anotación y próximo paso; recargue para verificar persistencia. En **Tablero por sección**, arrastre una tarjeta por su asa entre columnas o dentro de una columna: el tablero se reordena y el **Mapa ordenado** conserva el programa. También puede mover con el selector o con teclado (asa + Espacio + flechas + Espacio). **Tareas personales** conserva el tablero anterior.
 
 En el entorno dev de verificación se añadió una asignación sintética de Matemática `1° E6 B (2026)` al mismo docente y se creó «Desarrollo Matemática E6» compartida con `1° A`, para mostrar estados distintos entre secciones. Son datos del recorrido local, no parte de `seed_demo`; para reproducir desde una base nueva, dirección puede preparar una segunda asignación compatible del mismo docente.
