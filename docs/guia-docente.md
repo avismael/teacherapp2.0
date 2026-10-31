@@ -6,9 +6,9 @@
 
 Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. En móvil, usa la **barra inferior** con Inicio, Grupos, Contenidos, Tareas o Administración según tu rol.
 
-**Inicio (docente):** muestra la asistencia de hoy por sección (registrada o sin registrar, con conteos), los contenidos en desarrollo y las notas pendientes. Cambia la fecha o el turno para revisar otro momento. **Tomar asistencia** abre la jornada en esa fecha y turno.
+**Inicio (docente):** muestra la asistencia de hoy con tarjetas de Presentes/Ausentes/Permisos/Escapes/Pendientes y su desglose **M/F**, además del total de estudiantes y secciones, el detalle por sección, los contenidos en desarrollo y las notas pendientes. Cambia la fecha o el turno para revisar otro momento. **Tomar asistencia** abre la jornada en esa fecha y turno.
 
-**Inicio (coordinación/secretaría):** totales del centro, asistencia de hoy por sección con **M/F**, alertas de secciones sin registro, un **resumen institucional** por estado con M/F y el botón **Copiar resumen institucional** para el reporte diario.
+**Inicio (coordinación/secretaría):** totales del centro, una tabla de asistencia por sección con **Total y M/F por estado** (incluida una fila de Total general), alertas de secciones sin registro, un **resumen institucional** por estado con M/F y el botón **Copiar resumen institucional** para el reporte diario.
 
 ## E0 — Reconocer la aplicación
 

@@ -118,7 +118,13 @@ def teacher_block(user, date, shift):
         )
     )
     if not assignments:
-        return {"attendance": [], "contents": [], "grading": []}
+        return {
+            "attendance": [],
+            "contents": [],
+            "grading": [],
+            "totals": {"students": 0, "sections": 0},
+            "gender_totals": empty_gender_counts(),
+        }
     sections = {}
     section_subjects = {}
     first_assignment = {}
@@ -128,13 +134,13 @@ def teacher_block(user, date, shift):
         first_assignment.setdefault(assignment.section_id, assignment.pk)
     section_ids = list(sections)
     active = active_by_section(section_ids)
-    gender_totals = gender_by_section(section_ids)
+    section_genders = gender_by_section(section_ids)
     sessions = sessions_by_section(section_ids, date, shift)
     attendance = []
     for section_id, section in sections.items():
         total = active.get(section_id, 0)
         session = sessions.get(section_id)
-        counts, by_gender = attendance_counts(session, gender_totals.get(section_id, {}))
+        counts, by_gender = attendance_counts(session, section_genders.get(section_id, {}))
         attendance.append(
             {
                 "section": section_id,
@@ -227,7 +233,21 @@ def teacher_block(user, date, shift):
                 "total": total,
             }
         )
-    return {"attendance": attendance, "contents": contents, "grading": grading}
+    summary_gender = empty_gender_counts()
+    for row in attendance:
+        for row_status in STATUS_WITH_PENDING:
+            for gender in GENDERS:
+                summary_gender[row_status][gender] += row["by_gender"][row_status][gender]
+    return {
+        "attendance": attendance,
+        "contents": contents,
+        "grading": grading,
+        "totals": {
+            "students": sum(row["total"] for row in attendance),
+            "sections": len([row for row in attendance if row["total"]]),
+        },
+        "gender_totals": summary_gender,
+    }
 
 
 def coordination_block(date, shift):

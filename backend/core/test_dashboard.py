@@ -167,6 +167,17 @@ class DashboardTests(TestCase):
         self.assertEqual(sections["1 A (2031)"]["total"], 2)
         self.assertEqual(sections["1 B (2031)"]["completed"], 0)
 
+        self.assertEqual(block["totals"], {"students": 5, "sections": 2})
+        self.assertEqual(
+            block["gender_totals"]["present"], {"male": 1, "female": 0, "unspecified": 0}
+        )
+        self.assertEqual(
+            block["gender_totals"]["absent"], {"male": 0, "female": 1, "unspecified": 0}
+        )
+        self.assertEqual(
+            block["gender_totals"]["pending"], {"male": 2, "female": 1, "unspecified": 0}
+        )
+
         grading = block["grading"][0]
         self.assertEqual(grading["period_name"], "Trimestre 1")
         self.assertEqual(grading["captured"], 3)

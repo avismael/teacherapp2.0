@@ -44,6 +44,14 @@ const teacherDashboard = {
       period: 4, period_name: 'Trimestre 1', subject_name: 'Matemática',
       section_name: '1° A (2026)', captured: 3, total: 6,
     }],
+    totals: { students: 5, sections: 2 },
+    gender_totals: {
+      present: { male: 1, female: 0, unspecified: 0 },
+      absent: { male: 0, female: 1, unspecified: 0 },
+      permission: { male: 0, female: 0, unspecified: 0 },
+      escape: { male: 0, female: 0, unspecified: 0 },
+      pending: { male: 2, female: 1, unspecified: 0 },
+    },
   },
   coordination: null,
 }
@@ -155,21 +163,23 @@ describe('Dashboard', () => {
   it('muestra el panorama de coordinación con alertas y pendientes', async () => {
     mockDashboard(coordinationDashboard)
     renderDashboard()
-    expect(await screen.findByText('45')).toBeInTheDocument()
+    expect(await screen.findByText('Estudiantes activos')).toBeInTheDocument()
     expect(screen.getByText('Estudiantes activos')).toBeInTheDocument()
     expect(screen.getByText(/1 sección sin asistencia registrada/)).toBeInTheDocument()
     expect(screen.getByText('4 notas pendientes')).toBeInTheDocument()
     expect(screen.getByText('Períodos abiertos')).toBeInTheDocument()
     expect(screen.getByText('Completa')).toBeInTheDocument()
-    expect(screen.getByRole('table')).toHaveTextContent('No especificado')
-    expect(screen.getByRole('table')).toHaveTextContent('Presentes')
+    const tables = screen.getAllByRole('table')
+    expect(tables.length).toBeGreaterThan(1)
+    expect(tables.some(table => table.textContent?.includes('No especificado'))).toBe(true)
+    expect(tables.some(table => table.textContent?.includes('Total general'))).toBe(true)
   })
 
   it('copia el resumen institucional con desglose M/F', async () => {
     mockDashboard(coordinationDashboard)
     const user = userEvent.setup()
     renderDashboard()
-    await screen.findByText('45')
+    await screen.findByText('Estudiantes activos')
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,

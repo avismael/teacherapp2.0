@@ -1258,3 +1258,20 @@
 .dashboard-gender-table caption { text-align: start; font-size: .75rem; color: var(--muted-foreground); padding-bottom: .5rem; }
 .dashboard-gender-table th, .dashboard-gender-table td { padding: .5rem .6rem; border-bottom: 1px solid var(--border); text-align: end; }
 .dashboard-gender-table th[scope="row"], .dashboard-gender-table thead th:first-child { text-align: start; }
+
+/* Resumen M/F del docente y tabla por sección de coordinación */
+.dashboard-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: .5rem; }
+.dashboard-status { display: grid; gap: .1rem; padding: .6rem .4rem; border: 1px solid var(--border); border-radius: .7rem; background: var(--background); text-align: center; }
+.dashboard-status span { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted-foreground); }
+.dashboard-status strong { font-size: 1.25rem; }
+.dashboard-status small { font-size: .6rem; color: var(--muted-foreground); }
+.dashboard-table-scroll { overflow-x: auto; max-width: 100%; }
+.dashboard-section-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.dashboard-section-table caption { text-align: start; font-size: .75rem; color: var(--muted-foreground); padding-bottom: .5rem; }
+.dashboard-section-table th, .dashboard-section-table td { padding: .5rem .45rem; border-bottom: 1px solid var(--border); text-align: end; white-space: nowrap; }
+.dashboard-section-table thead th:first-child,
+.dashboard-section-table tbody th,
+.dashboard-section-table tfoot th:first-child { text-align: start; }
+.dashboard-section-table td small { display: block; font-size: .6rem; color: var(--muted-foreground); font-weight: 400; }
+.dashboard-section-table tfoot td, .dashboard-section-table tfoot th { font-weight: 700; background: var(--muted); }
+.dashboard-stack { display: grid; gap: 1rem; }

@@ -45,6 +45,10 @@ function split(value: GenderCount) {
   return `M${value.male}/F${value.female}${value.unspecified ? `/S${value.unspecified}` : ''}`
 }
 
+function totalOf(value: GenderCount) {
+  return value.male + value.female + value.unspecified
+}
+
 function genderLine(value: GenderCount) {
   return `M ${value.male} · F ${value.female}${value.unspecified ? ` · No especificado ${value.unspecified}` : ''}`
 }
@@ -52,7 +56,7 @@ function genderLine(value: GenderCount) {
 function Counts({ row }: { row: DashboardSectionAttendance }) {
   const b = row.by_gender
   return <span className="dashboard-counts">
-    Presentes {row.counts.present} ({split(b.present)}) · Ausentes {row.counts.absent} ({split(b.absent)})
+    Total {row.total} · Presentes {row.counts.present} ({split(b.present)}) · Ausentes {row.counts.absent} ({split(b.absent)})
     {' '}· Permisos {row.counts.permission} ({split(b.permission)}) · Escapes {row.counts.escape} ({split(b.escape)})
     {' '}· Pendientes {row.counts.pending} ({split(b.pending)})
   </span>
@@ -188,6 +192,19 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
               <div><h4 id="dash-attendance">Asistencia de hoy</h4><p>{registered} de {withStudents.length} secciones registradas</p></div>
             </header>
             {!teacher.attendance.length && <p className="dashboard-empty">No tienes secciones asignadas.</p>}
+            {withStudents.length > 0 && <>
+              <div className="dashboard-status-grid">
+                {statusRows.map(row => {
+                  const value = teacher.gender_totals[row.key]
+                  return <div key={row.key} className={`dashboard-status dashboard-status-${row.key}`}>
+                    <span>{row.label}</span>
+                    <strong>{totalOf(value)}</strong>
+                    <small>{genderLine(value)}</small>
+                  </div>
+                })}
+              </div>
+              <p className="dashboard-empty">Total: {teacher.totals.students} estudiantes en {teacher.totals.sections} secciones.</p>
+            </>}
             <ul className="dashboard-rows">
               {teacher.attendance.map(row => {
                 const badge = attendanceBadge(row)
@@ -298,22 +315,45 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
           {copyMessage && <p role="status" className="attendance-copy-feedback">{copyMessage}</p>}
         </article>
 
-        <div className="dashboard-grid">
+        <div className="dashboard-stack">
           <article className="dashboard-card" aria-labelledby="dash-center-attendance">
             <header className="dashboard-card-head">
               <span className="dashboard-icon"><ClipboardCheck aria-hidden="true" /></span>
               <div><h4 id="dash-center-attendance">Asistencia por sección</h4><p>{coordination.attendance.filter(row => row.registered).length} de {coordination.attendance.length} registradas</p></div>
             </header>
             {!coordination.attendance.length && <p className="dashboard-empty">No hay secciones con estudiantes activos.</p>}
-            <ul className="dashboard-rows">
-              {coordination.attendance.map(row => {
-                const badge = attendanceBadge(row)
-                return <li key={row.section} className="dashboard-row">
-                  <div className="dashboard-row-main"><strong>{row.section_name}</strong><Counts row={row} /></div>
-                  <div className="dashboard-row-side"><Badge variant={badge.variant}>{badge.label}</Badge></div>
-                </li>
-              })}
-            </ul>
+            <div className="dashboard-table-scroll">
+              <table className="dashboard-section-table">
+                <caption>Secciones con matrícula activa · {coordination.totals.students} estudiantes</caption>
+                <thead><tr>
+                  <th scope="col">Sección</th>
+                  <th scope="col">Total</th>
+                  {statusRows.map(row => <th key={row.key} scope="col">{row.label}</th>)}
+                  <th scope="col">Estado</th>
+                </tr></thead>
+                <tbody>{coordination.attendance.map(row => {
+                  const badge = attendanceBadge(row)
+                  return <tr key={row.section}>
+                    <th scope="row">{row.section_name}</th>
+                    <td>{row.total}</td>
+                    {statusRows.map(status => <td key={status.key}>
+                      {row.counts[status.key]}
+                      <small>{split(row.by_gender[status.key])}</small>
+                    </td>)}
+                    <td><Badge variant={badge.variant}>{badge.label}</Badge></td>
+                  </tr>
+                })}</tbody>
+                <tfoot><tr>
+                  <th scope="row">Total general</th>
+                  <td>{coordination.totals.students}</td>
+                  {statusRows.map(status => <td key={status.key}>
+                    {totalOf(coordination.gender_totals[status.key])}
+                    <small>{split(coordination.gender_totals[status.key])}</small>
+                  </td>)}
+                  <td />
+                </tr></tfoot>
+              </table>
+            </div>
           </article>
 
           <article className="dashboard-card" aria-labelledby="dash-periods">

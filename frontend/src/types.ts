@@ -360,6 +360,8 @@ export type DashboardResponse = {
     attendance: DashboardSectionAttendance[]
     contents: DashboardContent[]
     grading: DashboardGrading[]
+    totals: { students: number; sections: number }
+    gender_totals: GenderBreakdown
   } | null
   coordination: {
     totals: { students: number; sections: number; teachers: number; assignments: number }

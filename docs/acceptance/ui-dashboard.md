@@ -24,6 +24,12 @@ La vista inicial después del acceso es **Inicio** para todos los roles. `aria-c
 - **Copiar para WhatsApp** produjo un mensaje corto `*Asistencia …*` con conteos y ausentes.
 - **Copiar lista por estado** (tarjetas) copió solo los estudiantes de ese estado.
 - Con cambios sin guardar, los tres textos incluyeron `(borrador con cambios sin guardar)`. La confirmación se anunció con `aria-live`.
+## Resumen M/F del docente y tabla por sección
+
+- **Docente:** el dashboard mostró tarjetas MVP-style Presentes 1 (M0/F1), Ausentes 1 (M1/F0), Pendientes 1 (M0/F0/N/E1), con `Total: 3 estudiantes en 2 secciones` y detalle por sección con total (`Total 2 · Presentes 1 (M0/F1) · ...`).
+- **Coordinación:** la tabla por sección incluyó columnas Total, Presentes, Ausentes, Permisos, Escapes y Pendientes con M/F, Estado por sección y una fila **Total general** (5 estudiantes; 1/1/0/0/3). El contenedor permite desplazamiento horizontal solo dentro de la tabla en móvil.
+- El resumen institucional copiable se mantiene con M/F y `No especificado`.
+
 ## Género y reporte diario M/F
 
 - **Captura:** secretaría creó/actualizó estudiantes con género obligatorio M/F. Se corrigió un estudiante heredado de «No especificado» a Masculino mediante el editor de la lista.
@@ -36,13 +42,13 @@ La vista inicial después del acceso es **Inicio** para todos los roles. `aria-c
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py test core
-# 187 pruebas PASS (dashboard, género y roster)
+# 187 pruebas PASS (dashboard, género, roster y totales M/F)
 uv run --locked --project backend ruff check backend
 uv run --locked --project backend ruff format --check backend
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py check
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py makemigrations --check --dry-run
 npm --prefix frontend test -- --run
-# 62 pruebas PASS (dashboard, estadísticas/copiar y resumen institucional)
+# 62 pruebas PASS (dashboard, estadísticas/copiar, resumen institucional y tabla por sección)
 npm --prefix frontend run check
 npm --prefix frontend run build
 python scripts/check-docs.py
