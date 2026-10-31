@@ -74,7 +74,7 @@ La lectura (GET/reportes) sigue permitida. Crear un período nuevo en el mismo a
 
 - Docente: cierra/reabre los períodos de sus asignaciones y consulta sus reportes.
 - Dirección/subdirección: cierran/reabren y consultan todo.
-- Secretaría: solo consulta (escrituras → 403).
+- Registro académico: solo consulta (escrituras → 403).
 - Recurso ajeno → 404. Anónimo/CSRF siguen E1.
 
 E5 no define reapertura masiva ni consecuencias histórico-legales fuera del docente; queda como decisión pendiente.

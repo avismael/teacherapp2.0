@@ -7,7 +7,7 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 - Estados registrados: **Presente**, **Ausente**, **Permiso** y **Escape**. **Pendiente** significa ausencia de detalle y no es un quinto estado ni equivale a Ausente.
 - Existe una sola jornada por **sección + fecha + turno** (`morning`/mañana o `afternoon`/tarde). Se abre desde una asignación, pero la asignatura no duplica la jornada de la sección.
 - La fecha debe estar dentro de los límites de inicio/fin del año lectivo y no puede ser futura. Sin ambos límites no se abre asistencia.
-- Un docente puede crear desde una asignación propia y corregir todo el historial de las secciones que tiene asignadas. Dirección/subdirección pueden corregir; secretaría solo consulta.
+- Un docente puede crear desde una asignación propia y corregir todo el historial de las secciones que tiene asignadas. Dirección/subdirección pueden corregir; registro académico solo consulta.
 - Cada corrección exige la versión vigente, incrementa la versión y registra actor, fecha y cambios. Una versión obsoleta produce conflicto explícito y no sobrescribe.
 - El POST inicial es idempotente si clave y contenido coinciden. Contenido distinto para la misma jornada produce conflicto.
 - No hay eliminación física de jornadas. Una matrícula retirada conserva su detalle histórico; solo las matrículas activas forman el roster corregible actual.

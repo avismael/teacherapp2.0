@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "backend/core/management/commands/seed_demo.py": {
-    "mtime": 1793476562.658532,
-    "seen": 1793477541.4313734,
-    "ast_hash": "78fc699852b101c8c0731b6fd6506c76",
+    "mtime": 1793488506.6529706,
+    "seen": 1793489704.9551384,
+    "ast_hash": "c7c9dc13bef89ca9aea2a5f8d7ea021f",
     "semantic_hash": ""
   },
   "backend/core/migrations/0001_initial.py": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "backend/core/permissions.py": {
-    "mtime": 1793428348.149649,
-    "seen": 1793428946.6759708,
-    "ast_hash": "1cfdc50a45c7b9cb32c9546a6cd8611d",
+    "mtime": 1793488513.1439672,
+    "seen": 1793489704.9552135,
+    "ast_hash": "b3e757e4cf3a4dcfbd4d0b2d362ee400",
     "semantic_hash": ""
   },
   "backend/core/serializers.py": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "backend/core/test_e1.py": {
-    "mtime": 1793476628.8795109,
-    "seen": 1793477541.4314628,
-    "ast_hash": "44802fb3f16b508d5305f81f075d8a8a",
+    "mtime": 1793488565.051949,
+    "seen": 1793489704.9552345,
+    "ast_hash": "22fd90fe6dbde7fd5f895a1ac8b1f073",
     "semantic_hash": ""
   },
   "backend/core/test_e2.py": {
@@ -210,15 +210,15 @@
     "semantic_hash": ""
   },
   "frontend/src/App.test.tsx": {
-    "mtime": 1793474697.1554105,
-    "seen": 1793475643.9394927,
-    "ast_hash": "966f55e45c3c35da08d26fdf452cf080",
+    "mtime": 1793488746.3289917,
+    "seen": 1793489704.955302,
+    "ast_hash": "8a0d55fc663ca3c48a0e6bcc03f6e9e8",
     "semantic_hash": ""
   },
   "frontend/src/App.tsx": {
-    "mtime": 1793474680.86855,
-    "seen": 1793475643.9394972,
-    "ast_hash": "8281dcfee88ca9306f605943575d661e",
+    "mtime": 1793488637.402948,
+    "seen": 1793489704.955307,
+    "ast_hash": "eeb9260b6884a1c8d24b9d9352043c74",
     "semantic_hash": ""
   },
   "frontend/src/components/admin-home.tsx": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/login-page.tsx": {
-    "mtime": 1793485547.2766585,
-    "seen": 1793486864.811585,
-    "ast_hash": "a832791fa8560987793f564f44c3ea51",
+    "mtime": 1793488643.523949,
+    "seen": 1793489704.9553661,
+    "ast_hash": "5370120495b36d54a13dd80422480496",
     "semantic_hash": ""
   },
   "frontend/src/components/teacher-home.test.tsx": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/teacher-home.tsx": {
-    "mtime": 1793485396.2400167,
-    "seen": 1793486864.8115997,
-    "ast_hash": "d7a048abd6cfc6c01819ae0ec822e8b2",
+    "mtime": 1793488656.2679517,
+    "seen": 1793489704.9553792,
+    "ast_hash": "9848f85edf2b1b4a0ab7bb4a3dc62459",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/badge.tsx": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/INDEX.md": {
-    "mtime": 1793486803.0212476,
-    "seen": 1793486864.8116977,
-    "ast_hash": "0dcdd6bd9e52f1881bb58904201ef158",
+    "mtime": 1793488943.0811791,
+    "seen": 1793489704.9554715,
+    "ast_hash": "3c75a83c712d18810e9b3ea6cc1643b8",
     "semantic_hash": ""
   },
   "docs/acceptance/E0.md": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "docs/acceptance/E1.md": {
-    "mtime": 1793417386.5633008,
-    "seen": 1793427092.2903087,
-    "ast_hash": "d33c49aa6a9d26551190d82b34bcf5ac",
+    "mtime": 1793488957.8641977,
+    "seen": 1793489704.9554808,
+    "ast_hash": "34d469afc58d38083b813c313e15221d",
     "semantic_hash": ""
   },
   "docs/acceptance/E2.md": {
@@ -414,15 +414,15 @@
     "semantic_hash": ""
   },
   "docs/api-e1.md": {
-    "mtime": 1793484416.6535845,
-    "seen": 1793484487.6009111,
-    "ast_hash": "65af5f35897ae2b5c6e419339443701d",
+    "mtime": 1793488849.9400752,
+    "seen": 1793489704.9555469,
+    "ast_hash": "4dc38e4bfda86111135fe9b5a33cba2f",
     "semantic_hash": ""
   },
   "docs/api-e2.md": {
-    "mtime": 1793477516.9012346,
-    "seen": 1793477541.4317145,
-    "ast_hash": "6e7703aa96abad8133c221997534d1cd",
+    "mtime": 1793488799.7678216,
+    "seen": 1793489704.9555519,
+    "ast_hash": "52802eedc5d9e842eaa35410a92248fb",
     "semantic_hash": ""
   },
   "docs/arquitectura.md": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "docs/context/CHANGELOG.md": {
-    "mtime": 1793417095.9684985,
-    "seen": 1793427092.2903624,
-    "ast_hash": "4709919643159d95246f1bc3fe444fd6",
+    "mtime": 1793488994.0572457,
+    "seen": 1793489704.9555805,
+    "ast_hash": "c76a3b2f958808c618fa94acdfa2ac38",
     "semantic_hash": ""
   },
   "docs/decisions/0001-stack.md": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "docs/desarrollo.md": {
-    "mtime": 1793427555.0037751,
-    "seen": 1793428946.6761603,
-    "ast_hash": "7e9133e489e87cb3f487dfd232c6987a",
+    "mtime": 1793489015.718276,
+    "seen": 1793489704.9556036,
+    "ast_hash": "eef846e424bd96b693d5b957154910e4",
     "semantic_hash": ""
   },
   "docs/despliegue.md": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "docs/guia-docente.md": {
-    "mtime": 1793484456.438889,
-    "seen": 1793484487.6010108,
-    "ast_hash": "996d03622949c5d41f7d833cd66ce248",
+    "mtime": 1793488878.209104,
+    "seen": 1793489704.955613,
+    "ast_hash": "87e3aedadf931276b1c386ba0df6ed45",
     "semantic_hash": ""
   },
   "docs/migracion.md": {
@@ -492,9 +492,9 @@
     "semantic_hash": ""
   },
   "docs/permisos.md": {
-    "mtime": 1793484456.439889,
-    "seen": 1793484487.6010387,
-    "ast_hash": "04f0d0e48aa7e327b5213ba65ca6156f",
+    "mtime": 1793488836.152062,
+    "seen": 1793489704.9556336,
+    "ast_hash": "c4e65c66a75a83746eebb75e95104133",
     "semantic_hash": ""
   },
   "docs/producto.md": {
@@ -504,9 +504,9 @@
     "semantic_hash": ""
   },
   "docs/reglas-academicas.md": {
-    "mtime": 1793459611.115607,
-    "seen": 1793459616.2380178,
-    "ast_hash": "a962300a5f19586445bf7a3449da4da3",
+    "mtime": 1793488799.7695436,
+    "seen": 1793489704.9556425,
+    "ast_hash": "8cad4eaba9fe9e4cb0e8348045c68004",
     "semantic_hash": ""
   },
   "docs/requisitos.md": {
@@ -528,15 +528,15 @@
     "semantic_hash": ""
   },
   "docs/tasks/E1.md": {
-    "mtime": 1793416999.8511856,
-    "seen": 1793427092.2904456,
-    "ast_hash": "e89b2e51bcb76d3788d87c3b666805a1",
+    "mtime": 1793488863.4030886,
+    "seen": 1793489704.9556646,
+    "ast_hash": "4a0fe4ef088d9f55d28ce86408635a60",
     "semantic_hash": ""
   },
   "docs/tasks/E2.md": {
-    "mtime": 1793423418.1810277,
-    "seen": 1793427092.29045,
-    "ast_hash": "c9a8ae3a42d134b9780375d6b127fb73",
+    "mtime": 1793488799.77113,
+    "seen": 1793489704.95567,
+    "ast_hash": "763de5475f9bfc971c9f9328f51c95ac",
     "semantic_hash": ""
   },
   "docs/tasks/E3.md": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "docs/demo.md": {
-    "mtime": 1793471843.288189,
-    "seen": 1793471865.0270467,
-    "ast_hash": "94d1b733194a608232d39a2e58db86b9",
+    "mtime": 1793488898.159126,
+    "seen": 1793489704.9555986,
+    "ast_hash": "742838b86d94fdea305086080e3a0f3c",
     "semantic_hash": ""
   },
   "backend/core/grading.py": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "docs/api-e3.md": {
-    "mtime": 1793484416.6545846,
-    "seen": 1793484487.6009235,
-    "ast_hash": "9550bfbab16d3058ee4c8d8819ed0ccd",
+    "mtime": 1793488799.7681901,
+    "seen": 1793489704.9555566,
+    "ast_hash": "06d15946d4ae90596996f557f8aa910a",
     "semantic_hash": ""
   },
   "backend/core/migrations/0004_rubric_rubriccriterion_rubricevaluation_rubriclevel_and_more.py": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "docs/api-e4.md": {
-    "mtime": 1793484416.6555846,
-    "seen": 1793484487.6009574,
-    "ast_hash": "cd4a81d9cbab18b117e9ca51de81b38c",
+    "mtime": 1793488799.7685835,
+    "seen": 1793489704.9555619,
+    "ast_hash": "05a7fc7e923d1ec15bb3097fda428bf1",
     "semantic_hash": ""
   },
   "backend/core/migrations/0005_period_closed_period_closed_at_period_closed_by_and_more.py": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "docs/api-e5.md": {
-    "mtime": 1793459611.1128354,
-    "seen": 1793459616.2379544,
-    "ast_hash": "4425385fad656cb7b4f4eb8fd228d83c",
+    "mtime": 1793488799.7689586,
+    "seen": 1793489704.9555671,
+    "ast_hash": "027f5aea9c43e93f48d256a47c2a99ee",
     "semantic_hash": ""
   },
   "backend/core/kanban.py": {
@@ -804,9 +804,9 @@
     "semantic_hash": ""
   },
   "docs/api-dashboard.md": {
-    "mtime": 1793479598.4832578,
-    "seen": 1793479862.3420012,
-    "ast_hash": "4b37355c79cf4ba612ff601b971d2b99",
+    "mtime": 1793488799.769191,
+    "seen": 1793489704.9555418,
+    "ast_hash": "9d2f5357305c22c8c457590f2445442e",
     "semantic_hash": ""
   },
   "backend/core/migrations/0011_student_gender_student_student_gender_valid.py": {
@@ -840,9 +840,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/crud.test.tsx": {
-    "mtime": 1793483386.422778,
-    "seen": 1793484487.6006486,
-    "ast_hash": "9d680d977a8c45812b146a1d1dfdb511",
+    "mtime": 1793488721.8479774,
+    "seen": 1793489704.955329,
+    "ast_hash": "42e1bfca0c02a24b414344c8d6bdda1a",
     "semantic_hash": ""
   },
   "frontend/src/components/record-actions.tsx": {
@@ -852,21 +852,21 @@
     "semantic_hash": ""
   },
   "docs/acceptance/crud.md": {
-    "mtime": 1793484416.469583,
-    "seen": 1793484487.6008725,
-    "ast_hash": "c4e683db6cd772176c33b1498b6b014a",
+    "mtime": 1793488950.0341878,
+    "seen": 1793489704.9555175,
+    "ast_hash": "68a7a1b03c53af021d977cc30e48209b",
     "semantic_hash": ""
   },
   "docs/api-crud.md": {
-    "mtime": 1793484416.4045827,
-    "seen": 1793484487.6008897,
-    "ast_hash": "a7f577760499468e133e58f261eca324",
+    "mtime": 1793488856.6740818,
+    "seen": 1793489704.9555364,
+    "ast_hash": "cedab5a64f52b69d01d15b49e87e0082",
     "semantic_hash": ""
   },
   "docs/tasks/CRUD.md": {
-    "mtime": 1793484416.4035826,
-    "seen": 1793484487.6010602,
-    "ast_hash": "0107e20d488dcec50e65a0f3666f91a4",
+    "mtime": 1793488799.7714972,
+    "seen": 1793489704.9556556,
+    "ast_hash": "be5dea53a06f48b922b68ddc5df58f4c",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/alert.test.tsx": {
@@ -885,6 +885,18 @@
     "mtime": 1793486796.2492232,
     "seen": 1793486864.811746,
     "ast_hash": "abc39572dbc22b3a138b10672330e386",
+    "semantic_hash": ""
+  },
+  "docs/acceptance/permisos-matricula.md": {
+    "mtime": 1793489630.5514429,
+    "seen": 1793489704.9555233,
+    "ast_hash": "2ea8a2dc3ffd4c518d8c7bede96cfe82",
+    "semantic_hash": ""
+  },
+  "docs/decisions/0003-permisos-matricula.md": {
+    "mtime": 1793488930.0121632,
+    "seen": 1793489704.9555929,
+    "ast_hash": "476e6aec42ed90d649a8a043bf249d7b",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

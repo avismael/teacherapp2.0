@@ -70,7 +70,7 @@ El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se pr
 
 - Docente: gestiona períodos, evaluaciones y notas solo de sus asignaciones; consulta sus resultados.
 - Dirección/subdirección: gestionan y consultan todo.
-- Secretaría: solo consulta.
+- Registro académico: solo consulta.
 - Recurso fuera del ámbito docente devuelve 404 para no revelar existencia; anónimo/CSRF siguen E1.
 
 Los totales y la regla son información autorizada de interfaz; no copiar payloads completos a logs/evidencias. E3 no define publicación oficial ni cierres (E5).

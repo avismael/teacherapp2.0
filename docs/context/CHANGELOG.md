@@ -1,5 +1,12 @@
 # Registro de incrementos
 
+## 2026-10-31 — Jerarquía institucional y matrícula
+
+- ADR 0003: Dirección → Subdirección → Registro académico → Docentes.
+- Dirección y Subdirección reciben CRUD completo de estudiantes y matrículas; Registro académico conserva el mismo alcance y docentes solo consultan.
+- Etiqueta visible `Secretaría` → `Registro académico`; se mantienen el grupo `secretary` y el usuario demo `secretaria`.
+- Sin migración; se actualizan permisos de sesión, textos, pruebas, contratos, guía y evidencia.
+
 ## Inicio del proyecto
 
 - Plan documental, tareas y aceptación E0–E8 creados.

@@ -28,12 +28,12 @@ Listas GET → `{count,next,previous,results}`. `?page=`, `?page_size=100` máxi
 
 ## Permisos confirmados por el usuario
 
-Grupos técnicos estables: `director`, `subdirector`, `secretary`, `teacher`. Una persona puede tener varios. Director/subdirector gestionan catálogos, docentes y asignaciones; secretaría gestiona estudiantes y matrículas, y consulta catálogos/asignaciones/docentes. Docente solo consulta su ámbito. Los catálogos se escriben con mínimo privilegio desde dirección/subdirección; secretaría los consulta para matricular. Administración técnica/superusuario no recibe permisos académicos automáticamente por esa condición. No se permite asignarse roles superiores mediante API.
+Grupos técnicos estables: `director`, `subdirector`, `secretary`, `teacher`. Una persona puede tener varios. Dirección/Subdirección gestionan catálogos, docentes, asignaciones, estudiantes y matrículas; Registro académico gestiona estudiantes y matrículas, y consulta catálogos/asignaciones/docentes. Docente solo consulta su ámbito. La jerarquía aprobada es Dirección → Subdirección → Registro académico → Docentes. Administración técnica/superusuario no recibe permisos académicos automáticamente por esa condición. No se permite asignarse roles superiores mediante API. La etiqueta visible es **Registro académico**; el grupo interno sigue siendo `secretary`.
 
 ## Integridad y decisiones
 
 - NIE textual único, sin convertir a entero ni perder ceros iniciales.
-- Género `male`/`female` obligatorio al crear estudiantes; `unspecified` solo para datos heredados. Secretaría puede corregirlo con PATCH.
+- Género `male`/`female` obligatorio al crear estudiantes; `unspecified` solo para datos heredados. Dirección/Subdirección y Registro académico pueden corregirlo con PATCH.
 - Una matrícula activa por estudiante/año. Un traslado requiere retirar la matrícula anterior y crear la nueva; conserva historial. Rechazar duplicados y fechas invertidas.
 - Sección única por año/grado/nombre. Asignación única por docente/materia/sección. Solo usuarios activos con rol teacher pueden recibir nuevas asignaciones.
 - Campos de relación restringidos y validaciones transaccionales; errores de campo en esquema DRF y `detail` para errores generales. El frontend conserva el formulario ante fallo.

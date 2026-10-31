@@ -207,6 +207,45 @@ describe('Acceso E1', () => {
     ).toBeInTheDocument()
   })
 
+  it('muestra la etiqueta Registro académico para el rol secretary', async () => {
+    const secretarySession = {
+      ...teacherSession,
+      csrfToken: 'csrf-secretary',
+      user: {
+        ...teacherSession.user,
+        id: 5,
+        username: 'secretaria',
+        full_name: 'Registro Académico Demo',
+        roles: ['secretary'],
+        permissions: {
+          ...teacherSession.user.permissions,
+          manage_enrollments: true,
+        },
+      },
+    }
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(secretarySession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'secretaria')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
+    expect(within(sidebar).getByText('Registro académico')).toBeInTheDocument()
+  })
+
   it('vuelve al acceso cuando la sesión expira durante una consulta', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(

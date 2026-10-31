@@ -7,7 +7,7 @@
 - `date` opcional: por defecto hoy. Formato inválido → 400.
 - `shift` opcional: `morning` o `afternoon`; por defecto, mañana si la hora local es anterior a las 12:00 y tarde en caso contrario. Otro valor → 400.
 - Requiere rol académico (`teacher`, `director`, `subdirector` o `secretary`). Anónimo → 401; cuenta sin rol → 403.
-- Un usuario con varios roles recibe ambos bloques. El ámbito docente se limita a sus asignaciones; coordinación y secretaría ven el panorama institucional.
+- Un usuario con varios roles recibe ambos bloques. El ámbito docente se limita a sus asignaciones; coordinación y registro académico ven el panorama institucional.
 
 ## Respuesta
 
@@ -76,7 +76,7 @@
 }
 ```
 
-Los bloques son `null` cuando el rol no aplica. `teacher` es `null` para coordinación/secretaría sin rol docente; `coordination` es `null` para un docente sin rol de coordinación/secretaría.
+Los bloques son `null` cuando el rol no aplica. `teacher` es `null` para coordinación/registro académico sin rol docente; `coordination` es `null` para un docente sin rol de coordinación/registro académico.
 
 ## Semántica
 

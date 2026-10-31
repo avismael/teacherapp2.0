@@ -74,7 +74,7 @@ El cliente debe recargar antes de editar otra vez; no debe reenviar a ciegas ni 
 
 - Docente: lista/detalle solo de secciones que tiene asignadas; crea desde una asignación propia y corrige todo el historial visible de sus secciones.
 - Dirección/subdirección: consultan y corrigen; no crean la jornada inicial.
-- Secretaría: consulta; POST/PATCH devuelve 403.
+- Registro académico: consulta; POST/PATCH devuelve 403.
 - Recurso fuera del ámbito docente devuelve 404 para no revelar existencia. Sesión anónima/CSRF siguen el contrato E1.
 
 La auditoría y la respuesta contienen nombres para uso autorizado de la interfaz; no se deben copiar expedientes o payloads completos a logs/evidencias. Este contrato no define efectos sobre notas ni aceptación de uso docente.

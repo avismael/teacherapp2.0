@@ -1,18 +1,18 @@
 # Permisos
 
-Este documento distingue lo implementado en E1/E2/E3/E4/E5 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md) y las reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en [reglas académicas](reglas-academicas.md).
+Este documento distingue lo implementado en E1/E2/E3/E4/E5 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md), refinada para matrícula en [ADR 0003](decisions/0003-permisos-matricula.md), y las reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en [reglas académicas](reglas-academicas.md).
 
 ## Roles E1 (implementados)
 
 Los roles son grupos estables de Django: `director`, `subdirector`, `secretary` y `teacher`. Un superusuario o una cuenta de administración técnica no recibe permisos académicos por ese hecho; necesita uno de esos grupos.
 
-| Acción E1 | Docente (`teacher`) | Secretaría (`secretary`) | Dirección/Subdirección (`director`, `subdirector`) |
+| Acción E1 | Docente (`teacher`) | Registro académico (`secretary`) | Dirección/Subdirección (`director`, `subdirector`) |
 |---|---|---|---|
 | Iniciar/cerrar sesión y consultar sesión | Sí | Sí | Sí |
 | Consultar catálogos (años, secciones, materias) | Sí | Sí | Sí |
 | Crear años, secciones y materias | No | No | Sí |
 | Consultar estudiantes y matrículas | Solo su ámbito | Sí | Sí |
-| Crear estudiantes y matrículas | No | Sí | No |
+| Crear estudiantes y matrículas | No | Sí | Sí |
 | Consultar docentes y asignaciones | Solo sus asignaciones | Sí | Sí |
 | Crear asignaciones | No | No | Sí |
 | Crear docentes y activar/desactivar | No | No | Sí |
@@ -21,27 +21,27 @@ Reglas aplicadas:
 
 - Denegar por defecto. No equiparar superusuario de emergencia con rol académico.
 - El docente solo ve sus asignaciones y las matrículas activas de las secciones asignadas. Los intentos directos a recursos ajenos devuelven 404 para no revelar su existencia.
-- Secretaría no puede escribir asignaciones ni docentes; dirección/subdirección no pueden escribir estudiantes ni matrículas.
+- Registro académico no puede escribir asignaciones ni docentes. Dirección/subdirección y Registro académico gestionan estudiantes y matrículas; docentes no.
 - La sesión anónima devuelve 401; una cuenta autenticada sin permiso devuelve 403.
 - Los listados se filtran en el servidor. No se confía en filtros del navegador.
 - Un docente solo es asignable si está activo y tiene el rol `teacher`.
 - Una matrícula activa por estudiante y año; se conserva el historial de matrículas trasladadas o inactivas.
-- El NIE identifica al estudiante y no se comparte entre registros. Secretaría registra el género (M/F obligatorio) y puede corregir el de estudiantes existentes; dirección/subdirección no editan estudiantes.
+- El NIE identifica al estudiante y no se comparte entre registros. Dirección/subdirección y Registro académico registran el género (M/F obligatorio) y pueden corregir el de estudiantes existentes.
 
 ## Permisos E2 implementados
 
-| Acción E2 | Docente | Secretaría | Dirección/Subdirección |
+| Acción E2 | Docente | Registro académico | Dirección/Subdirección |
 |---|---|---|---|
 | Consultar jornadas | Solo secciones asignadas | Sí | Sí |
 | Crear jornada | Sí, desde asignación propia | No | No |
 | Corregir jornada | Todo el historial de secciones asignadas | No | Sí |
 | Eliminar jornada | No | No | No |
 
-El scoping se aplica en servidor. Un docente ajeno recibe 404 en detalle/corrección; una matrícula enviada debe estar activa y pertenecer a la sección. Secretaría tiene lectura sin escritura. Coordinación puede corregir, pero no abrir la jornada inicial. Un usuario con varios roles conserva la suma explícita de sus roles, no privilegios por ser superusuario.
+El scoping se aplica en servidor. Un docente ajeno recibe 404 en detalle/corrección; una matrícula enviada debe estar activa y pertenecer a la sección. Registro académico tiene lectura sin escritura. Coordinación puede corregir, pero no abrir la jornada inicial. Un usuario con varios roles conserva la suma explícita de sus roles, no privilegios por ser superusuario.
 
 ## Permisos E3 implementados
 
-| Acción E3 | Docente | Secretaría | Dirección/Subdirección |
+| Acción E3 | Docente | Registro académico | Dirección/Subdirección |
 |---|---|---|---|
 | Consultar períodos, evaluaciones, notas y resultados | Solo sus asignaciones | Sí | Sí |
 | Crear/editar períodos y evaluaciones | Solo sus asignaciones | No | Sí |
@@ -52,14 +52,14 @@ El scoping se aplica en servidor. Un docente ajeno recibe 404 en detalle/correcc
 Reglas aplicadas:
 
 - El docente gestiona períodos, evaluaciones y notas únicamente de sus asignaciones; un recurso ajeno devuelve 404 para no revelar su existencia.
-- Secretaría solo consulta; las escrituras devuelven 403.
+- Registro académico solo consulta; las escrituras devuelven 403.
 - La corrección de notas exige la versión vigente del período (optimista); una versión obsoleta produce conflicto `grading_conflict` sin sobrescribir.
 - Las notas pendientes se representan sin valor y no equivalen a cero. El total de un período solo se informa cuando todas sus evaluaciones tienen nota y sus pesos suman 100%.
 - El [incremento CRUD](api-crud.md) permite borrar períodos/evaluaciones vacíos; dependencias o historial bloquean el borrado. Las notas se corrigen con guardado versionado, sin DELETE individual.
 
 ## Permisos E4 implementados
 
-| Acción E4 | Docente | Secretaría | Dirección/Subdirección |
+| Acción E4 | Docente | Registro académico | Dirección/Subdirección |
 |---|---|---|---|
 | Consultar rúbricas, valoraciones y recuperación | Solo sus asignaciones | Sí | Sí |
 | Crear/editar rúbrica y valorar | Solo sus asignaciones | No | Sí |
@@ -69,13 +69,13 @@ Reglas aplicadas:
 Reglas aplicadas:
 
 - El docente gestiona rúbricas, recuperación y CSV únicamente de sus asignaciones; un recurso ajeno devuelve 404.
-- Secretaría solo consulta; escrituras y exportaciones CSV devuelven 403.
+- Registro académico solo consulta; escrituras y exportaciones CSV devuelven 403.
 - La rúbrica es versionada: editar su definición incrementa la versión y no recalcula valoraciones previas.
 - La recuperación exige subtotal < 6.0; intentos no elegibles devuelven 400. La nota original se conserva.
 
 ## Permisos E5 implementados
 
-| Acción E5 | Docente | Secretaría | Dirección/Subdirección |
+| Acción E5 | Docente | Registro académico | Dirección/Subdirección |
 |---|---|---|---|
 | Consultar reportes | Solo sus asignaciones | Sí | Sí |
 | Cerrar período | Sí, sus asignaciones (si completo) | No | Sí |
@@ -86,7 +86,7 @@ Reglas aplicadas:
 
 - El **docente** cierra y reabre los períodos de sus asignaciones; reabrir exige motivo y queda auditado. Coordinación también.
 - Un período cerrado bloquea notas, recuperación, rúbricas, evaluaciones y CSV (`409 period_closed`); la lectura y exportación siguen permitidas.
-- Secretaría solo consulta reportes.
+- Registro académico solo consulta reportes.
 - El cierre solo procede con evaluación, pesos 100 y sin notas pendientes.
 
 ## Permisos E6 implementados
@@ -97,7 +97,9 @@ Cada cuenta con rol académico solo consulta y modifica **su tablero**. No hay e
 
 ## Incremento CRUD seguro
 
-El [CRUD seguro](api-crud.md) mantiene roles de E1 para editar/eliminar: catálogos/cuentas/asignaciones por coordinación; estudiantes/matrículas por secretaría. Períodos, evaluaciones, rúbricas y recuperaciones siguen ámbito docente/coordinación y bloqueo por cierre. Un docente+secretaría no escribe en asignaciones ajenas por tener lectura institucional. La auditoría de eliminaciones es solo de coordinación; excluye tareas y nodos privados.
+El [CRUD seguro](api-crud.md) mantiene roles de E1 para editar/eliminar: catálogos/cuentas/asignaciones por coordinación; estudiantes/matrículas por dirección, subdirección y registro académico. Períodos, evaluaciones, rúbricas y recuperaciones siguen ámbito docente/coordinación y bloqueo por cierre. Un docente+registro académico no escribe en asignaciones ajenas por tener lectura institucional. La auditoría de eliminaciones es solo de coordinación; excluye tareas y nodos privados.
+
+La jerarquía institucional aprobada es **Dirección → Subdirección → Registro académico → Docentes**. Dirección y Subdirección pueden realizar el mismo CRUD de estudiantes y matrículas que Registro académico; esto no les concede escritura sobre tareas/contenidos privados ni elimina los bloqueos por historial. La etiqueta visible es **Registro académico**; el grupo interno sigue siendo `secretary` y el usuario demo `secretaria`.
 
 ## Permisos propuestos para E7–E8
 

@@ -597,7 +597,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
         <div className="empty-panel">
           <Users aria-hidden="true" size={30} />
           <h3>La nómina está vacía</h3>
-          <p>Secretaría debe matricular a los estudiantes en esta sección. Si falta alguien, solicita revisión sin crear duplicados.</p>
+          <p>Registro académico o Dirección deben matricular a los estudiantes en esta sección. Si falta alguien, solicita revisión sin crear duplicados.</p>
         </div>
       )}
       {state.kind === 'ready' && state.data.roster.length > 0 && (
@@ -1245,7 +1245,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
         <div className="empty-panel">
           <Users aria-hidden="true" size={30} />
           <h3>La nómina está vacía</h3>
-          <p>Secretaría debe matricular a los estudiantes en esta sección para poder ingresar notas.</p>
+          <p>Registro académico o Dirección deben matricular a los estudiantes en esta sección para poder ingresar notas.</p>
         </div>
       )}
       {baseState.kind === 'ready' && (

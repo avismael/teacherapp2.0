@@ -5,8 +5,22 @@ from django.contrib.auth.models import Group
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from core.models import AcademicYear, Assignment, Enrollment, Section, Student, Subject
-from core.permissions import ROLE_DIRECTOR, ROLE_NAMES, ROLE_SECRETARY, ROLE_TEACHER
+from core.models import (
+    AcademicYear,
+    Assignment,
+    DeletionAudit,
+    Enrollment,
+    Section,
+    Student,
+    Subject,
+)
+from core.permissions import (
+    ROLE_DIRECTOR,
+    ROLE_NAMES,
+    ROLE_SECRETARY,
+    ROLE_SUBDIRECTOR,
+    ROLE_TEACHER,
+)
 
 User = get_user_model()
 PASSWORD = "ClaveSegura123"
@@ -33,6 +47,7 @@ class E1Base(TestCase):
         cls.teacher_a = cls.make_user("docente.a", ROLE_TEACHER)
         cls.teacher_b = cls.make_user("docente.b", ROLE_TEACHER)
         cls.director = cls.make_user("direccion", ROLE_DIRECTOR)
+        cls.subdirector = cls.make_user("subdireccion", ROLE_SUBDIRECTOR)
         cls.secretary = cls.make_user("secretaria", ROLE_SECRETARY)
         cls.no_role = cls.make_user("sin.rol", None)
         cls.inactive = cls.make_user("inactivo", ROLE_TEACHER, is_active=False)
@@ -287,16 +302,6 @@ class AdministrationTests(E1Base):
             self.client.get(reverse("student-list")).status_code,
             200,
         )
-        self.assertEqual(
-            self.client.post(
-                reverse("enrollment-list"),
-                data=json.dumps(
-                    {"student": self.student_a.pk, "section": self.section_b.pk, "status": "active"}
-                ),
-                content_type="application/json",
-            ).status_code,
-            403,
-        )
         for teacher in (self.inactive, self.no_role):
             with self.subTest(teacher=teacher.username):
                 response = self.client.post(
@@ -362,3 +367,138 @@ class AdministrationTests(E1Base):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
+
+
+class EnrollmentAdministrationTests(E1Base):
+    def test_manage_enrollments_permission_follows_institutional_roles(self):
+        for username, expected in [
+            ("direccion", True),
+            ("subdireccion", True),
+            ("secretaria", True),
+            ("docente.a", False),
+        ]:
+            with self.subTest(username=username):
+                self.client.logout()
+                data = self.login(username).json()
+                self.assertEqual(data["user"]["permissions"]["manage_enrollments"], expected)
+
+    def test_director_and_subdirector_manage_students_and_enrollments(self):
+        for index, user in enumerate((self.director, self.subdirector), start=1):
+            with self.subTest(user=user.username):
+                self.client.logout()
+                self.login(user.username)
+                response = self.client.post(
+                    reverse("student-list"),
+                    data=json.dumps(
+                        {
+                            "nie": f"92000000{index}",
+                            "first_name": "Estudiante",
+                            "last_name": f"Permiso {index}",
+                            "gender": "female",
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 201, response.content)
+                student_id = response.json()["id"]
+
+                response = self.client.patch(
+                    reverse("student-detail", args=[student_id]),
+                    data=json.dumps({"gender": "male", "first_name": "Corregido"}),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json()["gender"], "male")
+
+                response = self.client.post(
+                    reverse("enrollment-list"),
+                    data=json.dumps(
+                        {
+                            "student": student_id,
+                            "section": self.section_a.pk,
+                            "status": "active",
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 201, response.content)
+                enrollment_id = response.json()["id"]
+
+                duplicate = self.client.post(
+                    reverse("enrollment-list"),
+                    data=json.dumps(
+                        {
+                            "student": student_id,
+                            "section": self.section_b.pk,
+                            "status": "active",
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                self.assertEqual(duplicate.status_code, 400)
+                self.assertIn("student", duplicate.json())
+
+                withdrawn = self.client.patch(
+                    reverse("enrollment-detail", args=[enrollment_id]),
+                    data=json.dumps({"status": "withdrawn"}),
+                    content_type="application/json",
+                )
+                self.assertEqual(withdrawn.status_code, 200, withdrawn.content)
+
+                response = self.client.post(
+                    reverse("enrollment-list"),
+                    data=json.dumps(
+                        {
+                            "student": student_id,
+                            "section": self.section_b.pk,
+                            "status": "active",
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 201, response.content)
+                second_enrollment_id = response.json()["id"]
+
+                blocked = self.client.delete(reverse("student-detail", args=[student_id]))
+                self.assertEqual(blocked.status_code, 409)
+                self.assertEqual(blocked.json()["code"], "cannot_delete")
+
+                self.assertEqual(
+                    self.client.delete(
+                        reverse("enrollment-detail", args=[second_enrollment_id])
+                    ).status_code,
+                    204,
+                )
+                self.assertEqual(
+                    self.client.delete(
+                        reverse("enrollment-detail", args=[enrollment_id])
+                    ).status_code,
+                    204,
+                )
+                self.assertEqual(
+                    self.client.delete(reverse("student-detail", args=[student_id])).status_code,
+                    204,
+                )
+
+                audits = DeletionAudit.objects.filter(actor=user)
+                self.assertEqual(audits.count(), 3)
+                self.assertEqual(
+                    set(audits.values_list("entity", flat=True)), {"enrollment", "student"}
+                )
+
+    def test_teacher_keeps_read_only_and_cannot_manage_enrollments(self):
+        self.login("docente.a")
+        self.assertEqual(self.client.get(reverse("student-list")).status_code, 200)
+        response = self.client.post(
+            reverse("student-list"),
+            data=json.dumps(
+                {
+                    "nie": "920000009",
+                    "first_name": "Sin",
+                    "last_name": "Permiso",
+                    "gender": "male",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)

@@ -8,14 +8,14 @@ Extiende [E1](api-e1.md), [E3](api-e3.md), [E4](api-e4.md) y [E6](api-e6.md). Se
 - La sección con matrículas/asignaciones no cambia de año ni grado. Una matrícula con historial no cambia de estudiante/sección: retirar y crear otra. Una asignación con registros no cambia de contexto.
 - Períodos: nombre/fechas; asignación inmutable y `version` de solo lectura. Evaluaciones: nombre/peso, suma ≤100 y nombre único por período; no se trasladan entre períodos.
 - Rúbrica conserva PUT versionado. Recuperación conserva PATCH de valor, sin trasladar período/matrícula.
-- Lectura institucional no concede escritura institucional a un docente+secretaría: para escribir necesita ser titular o coordinación.
+- Lectura institucional no concede escritura institucional a un docente+registro académico: para escribir necesita ser titular o coordinación.
 
 ## Eliminación
 
 | Ruta DELETE | Condición | Éxito |
 |---|---|---|
 | `academic-years/<id>/`, `sections/<id>/`, `subjects/<id>/` | Sin referencias | 204 |
-| `students/<id>/`, `enrollments/<id>/` | Sin matrículas/historial, respectivamente; solo secretaría | 204 |
+| `students/<id>/`, `enrollments/<id>/` | Sin matrículas/historial, respectivamente; dirección/subdirección/registro académico | 204 |
 | `assignments/<id>/`, `teachers/<id>/` | Sin referencias; cuentas técnicas protegidas | 204 |
 | `periods/<id>/` | Abierto, sin evaluaciones, recuperaciones ni historial de cierre | 204 |
 | `evaluations/<id>/` | Período abierto; sin notas ni valoraciones; puede incluir definición de rúbrica no valorada | 204 |

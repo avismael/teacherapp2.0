@@ -8,7 +8,7 @@ Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel 
 
 **Inicio (docente):** muestra la asistencia de hoy con tarjetas de Presentes/Ausentes/Permisos/Escapes/Pendientes y su desglose **M/F**, además del total de estudiantes y secciones, el detalle por sección, los contenidos en desarrollo y las notas pendientes. Cambia la fecha o el turno para revisar otro momento. **Tomar asistencia** abre la jornada en esa fecha y turno.
 
-**Inicio (coordinación/secretaría):** totales del centro, una tabla de asistencia por sección con **Total y M/F por estado** (incluida una fila de Total general), alertas de secciones sin registro, un **resumen institucional** por estado con M/F y el botón **Copiar resumen institucional** para el reporte diario.
+**Inicio (coordinación/registro académico):** totales del centro, una tabla de asistencia por sección con **Total y M/F por estado** (incluida una fila de Total general), alertas de secciones sin registro, un **resumen institucional** por estado con M/F y el botón **Copiar resumen institucional** para el reporte diario.
 
 ## E0 — Reconocer la aplicación
 
@@ -22,15 +22,17 @@ Entre con el usuario y la contraseña que le entregue coordinación. La pantalla
 
 **Docente:** después de entrar verá **Inicio**; abre **Mis grupos** para ver sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
 
-**Secretaría:** en «Estudiantes y matrículas» registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); luego cree la matrícula eligiendo sección. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
+**Registro académico:** en «Estudiantes y matrículas» registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); luego cree la matrícula eligiendo sección. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
 
-**Dirección/subdirección:** en «Catálogos» prepare años, secciones y materias; en «Asignaciones» vincule docente, materia y sección; en «Docentes» cree cuentas y active o desactive docentes. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
+**Dirección/subdirección:** además de preparar «Catálogos», «Asignaciones» y «Docentes», pueden realizar las mismas tareas de estudiantes y matrículas que Registro académico. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
+
+La jerarquía aprobada es **Dirección → Subdirección → Registro académico → Docentes**. Docentes solo consultan su ámbito y reportan discrepancias.
 
 Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordinación la asignación de rol; no use una cuenta técnica para tareas docentes.
 
 ## Editar y dar de baja registros
 
-En Administración, **Editar** precarga los datos; **Guardar cambios** confirma PATCH y **Cancelar edición** descarta el formulario. Al editar docente, deje la nueva contraseña vacía para conservarla. Secretaría puede corregir los datos completos del estudiante, **Retirar/Reactivar matrícula** y crear una nueva para un traslado; coordinación puede **Desactivar/Activar docente**.
+En Administración, **Editar** precarga los datos; **Guardar cambios** confirma PATCH y **Cancelar edición** descarta el formulario. Al editar docente, deje la nueva contraseña vacía para conservarla. Dirección, Subdirección y Registro académico pueden corregir los datos completos del estudiante, **Retirar/Reactivar matrícula** y crear una nueva para un traslado; coordinación puede **Desactivar/Activar docente**.
 
 **Eliminar** pide confirmación y solo funciona en registros sin dependencias. Si aparece un bloqueo, lea sus motivos y use retiro, desactivación o archivo según el caso. En Notas puede editar períodos y evaluaciones y eliminar solo los vacíos/abiertos; una rúbrica valorada conserva su historia. Eliminar recuperación conserva las notas originales. Tareas permiten eliminación definitiva; contenidos solo si no tienen hijos ni seguimiento en ninguna sección. Los programas completos y la asistencia no se eliminan. Dirección/subdirección consultan **Auditoría de eliminaciones**; tareas y contenidos privados no aparecen allí.
 
@@ -48,7 +50,7 @@ Detalles: [contrato CRUD seguro](api-crud.md).
 
 Si aparece **«No se pudo guardar»**, no suponga que se guardó: restablezca la conexión y reintente. Si aparece **«Necesitas recargar»**, otra pestaña o persona guardó primero; pulse **Recargar registro**, revise la versión actual y repita solo los cambios necesarios. El sistema no sobrescribe automáticamente el cambio ajeno.
 
-No existe eliminación de jornadas. Dirección/subdirección pueden corregir y secretaría puede consultar, pero no crear ni corregir. Si falta alguien o aparece una matrícula incorrecta, informe a coordinación/secretaría; no cree duplicados ni use otra sección. La asistencia no altera notas en E2.
+No existe eliminación de jornadas. Dirección/subdirección pueden corregir y registro académico puede consultar, pero no crear ni corregir. Si falta alguien o aparece una matrícula incorrecta, informe a coordinación/registro académico; no cree duplicados ni use otra sección. La asistencia no altera notas en E2.
 
 ## E3 — Registrar notas
 

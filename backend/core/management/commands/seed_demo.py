@@ -24,7 +24,7 @@ DEFAULT_DEMO_PASSWORD = "demo2026"
 DEMO_USERS = [
     ("direccion", "Dirección", "Demo", (ROLE_DIRECTOR,), True),
     ("subdireccion", "Subdirección", "Demo", (ROLE_SUBDIRECTOR,), True),
-    ("secretaria", "Secretaría", "Demo", (ROLE_SECRETARY,), True),
+    ("secretaria", "Registro", "Académico Demo", (ROLE_SECRETARY,), True),
     ("docente.a", "Docente", "Grupo A", (ROLE_TEACHER,), True),
     ("docente.b", "Docente", "Grupo B", (ROLE_TEACHER,), True),
     ("inactivo", "Cuenta", "Inactiva", (ROLE_TEACHER,), False),

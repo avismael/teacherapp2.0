@@ -81,11 +81,27 @@ describe('CRUD seguro', () => {
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1)
   })
 
-  it('secretaría consulta catálogos sin edición ni auditoría de coordinación', async () => {
+  it('registro académico consulta catálogos sin edición ni auditoría de coordinación', async () => {
     vi.stubGlobal('fetch', vi.fn(async (path: unknown) => json({ results: String(path).includes('/subjects/') ? [{ id: 1, name: 'Materia' }] : [], next: null })))
     render(<AdminHome permissions={{ ...permissions, manage_catalogs: false, manage_teachers: false, manage_assignments: false }} />)
     await screen.findByText('Materia')
     expect(screen.queryByRole('button', { name: 'Eliminar Materia' })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Auditoría de eliminaciones' })).not.toBeInTheDocument()
+  })
+
+  it('muestra acciones de estudiantes cuando manage_enrollments está activo', async () => {
+    const student = {
+      id: 3, nie: '920000001', first_name: 'Estudiante', last_name: 'Permiso',
+      full_name: 'Estudiante Permiso', gender: 'male', gender_label: 'Masculino',
+    }
+    vi.stubGlobal('fetch', vi.fn(async (path: unknown) => json({
+      results: String(path).includes('/students/') ? [student] : [],
+      next: null,
+    })))
+    const user = userEvent.setup()
+    render(<AdminHome permissions={{ ...permissions, manage_catalogs: false, manage_teachers: false, manage_assignments: false }} />)
+    await user.click(await screen.findByRole('tab', { name: 'Estudiantes y matrículas' }))
+    expect(await screen.findByRole('button', { name: 'Editar Estudiante Permiso' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Eliminar Estudiante Permiso' })).toBeInTheDocument()
   })
 })

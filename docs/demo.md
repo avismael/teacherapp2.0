@@ -24,9 +24,9 @@ El comando es no destructivo: no borra cuentas ni datos ya creados, y completa e
 
 | Usuario | Nombre mostrado | Rol | Activo | Qué prueba |
 |---|---|---|---|---|
-| `direccion` | Dirección Demo | `director` | sí | Crear catálogos (años, secciones, materias), docentes y asignaciones; corregir asistencia. |
+| `direccion` | Dirección Demo | `director` | sí | Crear catálogos, docentes, asignaciones, estudiantes y matrículas; corregir asistencia. |
 | `subdireccion` | Subdirección Demo | `subdirector` | sí | Lo mismo que dirección. |
-| `secretaria` | Secretaría Demo | `secretary` | sí | Crear estudiantes y matrículas; consulta catálogos y asistencia, pero no crea ni corrige asistencia. |
+| `secretaria` | Registro académico Demo | `secretary` | sí | Crear estudiantes y matrículas; consulta catálogos y asistencia, pero no crea ni corrige asistencia. |
 | `docente.a` | Docente Grupo A | `teacher` | sí | Matemática · 1° A (2026): tomar y corregir asistencia de sus secciones. |
 | `docente.b` | Docente Grupo B | `teacher` | sí | Lengua · 1° B (2026): tomar y corregir asistencia de sus secciones. |
 | `inactivo` | Cuenta Inactiva | `teacher` | no | Verificar que una cuenta desactivada no inicia sesión. |
@@ -48,7 +48,7 @@ Todos los usuarios comparten la misma contraseña de demostración (`demo2026` p
 3. Reabrir la misma jornada para confirmar persistencia, o **Guardar corrección** para corregir.
 4. Con **Abrir notas**, crear un período y evaluaciones con pesos (suma 100%), ingresar notas dejando celdas vacías como pendiente, y **Guardar notas**; revisar resultados (subtotal, final y Aprobado). Opcional: crear una **rúbrica**, valorar, registrar **recuperación** (solo con subtotal < 6.00) e importar/exportar **CSV** con previsualización.
 5. Con **Reporte** de una asignación (o el **Consolidado de la sección** dentro de notas), revisar notas finales y pendientes, y probar **Imprimir**/**Exportar CSV**. Con **Cerrar período** verificar el bloqueo de edición y reabrir con un **motivo**.
-6. Con `direccion` crear un año/sección, con `secretaria` matricular un estudiante y con `direccion` asignarlo, para recorrer el flujo E1 completo.
+6. Con `direccion` crear un año/sección, matricular un estudiante (también puede usar `subdireccion` o `secretaria`) y asignarlo, para recorrer el flujo E1 completo.
 7. Probar `inactivo` para confirmar el rechazo de acceso.
 
 La guía completa por rol está en [guia-docente.md](guia-docente.md). Las notas usan escala 0–10 con 2 decimales y aprobación 6.00; pendiente no equivale a cero. La asistencia registrada no afecta notas.

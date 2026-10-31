@@ -15,7 +15,7 @@
 |---|---|---|
 | AC-CRUD-01 | Edición precargada, PATCH, cancelar y errores conservando formulario | Pruebas frontend y Chromium |
 | AC-CRUD-02 | DELETE vacío confirmado; dependencias devuelven 409 con motivos sin cascada histórica | Pruebas backend y Chromium |
-| AC-CRUD-03 | Permisos y ámbito, incluido docente+secretaría; cierres bloquean borrados académicos | Pruebas PostgreSQL |
+| AC-CRUD-03 | Permisos y ámbito, incluido docente+registro académico; cierres bloquean borrados académicos | Pruebas PostgreSQL |
 | AC-CRUD-04 | Auditoría transaccional solo de borrados aceptados; consulta exclusiva de coordinación | Pruebas backend/frontend y Chromium |
 | AC-CRUD-05 | Tareas/nodos borrables con versión; hijos/progreso bloquean nodos; archivo se conserva | Pruebas PostgreSQL y Chromium |
 | AC-CRUD-06 | Suite completa, TypeScript/build, migraciones, documentación y grafo vigentes | [Evidencia](../acceptance/crud.md) |

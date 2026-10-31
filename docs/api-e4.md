@@ -75,7 +75,7 @@ Mitigación de fórmulas en exportación: toda celda que empiece por `=`, `+`, `
 
 - Docente: gestiona rúbricas, recuperación y CSV solo de sus asignaciones; consulta sus resultados.
 - Dirección/subdirección: gestionan y consultan todo.
-- Secretaría: solo consulta.
+- Registro académico: solo consulta.
 - Recurso ajeno devuelve 404; anónimo/CSRF siguen E1. Los errores de importación no revelan datos ajenos.
 
 E4 no define publicación oficial ni cierres (E5).

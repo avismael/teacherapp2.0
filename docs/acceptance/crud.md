@@ -9,9 +9,9 @@
 
 | Criterio | Ejecución y resultado |
 |---|---|
-| AC-CRUD-01 | Frontend: edición docente precargada y contraseña omitida, paginación adicional, permisos de secretaría. Chromium: materia y período/evaluación creados y editados desde formularios. PASS |
+| AC-CRUD-01 | Frontend: edición docente precargada y contraseña omitida, paginación adicional, permisos de registro académico. Chromium: materia y período/evaluación creados y editados desde formularios. PASS |
 | AC-CRUD-02 | PostgreSQL: dependencias de año/sección/materia/usuario/estudiante, matrícula con notas, evaluación valorada, rúbrica valorada, período con cierre. Chromium: año con secciones y período con evaluaciones rechazados con motivos; eliminación de materia, evaluación y período vacíos. PASS |
-| AC-CRUD-03 | PostgreSQL: período cerrado rechaza DELETE de período/evaluación/rúbrica/recuperación; ámbito ajeno, rol secretario y multirrol rechazados; contexto de período/evaluación/recuperación protegido. PASS |
+| AC-CRUD-03 | PostgreSQL: período cerrado rechaza DELETE de período/evaluación/rúbrica/recuperación; ámbito ajeno, rol de Registro académico y multirrol rechazados; contexto de período/evaluación/recuperación protegido. PASS |
 | AC-CRUD-04 | PostgreSQL: solo eliminaciones aceptadas generan auditoría; recuperación conserva nota original; auditoría solo coordinación y sin escritura. Chromium: auditoría de materia eliminada visible. PASS |
 | AC-CRUD-05 | PostgreSQL: tarea ajena 404, versión obsoleta 409, compactación; nodo con hijos/progreso bloqueado y metadatos de orden limpiados solo al borrar vacío. Chromium: tarea temporal y unidad vacía eliminadas; sin auditoría compartida de privados. PASS |
 | AC-CRUD-06 | 202 pruebas backend PostgreSQL, 67 frontend; Ruff/format, Django check y migraciones, TypeScript/build y enlaces documentales. Grafo actualizado como parte del cierre. PASS |

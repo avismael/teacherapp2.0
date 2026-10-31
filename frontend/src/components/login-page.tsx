@@ -59,7 +59,7 @@ export function LoginPage() {
         <div className="auth-intro">
           <Badge variant="development">Etapa E1 · Acceso institucional</Badge>
           <h1 id="login-heading">Entra a tu espacio docente</h1>
-          <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o secretaría.</p>
+          <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o Registro académico.</p>
         </div>
 
         <div className="auth-card" id="acceso">

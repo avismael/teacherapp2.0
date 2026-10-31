@@ -28,7 +28,7 @@ def can_manage_assignments(user):
 
 
 def can_manage_enrollments(user):
-    return has_any_role(user, ROLE_SECRETARY)
+    return has_any_role(user, *COORDINATION_ROLES, ROLE_SECRETARY)
 
 
 def can_manage_teachers(user):
@@ -77,7 +77,7 @@ class CatalogPermission(RolePermission):
 
 class EnrollmentPermission(RolePermission):
     read_roles = ROLE_NAMES
-    write_roles = (ROLE_SECRETARY,)
+    write_roles = (*COORDINATION_ROLES, ROLE_SECRETARY)
 
 
 class AssignmentPermission(RolePermission):
@@ -113,7 +113,7 @@ class AttendancePermission(RolePermission):
 
 
 class GradingPermission(RolePermission):
-    """Docente y coordinación gestionan notas; secretaría solo consulta.
+    """Docente y coordinación gestionan notas; Registro académico solo consulta.
 
     El ámbito por asignación se aplica en los querysets y en la validación de
     escritura para devolver 404 a recursos ajenos sin revelar su existencia.

@@ -17,7 +17,7 @@ import type { Role, SessionUser } from '@/types'
 const ROLE_LABELS: Record<Role, string> = {
   director: 'Dirección',
   subdirector: 'Subdirección',
-  secretary: 'Secretaría',
+  secretary: 'Registro académico',
   teacher: 'Docente',
 }
 
