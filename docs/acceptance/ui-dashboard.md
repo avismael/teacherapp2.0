@@ -24,19 +24,25 @@ La vista inicial después del acceso es **Inicio** para todos los roles. `aria-c
 - **Copiar para WhatsApp** produjo un mensaje corto `*Asistencia …*` con conteos y ausentes.
 - **Copiar lista por estado** (tarjetas) copió solo los estudiantes de ese estado.
 - Con cambios sin guardar, los tres textos incluyeron `(borrador con cambios sin guardar)`. La confirmación se anunció con `aria-live`.
-- No se muestra desglose M/F porque el modelo no registra género (decisión aprobada).
+## Género y reporte diario M/F
+
+- **Captura:** secretaría creó/actualizó estudiantes con género obligatorio M/F. Se corrigió un estudiante heredado de «No especificado» a Masculino mediante el editor de la lista.
+- **Asistencia:** el panel mostró `Presentes 1 (M 0 · F 1)` y `Ausentes 1 (M 1 · F 0)`; el resumen copiado incluyó esos desgloses.
+- **Institucional:** el dashboard de coordinación mostró la tabla por estado con Total/M/F/No especificado y `Pendientes 3 (M 1 · F 1 · No especificado 1)`. **Copiar resumen institucional** generó fecha, turno, totales M/F por estado y detalle por sección.
+- Los estudiantes sin género aparecen como **No especificado**; no se reparten entre M/F.
+- El desglose usa el género actual del estudiante (una corrección actualiza las vistas diarias).
 
 ## Verificación reproducida
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py test core
-# 184 pruebas PASS (7 de dashboard)
+# 187 pruebas PASS (dashboard, género y roster)
 uv run --locked --project backend ruff check backend
 uv run --locked --project backend ruff format --check backend
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py check
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py makemigrations --check --dry-run
 npm --prefix frontend test -- --run
-# 61 pruebas PASS (4 dashboard, 1 estadísticas/copiar)
+# 62 pruebas PASS (dashboard, estadísticas/copiar y resumen institucional)
 npm --prefix frontend run check
 npm --prefix frontend run build
 python scripts/check-docs.py
@@ -46,7 +52,6 @@ Pruebas nuevas: `backend/core/test_dashboard.py`, `frontend/src/components/dashb
 
 ## Límites
 
-- Sin desglose por género.
 - La prueba táctil en teléfono físico y la aceptación de uso del centro siguen pendientes; el viewport automatizado no equivale a un dispositivo real.
 - Sin acreditación de HTTPS/Dokploy ni CI remota en esta entrega.
 - El dashboard no sustituye los reportes oficiales de E5 ni publica totales académicos.

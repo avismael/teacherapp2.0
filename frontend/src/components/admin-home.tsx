@@ -214,13 +214,26 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
               { name: 'nie', label: 'NIE', required: true, placeholder: '900000001' },
               { name: 'first_name', label: 'Nombres', required: true },
               { name: 'last_name', label: 'Apellidos', required: true },
+              {
+                name: 'gender',
+                label: 'Género',
+                type: 'select',
+                required: true,
+                options: [
+                  { value: 'female', label: 'Femenino' },
+                  { value: 'male', label: 'Masculino' },
+                ],
+              },
             ]}
             items={data.students}
             renderPrimary={item => item.full_name}
-            renderMeta={item => [`NIE ${item.nie}`]}
+            renderMeta={item => [`NIE ${item.nie}`, item.gender_label]}
             canCreate={permissions.manage_enrollments}
             onSaved={reload}
             emptyText="Aún no hay estudiantes."
+            action={permissions.manage_enrollments
+              ? item => <StudentGenderEditor student={item} onSaved={reload} />
+              : undefined}
           />
           <ResourcePanel
             title="Matrículas"
@@ -451,6 +464,47 @@ function ResourcePanel<T extends Identified>({
         </ul>
       )}
     </article>
+  )
+}
+
+function StudentGenderEditor({ student, onSaved }: { student: Student; onSaved: () => void }) {
+  const [value, setValue] = useState(student.gender === 'unspecified' ? '' : student.gender)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const id = `student-gender-${student.id}`
+
+  async function save() {
+    if (!value || value === student.gender) return
+    setPending(true)
+    setError(null)
+    try {
+      await api.patch(`students/${student.id}/`, { gender: value })
+      onSaved()
+    } catch (cause) {
+      setError(describeError(cause))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="gender-editor">
+      <label htmlFor={id}>Género</label>
+      <select
+        id={id}
+        value={value}
+        disabled={pending}
+        onChange={event => { setValue(event.target.value); setError(null) }}
+      >
+        <option value="">{student.gender === 'unspecified' ? 'Sin definir' : 'Selecciona…'}</option>
+        <option value="female">Femenino</option>
+        <option value="male">Masculino</option>
+      </select>
+      <Button variant="outline" onClick={save} disabled={pending || !value || value === student.gender}>
+        {pending ? 'Guardando…' : 'Guardar'}
+      </Button>
+      {error && <span className="form-error" role="alert">{error}</span>}
+    </div>
   )
 }
 

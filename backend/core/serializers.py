@@ -106,10 +106,12 @@ class SectionSerializer(serializers.ModelSerializer):
 
 class StudentSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(read_only=True)
+    gender_label = serializers.CharField(source="get_gender_display", read_only=True)
+    gender = serializers.ChoiceField(choices=Student.GENDER_CHOICES, required=True)
 
     class Meta:
         model = Student
-        fields = ["id", "nie", "first_name", "last_name", "full_name"]
+        fields = ["id", "nie", "first_name", "last_name", "gender", "gender_label", "full_name"]
 
     def validate_nie(self, value):
         value = value.strip()
@@ -117,11 +119,17 @@ class StudentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Indica el NIE del estudiante.")
         return value
 
+    def validate_gender(self, value):
+        if value == Student.GENDER_UNSPECIFIED:
+            raise serializers.ValidationError("Selecciona masculino o femenino.")
+        return value
+
 
 class EnrollmentSerializer(serializers.ModelSerializer):
     academic_year = serializers.IntegerField(source="academic_year_id", read_only=True)
     student_name = serializers.CharField(source="student.full_name", read_only=True)
     student_nie = serializers.CharField(source="student.nie", read_only=True)
+    student_gender = serializers.CharField(source="student.gender", read_only=True)
     section_name = serializers.CharField(source="section.__str__", read_only=True)
 
     class Meta:
@@ -134,6 +142,7 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "academic_year",
             "student_name",
             "student_nie",
+            "student_gender",
             "section_name",
         ]
         validators = []
@@ -398,6 +407,7 @@ class AttendanceSessionSerializer(serializers.ModelSerializer):
                 "student": enrollment.student_id,
                 "student_name": enrollment.student.full_name,
                 "student_nie": enrollment.student.nie,
+                "student_gender": enrollment.student.gender,
                 "enrollment_status": enrollment.status,
                 "status": details[enrollment.pk].status if enrollment.pk in details else None,
                 "status_label": (

@@ -58,13 +58,30 @@ class Section(models.Model):
 
 
 class Student(models.Model):
+    GENDER_MALE = "male"
+    GENDER_FEMALE = "female"
+    GENDER_UNSPECIFIED = "unspecified"
+    GENDER_CHOICES = [
+        (GENDER_MALE, "Masculino"),
+        (GENDER_FEMALE, "Femenino"),
+        (GENDER_UNSPECIFIED, "No especificado"),
+    ]
+
     nie = models.CharField(max_length=20, unique=True)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
+    # «unspecified» solo existe para datos heredados; las altas exigen M/F.
+    gender = models.CharField(max_length=20, choices=GENDER_CHOICES, default=GENDER_UNSPECIFIED)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["last_name", "first_name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(gender__in=["male", "female", "unspecified"]),
+                name="student_gender_valid",
+            )
+        ]
 
     @property
     def full_name(self):

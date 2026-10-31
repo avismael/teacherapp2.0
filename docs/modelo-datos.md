@@ -2,14 +2,14 @@
 
 ## Implementado en E1–E6
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0010_unify_content_plan_context.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0011_student_gender_student_student_gender_valid.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
 | `AcademicYear` | `name` único, `start_date` y `end_date` opcionales; `clean()` rechaza fechas invertidas; `created_at`. Para abrir asistencia ambos límites son obligatorios. |
 | `Subject` | `name` único; `created_at`. |
 | `Section` | `academic_year` (`PROTECT`), `grade`, `name`; único por año/grado/nombre; `created_at`. |
-| `Student` | `nie` textual único (conserva ceros), `first_name`, `last_name`, `full_name`; `created_at`. |
+| `Student` | `nie` textual único (conserva ceros), `first_name`, `last_name`, `gender` (`male`/`female`/`unspecified`), `full_name`; `created_at`. Las altas exigen M/F; `unspecified` queda solo para datos heredados. |
 | `Enrollment` | `student`, `section`, `academic_year` derivado de la sección y no editable, `status` (`active`/`withdrawn`), `created_at`. Único estudiante/sección; una sola matrícula activa por estudiante/año; estado validado por `CheckConstraint`. |
 | `Assignment` | `teacher`, `subject`, `section`, `academic_year` derivado, `created_at`; único docente/materia/sección. Solo usuarios activos con rol `teacher` pueden recibir asignaciones. |
 | `AttendanceSession` | `assignment` (`PROTECT`), `section` derivada de la asignación (`PROTECT`), `date`, `shift` (`morning`/`afternoon`), `version >= 1`, `created_by` (`PROTECT`), timestamps. Única por sección/fecha/turno. |

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle, ArrowRight, BookOpen, ClipboardCheck, GraduationCap, LoaderCircle,
+  AlertTriangle, ArrowRight, BookOpen, ClipboardCheck, Copy, GraduationCap, LoaderCircle,
   RefreshCw, ShieldCheck, Users,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import type { DashboardResponse, DashboardSectionAttendance } from '@/types'
+import { copyText } from '@/lib/clipboard'
+import type { DashboardResponse, DashboardSectionAttendance, GenderCount } from '@/types'
 
 const SHIFTS = [
   { value: 'morning', label: 'Mañana' },
@@ -40,10 +41,20 @@ function attendanceBadge(row: DashboardSectionAttendance) {
   return { label: 'Incompleta', variant: 'development' as const }
 }
 
+function split(value: GenderCount) {
+  return `M${value.male}/F${value.female}${value.unspecified ? `/S${value.unspecified}` : ''}`
+}
+
+function genderLine(value: GenderCount) {
+  return `M ${value.male} · F ${value.female}${value.unspecified ? ` · No especificado ${value.unspecified}` : ''}`
+}
+
 function Counts({ row }: { row: DashboardSectionAttendance }) {
+  const b = row.by_gender
   return <span className="dashboard-counts">
-    Presentes {row.counts.present} · Ausentes {row.counts.absent} · Permisos {row.counts.permission}
-    {' '}· Escapes {row.counts.escape} · Pendientes {row.counts.pending}
+    Presentes {row.counts.present} ({split(b.present)}) · Ausentes {row.counts.absent} ({split(b.absent)})
+    {' '}· Permisos {row.counts.permission} ({split(b.permission)}) · Escapes {row.counts.escape} ({split(b.escape)})
+    {' '}· Pendientes {row.counts.pending} ({split(b.pending)})
   </span>
 }
 
@@ -64,7 +75,20 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const [copyMessage, setCopyMessage] = useState('')
+  const copyTimer = useRef<number | null>(null)
   const requestId = useRef(0)
+
+  useEffect(() => () => {
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+  }, [])
+
+  async function copyInstitutional(text: string) {
+    const ok = await copyText(text)
+    setCopyMessage(ok ? 'Copiado: resumen institucional' : 'No se pudo copiar. Selecciona el texto manualmente.')
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+    copyTimer.current = window.setTimeout(() => setCopyMessage(''), 2500)
+  }
 
   useEffect(() => {
     let active = true
@@ -83,6 +107,40 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
 
   const teacher = data?.teacher
   const coordination = data?.coordination
+
+  const statusRows: { key: 'present' | 'absent' | 'permission' | 'escape' | 'pending'; label: string }[] = [
+    { key: 'present', label: 'Presentes' },
+    { key: 'absent', label: 'Ausentes' },
+    { key: 'permission', label: 'Permisos' },
+    { key: 'escape', label: 'Escapes' },
+    { key: 'pending', label: 'Pendientes' },
+  ]
+
+  function institutionalCopy() {
+    if (!data || !coordination) return ''
+    const lines = [
+      'Resumen institucional de asistencia',
+      `Fecha: ${formatDate(data.date)} · Turno ${data.shift_label}`,
+      `Secciones: ${coordination.attendance.length} · Estudiantes: ${coordination.totals.students}`,
+      '',
+    ]
+    for (const row of statusRows) {
+      const value = coordination.gender_totals[row.key]
+      lines.push(`${row.label}: ${value.male + value.female + value.unspecified} (${genderLine(value)})`)
+    }
+    lines.push('', 'Por sección:')
+    for (const row of coordination.attendance) {
+      const b = row.by_gender
+      lines.push(
+        `- ${row.section_name}: Presentes ${row.counts.present} (${split(b.present)}) · ` +
+        `Ausentes ${row.counts.absent} (${split(b.absent)}) · ` +
+        `Permisos ${row.counts.permission} (${split(b.permission)}) · ` +
+        `Escapes ${row.counts.escape} (${split(b.escape)}) · ` +
+        `Pendientes ${row.counts.pending} (${split(b.pending)})`,
+      )
+    }
+    return lines.join('\n')
+  }
   const withStudents = teacher?.attendance.filter(row => row.total > 0) ?? []
   const registered = withStudents.filter(row => row.registered).length
 
@@ -212,6 +270,33 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
           <AlertTriangle aria-hidden="true" size={18} />
           <span>{coordination.alerts.length} {coordination.alerts.length === 1 ? 'sección sin asistencia registrada' : 'secciones sin asistencia registrada'} para este turno: {coordination.alerts.map(alert => alert.section_name).join(', ')}</span>
         </div>}
+
+        <article className="dashboard-card dashboard-institutional" aria-labelledby="dash-institutional">
+          <header className="dashboard-card-head">
+            <span className="dashboard-icon"><Users aria-hidden="true" /></span>
+            <div><h4 id="dash-institutional">Resumen institucional del día</h4><p>Conteos por estado con M/F</p></div>
+          </header>
+          <div className="dashboard-gender-scroll">
+            <table className="dashboard-gender-table">
+              <caption>{formatDate(data.date)} · Turno {data.shift_label}</caption>
+              <thead><tr><th scope="col">Estado</th><th scope="col">Total</th><th scope="col">M</th><th scope="col">F</th><th scope="col">No especificado</th></tr></thead>
+              <tbody>{statusRows.map(row => {
+                const value = coordination.gender_totals[row.key]
+                return <tr key={row.key}>
+                  <th scope="row">{row.label}</th>
+                  <td>{value.male + value.female + value.unspecified}</td>
+                  <td>{value.male}</td>
+                  <td>{value.female}</td>
+                  <td>{value.unspecified}</td>
+                </tr>
+              })}</tbody>
+            </table>
+          </div>
+          <Button variant="outline" onClick={() => void copyInstitutional(institutionalCopy())}>
+            <Copy aria-hidden="true" />Copiar resumen institucional
+          </Button>
+          {copyMessage && <p role="status" className="attendance-copy-feedback">{copyMessage}</p>}
+        </article>
 
         <div className="dashboard-grid">
           <article className="dashboard-card" aria-labelledby="dash-center-attendance">

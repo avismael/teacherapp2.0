@@ -1245,3 +1245,16 @@
   .attendance-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-progress-row { grid-template-columns: minmax(0, 1fr) 60px auto; }
 }
+
+/* Género en estadísticas y edición de estudiantes */
+.attendance-stat-gender { font-style: normal; font-size: .58rem; color: var(--muted-foreground); }
+.gender-editor { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.gender-editor label { font-size: .7rem; color: var(--muted-foreground); }
+.gender-editor select { min-height: 38px; padding: .3rem .4rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--card); font: inherit; font-size: .8rem; }
+.gender-editor .form-error { flex-basis: 100%; }
+.dashboard-institutional { margin-block: 1rem; }
+.dashboard-gender-scroll { overflow-x: auto; max-width: 100%; }
+.dashboard-gender-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.dashboard-gender-table caption { text-align: start; font-size: .75rem; color: var(--muted-foreground); padding-bottom: .5rem; }
+.dashboard-gender-table th, .dashboard-gender-table td { padding: .5rem .6rem; border-bottom: 1px solid var(--border); text-align: end; }
+.dashboard-gender-table th[scope="row"], .dashboard-gender-table thead th:first-child { text-align: start; }

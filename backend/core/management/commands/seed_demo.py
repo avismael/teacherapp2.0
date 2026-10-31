@@ -91,14 +91,19 @@ class Command(BaseCommand):
         language, _ = Subject.objects.get_or_create(name="Lengua")
 
         students = [
-            ("900000001", "Ana", "Martínez", section_a),
-            ("900000002", "Luis", "Ramírez", section_a),
-            ("900000003", "Carla", "Hernández", section_b),
-            ("900000004", "José", "Pérez", section_b),
+            ("900000001", "Ana", "Martínez", Student.GENDER_FEMALE, section_a),
+            ("900000002", "Luis", "Ramírez", Student.GENDER_MALE, section_a),
+            ("900000003", "Carla", "Hernández", Student.GENDER_FEMALE, section_b),
+            ("900000004", "José", "Pérez", Student.GENDER_MALE, section_b),
         ]
-        for nie, first_name, last_name, section in students:
+        for nie, first_name, last_name, gender, section in students:
             student, _ = Student.objects.update_or_create(
-                nie=nie, defaults={"first_name": first_name, "last_name": last_name}
+                nie=nie,
+                defaults={
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "gender": gender,
+                },
             )
             Enrollment.objects.get_or_create(
                 student=student, section=section, defaults={"status": Enrollment.STATUS_ACTIVE}

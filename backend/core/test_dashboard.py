@@ -48,12 +48,24 @@ class DashboardTests(TestCase):
             teacher=cls.teacher, subject=cls.subject, section=cls.section_b
         )
 
+        genders_a = ["male", "female", "male"]
         students_a = [
-            Student.objects.create(nie=f"91000000{i}", first_name=f"Ana{i}", last_name="Uno")
+            Student.objects.create(
+                nie=f"91000000{i}",
+                first_name=f"Ana{i}",
+                last_name="Uno",
+                gender=genders_a[i - 1],
+            )
             for i in range(1, 4)
         ]
+        genders_b = ["female", "male"]
         students_b = [
-            Student.objects.create(nie=f"92000000{i}", first_name=f"Beto{i}", last_name="Dos")
+            Student.objects.create(
+                nie=f"92000000{i}",
+                first_name=f"Beto{i}",
+                last_name="Dos",
+                gender=genders_b[i - 1],
+            )
             for i in range(1, 3)
         ]
         for student in students_a:
@@ -138,11 +150,15 @@ class DashboardTests(TestCase):
             },
         )
         self.assertEqual(row_a["total"], 3)
+        self.assertEqual(row_a["by_gender"]["present"], {"male": 1, "female": 0, "unspecified": 0})
+        self.assertEqual(row_a["by_gender"]["absent"], {"male": 0, "female": 1, "unspecified": 0})
+        self.assertEqual(row_a["by_gender"]["pending"], {"male": 1, "female": 0, "unspecified": 0})
 
         row_b = self.attendance(block, "1 B (2031)")
         self.assertFalse(row_b["registered"])
         self.assertEqual(row_b["counts"]["pending"], 2)
         self.assertEqual(row_b["total"], 2)
+        self.assertEqual(row_b["by_gender"]["pending"], {"male": 1, "female": 1, "unspecified": 0})
 
         contents = block["contents"][0]
         self.assertEqual(contents["subject_name"], "Matemática")
@@ -175,6 +191,15 @@ class DashboardTests(TestCase):
         self.assertEqual(block["totals"]["sections"], 2)
         self.assertEqual(block["totals"]["teachers"], 1)
         self.assertEqual(block["totals"]["assignments"], 2)
+        self.assertEqual(
+            block["gender_totals"]["present"], {"male": 1, "female": 0, "unspecified": 0}
+        )
+        self.assertEqual(
+            block["gender_totals"]["absent"], {"male": 0, "female": 1, "unspecified": 0}
+        )
+        self.assertEqual(
+            block["gender_totals"]["pending"], {"male": 2, "female": 1, "unspecified": 0}
+        )
         self.assertEqual(self.attendance(block, "1 A (2031)")["counts"]["present"], 1)
         self.assertFalse(self.attendance(block, "1 B (2031)")["registered"])
         self.assertEqual([alert["section_name"] for alert in block["alerts"]], ["1 B (2031)"])

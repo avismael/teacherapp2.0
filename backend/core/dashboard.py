@@ -27,6 +27,8 @@ User = get_user_model()
 SHIFT_VALUES = ("morning", "afternoon")
 SHIFT_LABELS = {"morning": "Mañana", "afternoon": "Tarde"}
 ENTRY_STATUSES = ("present", "absent", "permission", "escape")
+STATUS_WITH_PENDING = (*ENTRY_STATUSES, "pending")
+GENDERS = ("male", "female", "unspecified")
 
 
 def parse_date(raw):
@@ -57,27 +59,56 @@ def active_by_section(section_ids):
     )
 
 
+def gender_by_section(section_ids):
+    """Distribución M/F de las matrículas activas por sección."""
+    result = {section_id: {gender: 0 for gender in GENDERS} for section_id in section_ids}
+    if not section_ids:
+        return result
+    rows = (
+        Enrollment.objects.filter(section_id__in=section_ids, status=Enrollment.STATUS_ACTIVE)
+        .values_list("section_id", "student__gender")
+        .annotate(total=Count("id"))
+    )
+    for section_id, gender, total in rows:
+        bucket = result.setdefault(section_id, {item: 0 for item in GENDERS})
+        bucket[gender if gender in GENDERS else "unspecified"] += total
+    return result
+
+
+def empty_gender_counts():
+    return {status_name: {gender: 0 for gender in GENDERS} for status_name in STATUS_WITH_PENDING}
+
+
 def sessions_by_section(section_ids, date, shift):
     if not section_ids:
         return {}
     sessions = AttendanceSession.objects.filter(
         section_id__in=section_ids, date=date, shift=shift
-    ).prefetch_related("attendance_entries__enrollment")
+    ).prefetch_related("attendance_entries__enrollment__student")
     return {session.section_id: session for session in sessions}
 
 
-def attendance_counts(session, total):
+def attendance_counts(session, gender_totals):
     counts = {name: 0 for name in ENTRY_STATUSES}
-    counts["pending"] = total
+    by_gender = empty_gender_counts()
+    by_gender["pending"] = {gender: gender_totals.get(gender, 0) for gender in GENDERS}
     if session is not None:
         for entry in session.attendance_entries.all():
             if entry.enrollment.status != Enrollment.STATUS_ACTIVE:
                 continue
-            if entry.status in counts:
-                counts[entry.status] += 1
-                counts["pending"] -= 1
-    counts["pending"] = max(counts["pending"], 0)
-    return counts
+            status = entry.status
+            if status not in counts:
+                continue
+            gender = entry.enrollment.student.gender
+            if gender not in GENDERS:
+                gender = "unspecified"
+            counts[status] += 1
+            by_gender[status][gender] += 1
+            by_gender["pending"][gender] -= 1
+    for gender in GENDERS:
+        by_gender["pending"][gender] = max(by_gender["pending"][gender], 0)
+    counts["pending"] = sum(by_gender["pending"].values())
+    return counts, by_gender
 
 
 def teacher_block(user, date, shift):
@@ -97,12 +128,13 @@ def teacher_block(user, date, shift):
         first_assignment.setdefault(assignment.section_id, assignment.pk)
     section_ids = list(sections)
     active = active_by_section(section_ids)
+    gender_totals = gender_by_section(section_ids)
     sessions = sessions_by_section(section_ids, date, shift)
     attendance = []
     for section_id, section in sections.items():
         total = active.get(section_id, 0)
         session = sessions.get(section_id)
-        counts = attendance_counts(session, total)
+        counts, by_gender = attendance_counts(session, gender_totals.get(section_id, {}))
         attendance.append(
             {
                 "section": section_id,
@@ -113,6 +145,7 @@ def teacher_block(user, date, shift):
                 "complete": session is not None and counts["pending"] == 0,
                 "session": session.pk if session else None,
                 "counts": counts,
+                "by_gender": by_gender,
                 "total": total,
             }
         )
@@ -201,6 +234,7 @@ def coordination_block(date, shift):
     sections = list(Section.objects.select_related("academic_year").all())
     section_ids = [section.pk for section in sections]
     active = active_by_section(section_ids)
+    section_genders = gender_by_section(section_ids)
     sessions = sessions_by_section(section_ids, date, shift)
     attendance = []
     alerts = []
@@ -209,7 +243,7 @@ def coordination_block(date, shift):
         if not total:
             continue
         session = sessions.get(section.pk)
-        counts = attendance_counts(session, total)
+        counts, by_gender = attendance_counts(session, section_genders.get(section.pk, {}))
         row = {
             "section": section.pk,
             "section_name": str(section),
@@ -217,6 +251,7 @@ def coordination_block(date, shift):
             "complete": session is not None and counts["pending"] == 0,
             "session": session.pk if session else None,
             "counts": counts,
+            "by_gender": by_gender,
             "total": total,
         }
         attendance.append(row)
@@ -228,6 +263,12 @@ def coordination_block(date, shift):
                     "reason": "attendance_missing",
                 }
             )
+
+    gender_totals = empty_gender_counts()
+    for row in attendance:
+        for row_status in STATUS_WITH_PENDING:
+            for gender in GENDERS:
+                gender_totals[row_status][gender] += row["by_gender"][row_status][gender]
 
     totals = {
         "students": Enrollment.objects.filter(status=Enrollment.STATUS_ACTIVE)
@@ -279,6 +320,7 @@ def coordination_block(date, shift):
 
     return {
         "totals": totals,
+        "gender_totals": gender_totals,
         "attendance": attendance,
         "alerts": alerts,
         "periods": {

@@ -48,11 +48,15 @@ export type Subject = {
   name: string
 }
 
+export type Gender = 'male' | 'female' | 'unspecified'
+
 export type Student = {
   id: number
   nie: string
   first_name: string
   last_name: string
+  gender: Gender
+  gender_label: string
   full_name: string
 }
 
@@ -64,6 +68,7 @@ export type Enrollment = {
   academic_year: number
   student_name: string
   student_nie: string
+  student_gender: Gender
   section_name: string
 }
 
@@ -301,6 +306,12 @@ export type DashboardCounts = {
   pending: number
 }
 
+export type GenderCount = { male: number; female: number; unspecified: number }
+export type GenderBreakdown = Record<
+  'present' | 'absent' | 'permission' | 'escape' | 'pending',
+  GenderCount
+>
+
 export type DashboardSectionAttendance = {
   section: number
   section_name: string
@@ -310,6 +321,7 @@ export type DashboardSectionAttendance = {
   complete: boolean
   session: number | null
   counts: DashboardCounts
+  by_gender: GenderBreakdown
   total: number
 }
 
@@ -351,6 +363,7 @@ export type DashboardResponse = {
   } | null
   coordination: {
     totals: { students: number; sections: number; teachers: number; assignments: number }
+    gender_totals: GenderBreakdown
     attendance: DashboardSectionAttendance[]
     alerts: { section: number; section_name: string; reason: string }[]
     periods: {

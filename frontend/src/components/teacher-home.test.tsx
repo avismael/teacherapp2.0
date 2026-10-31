@@ -21,8 +21,8 @@ const roster = {
   next: null,
   previous: null,
   results: [
-    { id: 21, student: 1, section: 3, status: 'active', academic_year: 1, student_name: 'Ana Martínez', student_nie: '9001', section_name: '1° A' },
-    { id: 22, student: 2, section: 3, status: 'active', academic_year: 1, student_name: 'Luis Pérez', student_nie: '9002', section_name: '1° A' },
+    { id: 21, student: 1, section: 3, status: 'active', academic_year: 1, student_name: 'Ana Martínez', student_nie: '9001', student_gender: 'female', section_name: '1° A' },
+    { id: 22, student: 2, section: 3, status: 'active', academic_year: 1, student_name: 'Luis Pérez', student_nie: '9002', student_gender: 'male', section_name: '1° A' },
   ],
 }
 
@@ -719,8 +719,8 @@ describe('Estadísticas y copiar en asistencia', () => {
     const summary = String(writeText.mock.calls.at(-1)?.[0])
     expect(summary).toContain('Resumen de asistencia')
     expect(summary).toContain('Materia: Matemática')
-    expect(summary).toContain('Presentes: 1')
-    expect(summary).toContain('Ausentes: 1')
+    expect(summary).toContain('Presentes: 1 (M 0 · F 1)')
+    expect(summary).toContain('Ausentes: 1 (M 1 · F 0)')
     expect(summary).toContain('- Luis Pérez')
     expect(summary).toContain('(borrador con cambios sin guardar)')
 
@@ -728,11 +728,13 @@ describe('Estadísticas y copiar en asistencia', () => {
     const whatsapp = String(writeText.mock.calls.at(-1)?.[0])
     expect(whatsapp).toContain('*Asistencia Matemática · 1° A (2026)*')
     expect(whatsapp).toContain('Total: 2')
+    expect(whatsapp).toContain('Ausentes: 1 (M 1 · F 0)')
     expect(whatsapp).toContain('Ausentes: Luis Pérez')
 
     await user.click(screen.getByRole('button', { name: 'Copiar lista: Ausentes' }))
     const absent = String(writeText.mock.calls.at(-1)?.[0])
     expect(absent).toContain('Ausentes (1):')
+    expect(absent).toContain('M 1 · F 0')
     expect(absent).toContain('- Luis Pérez')
     expect(await screen.findByText('Copiado: Ausentes')).toBeInTheDocument()
   })

@@ -78,3 +78,7 @@ El cliente debe recargar antes de editar otra vez; no debe reenviar a ciegas ni 
 - Recurso fuera del ámbito docente devuelve 404 para no revelar existencia. Sesión anónima/CSRF siguen el contrato E1.
 
 La auditoría y la respuesta contienen nombres para uso autorizado de la interfaz; no se deben copiar expedientes o payloads completos a logs/evidencias. Este contrato no define efectos sobre notas ni aceptación de uso docente.
+
+## Estadísticas y copiar
+
+La jornada permite calcular en vivo los conteos por estado. Cada entrada incluye `student_gender` (`male`/`female`/`unspecified`); el roster también. Con esos datos la interfaz muestra total y M/F por estado y genera textos para copiar (resumen completo, lista por estado y formato WhatsApp). Los textos avisan cuando incluyen cambios sin guardar. El desglose usa el género actual del estudiante; corregirlo actualiza las vistas históricas.

@@ -450,12 +450,19 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
     ? state.data.roster.filter(enrollment => draft[enrollment.id] == null).length
     : 0
 
-  const counts = { present: 0, absent: 0, permission: 0, escape: 0, pending: 0 }
+  type GenderKey = 'male' | 'female' | 'unspecified'
+  type CountBucket = { total: number } & Record<GenderKey, number>
+  const emptyBucket = (): CountBucket => ({ total: 0, male: 0, female: 0, unspecified: 0 })
+  const counts: Record<'present' | 'absent' | 'permission' | 'escape' | 'pending', CountBucket> = {
+    present: emptyBucket(), absent: emptyBucket(), permission: emptyBucket(),
+    escape: emptyBucket(), pending: emptyBucket(),
+  }
   if (state.kind === 'ready') {
     for (const enrollment of state.data.roster) {
-      const status = draft[enrollment.id]
-      if (status) counts[status] += 1
-      else counts.pending += 1
+      const status = draft[enrollment.id] ?? 'pending'
+      const gender = (enrollment.student_gender ?? 'unspecified') as GenderKey
+      counts[status].total += 1
+      counts[status][gender] += 1
     }
   }
   const shiftLabel = SHIFT_OPTIONS.find(option => option.value === shift)?.label ?? shift
@@ -465,7 +472,11 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
     permission: 'Permisos', escape: 'Escapes',
   }
   const keyFor = (value: DraftStatus) => value ?? 'pending'
-  const countFor = (value: DraftStatus) => (value ? counts[value] : counts.pending)
+  const bucketFor = (value: DraftStatus) => counts[keyFor(value) as keyof typeof counts]
+  const countFor = (value: DraftStatus) => bucketFor(value).total
+  const genderText = (bucket: CountBucket) =>
+    `M ${bucket.male} · F ${bucket.female}` +
+    (bucket.unspecified ? ` · No especificado ${bucket.unspecified}` : '')
   const rosterTotal = state.kind === 'ready' ? state.data.roster.length : 0
   function namesFor(value: DraftStatus) {
     if (state.kind !== 'ready') return []
@@ -483,6 +494,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       `${assignment.subject_name} · ${assignment.section_name}`,
       `${displayDate} · Turno ${shiftLabel}`,
       `${countLabels[keyFor(value)]} (${countFor(value)}):`,
+      genderText(bucketFor(value)),
       listText(value),
     ].join('\n') + draftNote
   }
@@ -495,11 +507,16 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       `Total: ${rosterTotal}`,
     ]
     for (const option of ATTENDANCE_OPTIONS) {
-      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)}`)
+      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)} (${genderText(bucketFor(option.value))})`)
     }
     lines.push('')
     for (const option of ATTENDANCE_OPTIONS) {
-      lines.push(`${countLabels[keyFor(option.value)]} (${countFor(option.value)}):`, listText(option.value), '')
+      lines.push(
+        `${countLabels[keyFor(option.value)]} (${countFor(option.value)}):`,
+        genderText(bucketFor(option.value)),
+        listText(option.value),
+        '',
+      )
     }
     return lines.join('\n').trimEnd() + draftNote
   }
@@ -510,7 +527,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       `Total: ${rosterTotal}`,
     ]
     for (const option of ATTENDANCE_OPTIONS) {
-      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)}`)
+      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)} (${genderText(bucketFor(option.value))})`)
     }
     const absent = namesFor('absent')
     lines.push('', `Ausentes: ${absent.length ? absent.join(', ') : 'ninguno'}`)
@@ -595,6 +612,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
                 >
                   <span>{countLabels[key]}</span>
                   <strong>{countFor(option.value)}</strong>
+                  <em className="attendance-stat-gender">{genderText(bucketFor(option.value))}</em>
                   <small>Copiar lista</small>
                 </button>
               })}

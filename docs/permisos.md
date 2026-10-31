@@ -26,7 +26,7 @@ Reglas aplicadas:
 - Los listados se filtran en el servidor. No se confía en filtros del navegador.
 - Un docente solo es asignable si está activo y tiene el rol `teacher`.
 - Una matrícula activa por estudiante y año; se conserva el historial de matrículas trasladadas o inactivas.
-- El NIE identifica al estudiante y no se comparte entre registros.
+- El NIE identifica al estudiante y no se comparte entre registros. Secretaría registra el género (M/F obligatorio) y puede corregir el de estudiantes existentes; dirección/subdirección no editan estudiantes.
 
 ## Permisos E2 implementados
 

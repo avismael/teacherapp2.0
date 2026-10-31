@@ -19,12 +19,12 @@ Listas GET → `{count,next,previous,results}`. `?page=`, `?page_size=100` máxi
 | `academic-years/` | `name,start_date?,end_date?` | `id` |
 | `sections/` | `name,grade,academic_year` | `id,academic_year_name` |
 | `subjects/` | `name` | `id` |
-| `students/` | `nie,first_name,last_name` | `id` |
+| `students/` | `nie,first_name,last_name,gender` (M/F obligatorio al crear) | `id,gender,gender_label` |
 | `enrollments/` | `student,section,status` (active/withdrawn) | `id,academic_year,student_name,student_nie,section_name` |
 | `assignments/` | `teacher,subject,section` | `id,teacher_name,subject_name,section_name,grade,academic_year,academic_year_name` |
 | `teachers/` | `username,first_name,last_name,password` al crear; `is_active` en cambios | `id,full_name,is_active`; nunca password |
 
-`GET assignments/<id>/roster/` → lista paginada de matrículas activas con el mismo esquema de enrollments. `academic_year` de matrícula/asignación se deriva de sección, no se confía en un año enviado por cliente. El detalle y roster de una asignación ajena devuelven 404 sin revelar existencia.
+`GET assignments/<id>/roster/` → lista paginada de matrículas activas con el mismo esquema de enrollments, incluyendo `student_gender` para estadísticas M/F. `academic_year` de matrícula/asignación se deriva de sección, no se confía en un año enviado por cliente. El detalle y roster de una asignación ajena devuelven 404 sin revelar existencia.
 
 ## Permisos confirmados por el usuario
 
@@ -33,6 +33,7 @@ Grupos técnicos estables: `director`, `subdirector`, `secretary`, `teacher`. Un
 ## Integridad y decisiones
 
 - NIE textual único, sin convertir a entero ni perder ceros iniciales.
+- Género `male`/`female` obligatorio al crear estudiantes; `unspecified` solo para datos heredados. Secretaría puede corregirlo con PATCH.
 - Una matrícula activa por estudiante/año. Un traslado requiere retirar la matrícula anterior y crear la nueva; conserva historial. Rechazar duplicados y fechas invertidas.
 - Sección única por año/grado/nombre. Asignación única por docente/materia/sección. Solo usuarios activos con rol teacher pueden recibir nuevas asignaciones.
 - Campos de relación restringidos y validaciones transaccionales; errores de campo en esquema DRF y `detail` para errores generales. El frontend conserva el formulario ante fallo.

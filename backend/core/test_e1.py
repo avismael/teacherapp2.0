@@ -173,12 +173,61 @@ class TeacherScopeTests(E1Base):
         )
 
 
+class StudentGenderTests(E1Base):
+    def test_gender_is_required_and_unspecified_is_rejected(self):
+        self.login("secretaria")
+        missing = self.client.post(
+            reverse("student-list"),
+            data=json.dumps({"nie": "900000098", "first_name": "Sin", "last_name": "Género"}),
+            content_type="application/json",
+        )
+        self.assertEqual(missing.status_code, 400)
+        unspecified = self.client.post(
+            reverse("student-list"),
+            data=json.dumps(
+                {
+                    "nie": "900000097",
+                    "first_name": "No",
+                    "last_name": "Especificado",
+                    "gender": "unspecified",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(unspecified.status_code, 400)
+
+    def test_secretary_corrects_legacy_student_gender(self):
+        self.login("secretaria")
+        self.assertEqual(self.student_a.gender, "unspecified")
+        response = self.client.patch(
+            reverse("student-detail", args=[self.student_a.pk]),
+            data=json.dumps({"gender": "female"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["gender"], "female")
+        self.assertEqual(response.json()["gender_label"], "Femenino")
+
+    def test_roster_exposes_student_gender(self):
+        self.login("docente.a")
+        response = self.client.get(reverse("assignment-roster", args=[self.assign_a.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("student_gender", response.json()["results"][0])
+
+
 class AdministrationTests(E1Base):
     def test_secretary_creates_student_and_enrollment_without_duplicates(self):
         self.login("secretaria")
         response = self.client.post(
             reverse("student-list"),
-            data=json.dumps({"nie": "900000099", "first_name": "Elena", "last_name": "Ortiz"}),
+            data=json.dumps(
+                {
+                    "nie": "900000099",
+                    "first_name": "Elena",
+                    "last_name": "Ortiz",
+                    "gender": "female",
+                }
+            ),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 201, response.content)

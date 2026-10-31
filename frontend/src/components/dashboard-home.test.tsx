@@ -12,12 +12,28 @@ const teacherDashboard = {
       {
         section: 1, section_name: '1° A (2026)', subjects: ['Matemática'], assignment: 11,
         registered: true, complete: false, session: 5,
-        counts: { present: 1, absent: 1, permission: 0, escape: 0, pending: 1 }, total: 3,
+        counts: { present: 1, absent: 1, permission: 0, escape: 0, pending: 1 },
+        by_gender: {
+          present: { male: 1, female: 0, unspecified: 0 },
+          absent: { male: 0, female: 1, unspecified: 0 },
+          permission: { male: 0, female: 0, unspecified: 0 },
+          escape: { male: 0, female: 0, unspecified: 0 },
+          pending: { male: 1, female: 0, unspecified: 0 },
+        },
+        total: 3,
       },
       {
         section: 2, section_name: '1° B (2026)', subjects: ['Matemática'], assignment: 12,
         registered: false, complete: false, session: null,
-        counts: { present: 0, absent: 0, permission: 0, escape: 0, pending: 2 }, total: 2,
+        counts: { present: 0, absent: 0, permission: 0, escape: 0, pending: 2 },
+        by_gender: {
+          present: { male: 0, female: 0, unspecified: 0 },
+          absent: { male: 0, female: 0, unspecified: 0 },
+          permission: { male: 0, female: 0, unspecified: 0 },
+          escape: { male: 0, female: 0, unspecified: 0 },
+          pending: { male: 1, female: 1, unspecified: 0 },
+        },
+        total: 2,
       },
     ],
     contents: [{
@@ -37,14 +53,37 @@ const coordinationDashboard = {
   teacher: null,
   coordination: {
     totals: { students: 45, sections: 3, teachers: 4, assignments: 7 },
+    gender_totals: {
+      present: { male: 3, female: 0, unspecified: 0 },
+      absent: { male: 0, female: 0, unspecified: 0 },
+      permission: { male: 0, female: 0, unspecified: 0 },
+      escape: { male: 0, female: 0, unspecified: 0 },
+      pending: { male: 1, female: 1, unspecified: 0 },
+    },
     attendance: [
       {
         section: 1, section_name: '1° A (2026)', registered: true, complete: true, session: 5,
-        counts: { present: 3, absent: 0, permission: 0, escape: 0, pending: 0 }, total: 3,
+        counts: { present: 3, absent: 0, permission: 0, escape: 0, pending: 0 },
+        by_gender: {
+          present: { male: 3, female: 0, unspecified: 0 },
+          absent: { male: 0, female: 0, unspecified: 0 },
+          permission: { male: 0, female: 0, unspecified: 0 },
+          escape: { male: 0, female: 0, unspecified: 0 },
+          pending: { male: 0, female: 0, unspecified: 0 },
+        },
+        total: 3,
       },
       {
         section: 2, section_name: '1° B (2026)', registered: false, complete: false, session: null,
-        counts: { present: 0, absent: 0, permission: 0, escape: 0, pending: 2 }, total: 2,
+        counts: { present: 0, absent: 0, permission: 0, escape: 0, pending: 2 },
+        by_gender: {
+          present: { male: 0, female: 0, unspecified: 0 },
+          absent: { male: 0, female: 0, unspecified: 0 },
+          permission: { male: 0, female: 0, unspecified: 0 },
+          escape: { male: 0, female: 0, unspecified: 0 },
+          pending: { male: 1, female: 1, unspecified: 0 },
+        },
+        total: 2,
       },
     ],
     alerts: [{ section: 2, section_name: '1° B (2026)', reason: 'attendance_missing' }],
@@ -80,7 +119,8 @@ describe('Dashboard', () => {
     const fetch = mockDashboard()
     const { onOpenAttendance } = renderDashboard()
     expect(await screen.findByText('1 de 2 secciones registradas')).toBeInTheDocument()
-    expect(screen.getByText(/Presentes 1 · Ausentes 1/)).toBeInTheDocument()
+    expect(screen.getByText(/Presentes 1 \(M1\/F0\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Pendientes 1 \(M1\/F0\)/)).toBeInTheDocument()
     expect(screen.getByText('Incompleta')).toBeInTheDocument()
     expect(screen.getByText('Sin registrar')).toBeInTheDocument()
     expect(screen.getByText('1/2')).toBeInTheDocument()
@@ -121,6 +161,28 @@ describe('Dashboard', () => {
     expect(screen.getByText('4 notas pendientes')).toBeInTheDocument()
     expect(screen.getByText('Períodos abiertos')).toBeInTheDocument()
     expect(screen.getByText('Completa')).toBeInTheDocument()
+    expect(screen.getByRole('table')).toHaveTextContent('No especificado')
+    expect(screen.getByRole('table')).toHaveTextContent('Presentes')
+  })
+
+  it('copia el resumen institucional con desglose M/F', async () => {
+    mockDashboard(coordinationDashboard)
+    const user = userEvent.setup()
+    renderDashboard()
+    await screen.findByText('45')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    await user.click(screen.getByRole('button', { name: 'Copiar resumen institucional' }))
+    const text = String(writeText.mock.calls.at(-1)?.[0])
+    expect(text).toContain('Resumen institucional de asistencia')
+    expect(text).toContain('Presentes: 3 (M 3 · F 0)')
+    expect(text).toContain('Pendientes: 2 (M 1 · F 1)')
+    expect(text).toContain('Por sección:')
+    expect(text).toContain('1° A (2026): Presentes 3 (M3/F0)')
+    expect(await screen.findByText('Copiado: resumen institucional')).toBeInTheDocument()
   })
 
   it('muestra error y permite reintentar', async () => {
