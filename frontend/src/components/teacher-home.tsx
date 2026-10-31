@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { RecordActions } from '@/components/record-actions'
@@ -672,11 +673,16 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
           </ol>
 
           {saveResult !== 'idle' && (
-            <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-              {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-              <div><strong>{saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-              {saveResult === 'conflict' && <Button variant="outline" onClick={reloadSession}><RefreshCw aria-hidden="true" />Recargar registro</Button>}
-            </div>
+            <Alert
+              variant={saveResult === 'saved' ? 'success' : saveResult === 'conflict' ? 'warning' : 'danger'}
+              title={saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}
+              className="alert-spaced"
+              action={saveResult === 'conflict'
+                ? <Button variant="outline" onClick={reloadSession}><RefreshCw aria-hidden="true" />Recargar registro</Button>
+                : undefined}
+            >
+              <p>{saveMessage}</p>
+            </Alert>
           )}
 
           <div className="attendance-actions">
@@ -1255,7 +1261,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
 
             {showPeriodForm && (
               <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createPeriod() }}>
-                {periodError && <div className="form-error" role="alert">{periodError}</div>}
+                {periodError && <Alert variant="danger" className="alert-form">{periodError}</Alert>}
                 <div className="field">
                   <label htmlFor="period-name">Nombre<span aria-hidden="true"> *</span></label>
                   <input id="period-name" value={periodName} onChange={event => setPeriodName(event.target.value)} autoComplete="off" />
@@ -1342,7 +1348,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
 
               {showEvalForm && (
                 <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createEvaluation() }}>
-                  {evalError && <div className="form-error" role="alert">{evalError}</div>}
+                  {evalError && <Alert variant="danger" className="alert-form">{evalError}</Alert>}
                   <div className="gradebook-form-grid">
                     <div className="field">
                       <label htmlFor="eval-name">Nombre<span aria-hidden="true"> *</span></label>
@@ -1466,11 +1472,16 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                   </div>
 
                   {saveResult !== 'idle' && (
-                    <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-                      {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                      <div><strong>{saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-                      {saveResult === 'conflict' && <Button variant="outline" onClick={reloadAfterConflict}><RefreshCw aria-hidden="true" />Recargar período</Button>}
-                    </div>
+                    <Alert
+                      variant={saveResult === 'saved' ? 'success' : saveResult === 'conflict' ? 'warning' : 'danger'}
+                      title={saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}
+                      className="alert-spaced"
+                      action={saveResult === 'conflict'
+                        ? <Button variant="outline" onClick={reloadAfterConflict}><RefreshCw aria-hidden="true" />Recargar período</Button>
+                        : undefined}
+                    >
+                      <p>{saveMessage}</p>
+                    </Alert>
                   )}
 
                   <div className="attendance-actions gradebook-actions">
@@ -1754,22 +1765,22 @@ function PeriodClosurePanel({ period, onUpdated }: {
       </div>
 
       {result && (
-        <div className={`save-message is-${result.kind === 'saved' ? 'saved' : 'error'}`} role={result.kind === 'saved' ? 'status' : 'alert'}>
-          {result.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-          <div>
-            <strong>{result.kind === 'saved' ? 'Guardado' : result.kind === 'incomplete' ? 'Cierre incompleto' : 'No se pudo cerrar'}</strong>
-            <p>{result.message}</p>
-            {result.pending.length > 0 && (
-              <ul className="closure-pending-list">
-                {result.pending.map(group => (
-                  <li key={group.label}>
-                    <strong>{group.label}:</strong> {group.items.join('; ')}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+        <Alert
+          variant={result.kind === 'saved' ? 'success' : result.kind === 'incomplete' ? 'warning' : 'danger'}
+          title={result.kind === 'saved' ? 'Guardado' : result.kind === 'incomplete' ? 'Cierre incompleto' : 'No se pudo cerrar'}
+          className="alert-spaced"
+        >
+          <p>{result.message}</p>
+          {result.pending.length > 0 && (
+            <ul className="closure-pending-list">
+              {result.pending.map(group => (
+                <li key={group.label}>
+                  <strong>{group.label}:</strong> {group.items.join('; ')}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Alert>
       )}
 
       {audit.length > 0 && (
@@ -1903,7 +1914,7 @@ function ReopenDialog({ periodName, reason, error, submitting, onReasonChange, o
               disabled={submitting}
             />
           </div>
-          {error && <div className="form-error" id="reopen-error" role="alert">{error}</div>}
+          {error && <Alert variant="danger" id="reopen-error" className="alert-form">{error}</Alert>}
           <div className="modal-actions">
             <Button type="submit" disabled={submitting}>
               {submitting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Unlock aria-hidden="true" />}
@@ -2017,10 +2028,13 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
       </div>
 
       {exportMessage && (
-        <div className={`save-message is-${exportMessage.kind} print-hide`} role={exportMessage.kind === 'saved' ? 'status' : 'alert'}>
-          {exportMessage.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-          <div><strong>{exportMessage.kind === 'saved' ? 'Exportado' : 'No se pudo exportar'}</strong><p>{exportMessage.text}</p></div>
-        </div>
+        <Alert
+          variant={exportMessage.kind === 'saved' ? 'success' : 'danger'}
+          title={exportMessage.kind === 'saved' ? 'Exportado' : 'No se pudo exportar'}
+          className="alert-spaced print-hide"
+        >
+          <p>{exportMessage.text}</p>
+        </Alert>
       )}
 
       {state.kind === 'loading' && <LoadingPanel message="Generando el reporte…" />}
@@ -2518,10 +2532,13 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
             </div>
 
             {saveResult !== 'idle' && (
-              <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-                {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                <div><strong>{saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-              </div>
+              <Alert
+                variant={saveResult === 'saved' ? 'success' : 'danger'}
+                title={saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}
+                className="alert-spaced"
+              >
+                <p>{saveMessage}</p>
+              </Alert>
             )}
 
             <Button onClick={saveDefinition} disabled={saving}>
@@ -2598,10 +2615,13 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
                   )
                 })}
                 {gradingMessage && (
-                  <div className={`save-message is-${gradingMessage.kind}`} role={gradingMessage.kind === 'saved' ? 'status' : 'alert'}>
-                    {gradingMessage.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                    <div><strong>{gradingMessage.kind === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{gradingMessage.text}</p></div>
-                  </div>
+                  <Alert
+                    variant={gradingMessage.kind === 'saved' ? 'success' : 'danger'}
+                    title={gradingMessage.kind === 'saved' ? 'Guardado' : 'No se pudo guardar'}
+                    className="alert-spaced"
+                  >
+                    <p>{gradingMessage.text}</p>
+                  </Alert>
                 )}
               </>
             )}
@@ -2763,10 +2783,13 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
             })}
           </ul>
           {saveResult !== 'idle' && (
-            <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-              {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-              <div><strong>{saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-            </div>
+            <Alert
+              variant={saveResult === 'saved' ? 'success' : 'danger'}
+              title={saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}
+              className="alert-spaced"
+            >
+              <p>{saveMessage}</p>
+            </Alert>
           )}
         </>
       )}
@@ -2989,7 +3012,7 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
             {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
             {exporting ? 'Exportando…' : mode === 'grades' ? 'Exportar notas' : 'Exportar rúbrica'}
           </Button>
-          {exportError && <div className="form-error" role="alert">{exportError}</div>}
+          {exportError && <Alert variant="danger" className="alert-form">{exportError}</Alert>}
         </div>
 
         <div className="csv-import">
@@ -2997,13 +3020,13 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
             <Upload aria-hidden="true" />{closed ? 'Importación bloqueada' : 'Elegir archivo para importar'}
             <input id={`csv-file-${evaluation.id}-${mode}`} type="file" accept=".csv,text/csv" onChange={onFileChange} disabled={closed} />
           </label>
-          {fileError && <div className="form-error" role="alert">{fileError}</div>}
+          {fileError && <Alert variant="danger" className="alert-form">{fileError}</Alert>}
         </div>
 
         {fileText && mode === 'grades' && gradesPreview && (
           <div className="csv-preview">
             {!gradesPreview.headerOk && (
-              <div className="form-error" role="alert">El encabezado debe ser exactamente «NIE,nota» en UTF-8 con coma.</div>
+              <Alert variant="danger" className="alert-form">El encabezado debe ser exactamente «NIE,nota» en UTF-8 con coma.</Alert>
             )}
             <p className="csv-preview-summary" aria-live="polite">
               {gradesPreview.rows.length} fila{gradesPreview.rows.length === 1 ? '' : 's'} detectada{gradesPreview.rows.length === 1 ? '' : 's'}.
@@ -3029,7 +3052,7 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
         {fileText && mode === 'rubric' && rubricPreview && (
           <div className="csv-preview">
             {!rubricPreview.headerOk && (
-              <div className="form-error" role="alert">El encabezado debe ser «criterio,peso,nivel,puntos,descripcion» en UTF-8 con coma.</div>
+              <Alert variant="danger" className="alert-form">El encabezado debe ser «criterio,peso,nivel,puntos,descripcion» en UTF-8 con coma.</Alert>
             )}
             <p className="csv-preview-summary" aria-live="polite">
               {rubricPreview.criteria.length} criterio{rubricPreview.criteria.length === 1 ? '' : 's'}; pesos suman {formatGrade(rubricPreview.totalWeight)}%.
@@ -3060,20 +3083,20 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
         )}
 
         {confirmResult !== 'idle' && (
-          <div className={`save-message is-${confirmResult}`} role={confirmResult === 'saved' ? 'status' : 'alert'}>
-            {confirmResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-            <div>
-              <strong>{confirmResult === 'saved' ? 'Importado' : 'No se importó'}</strong>
-              <p>{confirmMessage}</p>
-              {confirmErrors.length > 0 && (
-                <ul className="csv-error-list">
-                  {confirmErrors.map((item, index) => (
-                    <li key={index}>Fila {item.row}: {item.message}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
+          <Alert
+            variant={confirmResult === 'saved' ? 'success' : 'danger'}
+            title={confirmResult === 'saved' ? 'Importado' : 'No se importó'}
+            className="alert-spaced"
+          >
+            <p>{confirmMessage}</p>
+            {confirmErrors.length > 0 && (
+              <ul className="csv-error-list">
+                {confirmErrors.map((item, index) => (
+                  <li key={index}>Fila {item.row}: {item.message}</li>
+                ))}
+              </ul>
+            )}
+          </Alert>
         )}
       </div>
     </div>
@@ -3091,10 +3114,13 @@ function LoadingPanel({ message }: { message: string }) {
 
 function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="empty-panel" role="alert">
-      <h3>No pudimos cargar la información</h3>
+    <Alert
+      variant="danger"
+      title="No pudimos cargar la información"
+      className="alert-spaced"
+      action={<Button variant="outline" onClick={onRetry}><RefreshCw aria-hidden="true" />Reintentar</Button>}
+    >
       <p>{message}</p>
-      <Button variant="outline" onClick={onRetry}><RefreshCw aria-hidden="true" />Reintentar</Button>
-    </div>
+    </Alert>
   )
 }

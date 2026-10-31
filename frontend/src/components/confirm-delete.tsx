@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 
@@ -51,7 +52,10 @@ export function ConfirmDelete({ label, onDelete, disabled = false, onDeleted, de
     }}>
       <h3 id={`${id}-title`}>Eliminar {label}</h3>
       <p id={`${id}-description`}>{description ?? 'Esta eliminación es definitiva. El servidor la rechazará si el registro tiene historial o está en uso.'}</p>
-      {error && <div role="alert"><p>{error}</p>{blockers.length > 0 && <ul>{blockers.map(item => <li key={item}>{item}</li>)}</ul>}</div>}
+      {error && <Alert variant="danger">
+        <p>{error}</p>
+        {blockers.length > 0 && <ul>{blockers.map(item => <li key={item}>{item}</li>)}</ul>}
+      </Alert>}
       <div className="kanban-controls">
         <Button ref={cancel} variant="outline" disabled={pending} onClick={() => setOpen(false)}>Cancelar</Button>
         <Button className="delete-confirm" disabled={pending} onClick={() => void confirm()}>{pending ? 'Eliminando…' : 'Confirmar eliminación'}</Button>

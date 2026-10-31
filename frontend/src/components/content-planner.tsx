@@ -8,6 +8,7 @@ import {
   SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api } from '@/lib/api'
@@ -171,7 +172,11 @@ export function ContentPlanner({ userId, onDirtyChange }: { userId: number; onDi
       <p>Cada programa es único por materia, grado y año: <b>todas tus secciones comparten los mismos contenidos</b> y cada una guarda su propio avance. No necesitas crear un programa por sección.</p>
     </div>
     {loading && <p role="status">Cargando programas…</p>}
-    {error && <div role="alert" className="empty-panel"><p>{error}</p><Button variant="outline" onClick={() => setAttempt(a => a + 1)} disabled={loading}>Reintentar carga</Button></div>}
+    {error && <Alert
+      variant="danger"
+      className="alert-spaced"
+      action={<Button variant="outline" onClick={() => setAttempt(a => a + 1)} disabled={loading}>Reintentar carga</Button>}
+    >{error}</Alert>}
     {!loading && !contextList.length && <p className="empty-panel">No tienes asignaciones docentes. Pide a coordinación que registre tu materia y sección para preparar contenidos.</p>}
     {!loading && contextList.length > 0 && <ul className="assignment-grid">{contextList.map(context => {
       const plan = plans.find(p =>
@@ -446,8 +451,12 @@ function PlanView({ id, onBack, onDirtyChange }: {
   return <section className="content-section" aria-labelledby="plan-heading">
     <Button variant="ghost" disabled={busy} onClick={() => { if (canDiscard()) onBack() }}><ArrowLeft aria-hidden="true" />Volver a planificaciones</Button>
     {loading && <p role="status">Cargando contenidos…</p>}
-    {error && <div role="alert" className="empty-panel"><p>{error}</p><Button variant="outline" disabled={busy || loading} onClick={() => { setMessage(''); setAttempt(a => a + 1) }}><RefreshCw aria-hidden="true" />Recargar planificación</Button></div>}
-    {message && <p role="status">{message}</p>}
+    {error && <Alert
+      variant="danger"
+      className="alert-spaced"
+      action={<Button variant="outline" disabled={busy || loading} onClick={() => { setMessage(''); setAttempt(a => a + 1) }}><RefreshCw aria-hidden="true" />Recargar planificación</Button>}
+    >{error}</Alert>}
+    {message && <Alert variant="success" className="alert-spaced">{message}</Alert>}
     {plan && <>
       <div className="section-intro"><div><p className="section-kicker">Programa compartido</p><h2 id="plan-heading">{plan.subject_name} · {plan.grade} · {plan.academic_year_name}</h2></div><p>Finalizado significa contenido desarrollado en clase.</p></div>
       <ol className="content-guide content-steps" role="note">
@@ -469,7 +478,7 @@ function PlanView({ id, onBack, onDirtyChange }: {
         </div>
         <div className="kanban-controls" aria-label="Vistas de contenidos">{(['map', 'board', 'comparison'] as const).map(v => <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'map' ? 'Programa' : v === 'board' ? 'Avance por sección' : 'Comparar secciones'}</Button>)}</div>
       </div>
-      {!plan.assignments.length && <p role="alert">No hay secciones disponibles para este programa. Pide a coordinación que registre tu asignación de esta materia, grado y año.</p>}
+      {!plan.assignments.length && <Alert variant="warning" className="alert-spaced">No hay secciones disponibles para este programa. Pide a coordinación que registre tu asignación de esta materia, grado y año.</Alert>}
       <details className="content-config" open={configOpen} onToggle={e => setConfigOpen(e.currentTarget.open)}><summary>Editar estructura del programa</summary>
       <form className="kanban-form" onSubmit={event => {
         event.preventDefault()

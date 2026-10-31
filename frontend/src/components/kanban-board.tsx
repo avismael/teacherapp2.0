@@ -10,6 +10,7 @@ import {
   SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api } from '@/lib/api'
@@ -246,10 +247,16 @@ export function KanbanBoard({ onDirtyChange }: { onDirtyChange?: (dirty: boolean
         <div><p className="section-kicker">Organización personal</p><h2 id="kanban-heading">Mi tablero</h2></div>
         <p>Tus tareas son privadas. Arrastra las tarjetas o usa el selector y los botones; también funciona con teclado.</p>
       </div>
-      {error && <div role="alert" className="empty-panel"><p>{error}</p>
-        {(conflict || !board) && <Button disabled={busy || loading} variant="outline" onClick={() => { setMessage(''); setAttempt(a => a + 1) }}><RefreshCw aria-hidden="true" />Recargar tablero</Button>}
-      </div>}
-      {message && <p role="status">{message}</p>}
+      {error && <Alert
+        variant="danger"
+        className="alert-spaced"
+        action={(conflict || !board)
+          ? <Button disabled={busy || loading} variant="outline" onClick={() => { setMessage(''); setAttempt(a => a + 1) }}><RefreshCw aria-hidden="true" />Recargar tablero</Button>
+          : undefined}
+      >
+        <p>{error}</p>
+      </Alert>}
+      {message && <Alert variant="success" className="alert-spaced">{message}</Alert>}
       {loading && <p role="status">Cargando tu tablero…</p>}
       {board && <>
         <form className="kanban-form" onSubmit={event => {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  AlertTriangle, ArrowRight, BookOpen, ClipboardCheck, Copy, GraduationCap, LoaderCircle,
+  ArrowRight, BookOpen, ClipboardCheck, Copy, GraduationCap, LoaderCircle,
   RefreshCw, ShieldCheck, Users,
 } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -172,10 +173,13 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
       </div>
 
       {loading && <div className="loading-panel" role="status"><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={22} /><p>Cargando el resumen…</p></div>}
-      {error && <div className="empty-panel" role="alert">
-        <h3>No pudimos cargar el resumen</h3><p>{error}</p>
-        <Button variant="outline" onClick={() => setAttempt(value => value + 1)}><RefreshCw aria-hidden="true" />Reintentar</Button>
-      </div>}
+      {error && <Alert
+        variant="danger"
+        title="No pudimos cargar el resumen"
+        action={<Button variant="outline" onClick={() => setAttempt(value => value + 1)}><RefreshCw aria-hidden="true" />Reintentar</Button>}
+      >
+        <p>{error}</p>
+      </Alert>}
 
       {!loading && !error && !teacher && !coordination && <div className="empty-panel">
         <ShieldCheck aria-hidden="true" size={28} />
@@ -283,10 +287,13 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
           </div>)}
         </div>
 
-        {coordination.alerts.length > 0 && <div className="dashboard-alert" role="status">
-          <AlertTriangle aria-hidden="true" size={18} />
-          <span>{coordination.alerts.length} {coordination.alerts.length === 1 ? 'sección sin asistencia registrada' : 'secciones sin asistencia registrada'} para este turno: {coordination.alerts.map(alert => alert.section_name).join(', ')}</span>
-        </div>}
+        {coordination.alerts.length > 0 && <Alert
+          variant="warning"
+          role="status"
+          title={`${coordination.alerts.length} ${coordination.alerts.length === 1 ? 'sección sin asistencia registrada' : 'secciones sin asistencia registrada'}`}
+        >
+          Para este turno: {coordination.alerts.map(alert => alert.section_name).join(', ')}
+        </Alert>}
 
         <article className="dashboard-card dashboard-institutional" aria-labelledby="dash-institutional">
           <header className="dashboard-card-head">

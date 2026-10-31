@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDelete } from '@/components/confirm-delete'
 import { api } from '@/lib/api'
@@ -43,7 +44,7 @@ export function RecordActions({ label, endpoint, fields, disabled, onSaved, befo
         <label htmlFor={`${prefix}-${field.name}`}>{field.label}</label>
         <input autoFocus={index === 0} id={`${prefix}-${field.name}`} type={field.type ?? 'text'} required={field.required} step={field.type === 'number' ? '.01' : undefined} disabled={disabled || busy} value={values[field.name] ?? ''} onChange={e => setValues(v => ({ ...v, [field.name]: e.target.value }))} />
       </div>)}
-      {error && <p role="alert">{error}</p>}
+      {error && <Alert variant="danger" className="alert-form">{error}</Alert>}
       <div className="kanban-controls"><Button disabled={disabled || busy} type="submit">{busy ? 'Guardando…' : 'Guardar cambios'}</Button><Button variant="outline" disabled={busy} onClick={() => setEditing(false)}>Cancelar edición</Button></div>
     </form>}
   </div>

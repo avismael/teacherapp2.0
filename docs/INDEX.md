@@ -8,6 +8,7 @@
 4. Decisiones: [stack](decisions/0001-stack.md) y [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md).
 5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md), [API E5](api-e5.md), [API E6](api-e6.md) y [dashboard](api-dashboard.md).
 6. Incremento [CRUD seguro](api-crud.md): [ficha](tasks/CRUD.md) y [evidencia técnica](acceptance/crud.md); pendiente aprobación del entregable en `feat/crud`.
+7. [Rediseño de avisos](acceptance/ui-alerts.md): componente de alertas accesible y adaptable; verificado técnicamente.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

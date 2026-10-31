@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
+import { LoaderCircle, RefreshCw } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDelete } from '@/components/confirm-delete'
@@ -115,11 +116,13 @@ export function AdminHome({ permissions }: { permissions: Permissions }) {
   if (error) {
     return (
       <section className="content-section">
-        <div className="empty-panel" role="alert">
-          <h2>No pudimos cargar la administración</h2>
+        <Alert
+          variant="danger"
+          title="No pudimos cargar la administración"
+          action={<Button variant="outline" onClick={reload}><RefreshCw aria-hidden="true" />Reintentar</Button>}
+        >
           <p>{error}</p>
-          <Button variant="outline" onClick={reload}><RefreshCw aria-hidden="true" />Reintentar</Button>
-        </div>
+        </Alert>
       </section>
     )
   }
@@ -450,7 +453,7 @@ function ResourcePanel<T extends Identified>({
 
       {(canCreate || (canManage && editing)) ? (
         <form className="resource-form" onSubmit={handleSubmit} noValidate>
-          {editing && <p className="form-success">Editando: {renderPrimary(editing)}</p>}
+          {editing && <Alert variant="info" className="alert-form">Editando: {renderPrimary(editing)}</Alert>}
           {fields.map((field, index) => {
             const id = `${prefix}-${field.name}`
             return (
@@ -487,8 +490,8 @@ function ResourcePanel<T extends Identified>({
               </div>
             )
           })}
-          {error && <p className="form-error" role="alert">{error}</p>}
-          {success && <p className="form-success" role="status"><CheckCircle2 aria-hidden="true" size={15} />Registro guardado.</p>}
+          {error && <Alert variant="danger" className="alert-form">{error}</Alert>}
+          {success && <Alert variant="success" className="alert-form">Registro guardado.</Alert>}
           <Button type="submit" disabled={saving}>
             {saving && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
             {saving ? 'Guardando…' : editing ? 'Guardar cambios' : `Agregar a ${title.toLowerCase()}`}
@@ -537,7 +540,7 @@ function EnrollmentStatus({ enrollment, onSaved }: { enrollment: Enrollment; onS
       } catch (cause) { setError(describeError(cause)) }
       finally { setPending(false) }
     }}>{pending ? 'Guardando…' : enrollment.status === 'active' ? 'Retirar matrícula' : 'Reactivar matrícula'}</Button>
-    {error && <p role="alert">{error}</p>}
+    {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
   </div>
 }
 
@@ -560,7 +563,11 @@ function DeletionAuditPanel() {
   return <article className="resource-panel">
     <h3>Auditoría de eliminaciones</h3>
     {loading && <p role="status">Cargando auditoría…</p>}
-    {error && <div role="alert"><p>{error}</p><Button onClick={() => setAttempt(a => a + 1)}>Reintentar</Button></div>}
+    {error && <Alert
+      variant="danger"
+      className="alert-spaced"
+      action={<Button onClick={() => setAttempt(a => a + 1)}>Reintentar</Button>}
+    >{error}</Alert>}
     {!loading && !error && !rows.length && <p>No hay eliminaciones registradas.</p>}
     <ul className="record-list">{rows.map(row => <li className="record" key={row.id}>
       <div className="record-main"><strong>{row.label}</strong><span>{row.entity} #{row.object_id} · {row.actor_name} · {new Date(row.created_at).toLocaleString('es-SV')}</span>
@@ -606,7 +613,7 @@ function StudentGenderEditor({ student, onSaved }: { student: Student; onSaved: 
       <Button variant="outline" onClick={save} disabled={pending || !value || value === student.gender}>
         {pending ? 'Guardando…' : 'Guardar'}
       </Button>
-      {error && <span className="form-error" role="alert">{error}</span>}
+      {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
     </div>
   )
 }
@@ -633,7 +640,7 @@ function TeacherToggle({ teacher, onSaved }: { teacher: Teacher; onSaved: () => 
       <Button variant="ghost" onClick={toggle} disabled={pending}>
         {pending ? 'Guardando…' : teacher.is_active ? 'Desactivar' : 'Activar'}
       </Button>
-      {error && <span className="record-error" role="alert">{error}</span>}
+      {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
     </div>
   )
 }
