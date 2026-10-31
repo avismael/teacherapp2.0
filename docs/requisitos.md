@@ -10,7 +10,7 @@ Objetivos sujetos a aceptación docente; E0 tiene verificación técnica complet
 | R03 | E3 | Registrar evaluaciones y notas con configuración aprobada; mostrar cálculo explicable y estado de guardado. Implementación técnica verificada; aceptación académica pendiente. |
 | R04 | E4 | Rúbricas, recuperación y CSV con previsualización y errores por fila; preservar notas anteriores. Implementación técnica verificada; aceptación académica pendiente. |
 | R05 | E5 | Reportes consistentes, cierre y reapertura autorizados y auditados. Implementación técnica verificada; aceptación de coordinación pendiente. |
-| R06 | E6 | Planificación docente compartida entre secciones compatibles; jerarquía y orden curricular, avance independiente, historial y mapa/tablero/comparativo. Tareas previas preservadas. Adaptación verificada; aprobación final y uso pendientes. |
+| R06 | E6 | Un programa por materia/grado/año con secciones automáticas; jerarquía y orden curricular, avance independiente, historial y mapa/tablero/comparativo. Tareas previas preservadas. Adaptación verificada; aprobación final y uso pendientes. |
 | R07 | E7 | Registro anecdótico y diario con visibilidad restringida y edición trazable. |
 | R08 | E8 | Piloto acompañado, importación conciliada, respaldo/restauración y decisión de adopción. |
 

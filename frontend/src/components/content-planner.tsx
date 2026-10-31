@@ -22,7 +22,11 @@ type Node = {
 type FollowUp = { id: number; from_status: Status; to_status: Status; note: string; next_step: string; created_at: string; actor_name: string }
 type Progress = { node: number; assignment: number; status: Status; started_on: string | null; finished_on: string | null; next_step: string; history: FollowUp[] }
 type Summary = { node: number; assignment: number; status: Status; completed: number; total: number }
-type PlanInfo = { id: number; title: string; subject_name: string; academic_year_name: string; grade: string }
+type PlanInfo = {
+  id: number; title: string; subject: number; subject_name: string
+  academic_year: number; academic_year_name: string; grade: string
+  sections?: string[]; node_count?: number
+}
 type Plan = PlanInfo & {
   subject: number; academic_year: number; version: number
   assignments: { id: number; section_name: string }[]
@@ -108,64 +112,85 @@ export function ContentPlanner({ userId, onDirtyChange }: { userId: number; onDi
   const [plans, setPlans] = useState<PlanInfo[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [selected, setSelected] = useState<number | null>(null)
-  const [title, setTitle] = useState('')
-  const [chosen, setChosen] = useState<number[]>([])
+  const [busyKey, setBusyKey] = useState('')
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const lock = useRef(false)
-  useDraftWarning(!selected && Boolean(title || chosen.length), onDirtyChange)
 
   useEffect(() => {
     let active = true
     setLoading(true)
     Promise.all([api.get<PlanInfo[]>('content-plans/'), allAssignments()]).then(([list, rows]) => {
       if (!active) return
-      setPlans(list); setAssignments(rows.filter(a => a.teacher === userId)); setError('')
+      setPlans(list)
+      setAssignments(rows.filter(a => a.teacher === userId))
+      setError('')
     }).catch(cause => { if (active) setError(errorText(cause)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [attempt, userId])
 
-  async function create() {
+  const contexts = new Map<string, {
+    key: string; subject: number; subjectName: string; year: number; yearName: string
+    grade: string; sections: string[]; assignment: Assignment
+  }>()
+  for (const item of assignments) {
+    const key = `${item.subject}|${item.academic_year}|${item.grade}`
+    const current = contexts.get(key)
+    if (current) current.sections.push(item.section_name)
+    else contexts.set(key, {
+      key, subject: item.subject, subjectName: item.subject_name,
+      year: item.academic_year, yearName: item.academic_year_name,
+      grade: item.grade, sections: [item.section_name], assignment: item,
+    })
+  }
+  const contextList = [...contexts.values()].sort((a, b) =>
+    a.subjectName.localeCompare(b.subjectName) || a.grade.localeCompare(b.grade))
+
+  async function openProgram(context: typeof contextList[number]) {
     if (lock.current) return
-    lock.current = true; setSaving(true); setError('')
+    const plan = plans.find(p =>
+      p.subject === context.subject && p.academic_year === context.year && p.grade === context.grade)
+    if (plan) { setSelected(plan.id); return }
+    lock.current = true; setBusyKey(context.key); setError('')
     try {
-      const plan = await api.post<Plan>('content-plans/', { title: title.trim(), assignments: chosen })
-      setTitle(''); setChosen([]); setSelected(plan.id)
+      const created = await api.post<Plan>('content-plans/', { assignment: context.assignment.id })
+      setSelected(created.id)
     } catch (cause) { setError(errorText(cause)) }
-    finally { lock.current = false; setSaving(false) }
+    finally { lock.current = false; setBusyKey('') }
   }
 
-  if (selected) return <PlanView id={selected} assignments={assignments} onDirtyChange={onDirtyChange} onBack={() => { setSelected(null); setAttempt(a => a + 1) }} />
-  const first = assignments.find(a => a.id === chosen[0])
+  if (selected) return <PlanView id={selected} onDirtyChange={onDirtyChange} onBack={() => { setSelected(null); setAttempt(a => a + 1) }} />
+
   return <section className="content-section" aria-labelledby="content-plans-heading">
-    <div className="section-intro"><div><p className="section-kicker">Desarrollo de contenidos</p><h2 id="content-plans-heading">Mis planificaciones</h2></div><p>Prepara el contenido una vez y sigue el avance de cada sección por separado.</p></div>
-    {loading && <p role="status">Cargando planificaciones…</p>}
+    <div className="section-intro"><div><p className="section-kicker">Desarrollo de contenidos</p><h2 id="content-plans-heading">Programas por materia</h2></div><p>Un programa reúne los contenidos de una materia, grado y año.</p></div>
+    <div className="content-guide" role="note">
+      <strong>Cómo funciona</strong>
+      <p>Cada programa es único por materia, grado y año: <b>todas tus secciones comparten los mismos contenidos</b> y cada una guarda su propio avance. No necesitas crear un programa por sección.</p>
+    </div>
+    {loading && <p role="status">Cargando programas…</p>}
     {error && <div role="alert" className="empty-panel"><p>{error}</p><Button variant="outline" onClick={() => setAttempt(a => a + 1)} disabled={loading}>Reintentar carga</Button></div>}
-    {!loading && !plans.length && <p className="empty-panel">Aún no tienes planificaciones. Crea una con tus secciones de una misma materia, grado y año.</p>}
-    <ul className="assignment-grid">{plans.map(plan => <li key={plan.id}><Button className="content-plan-link" variant="outline" onClick={() => {
-      if (!(title || chosen.length) || window.confirm('Hay una planificación sin guardar. ¿Descartar el borrador?')) { setTitle(''); setChosen([]); setSelected(plan.id) }
-    }}><BookOpen aria-hidden="true" /><span>{plan.title}<small>{plan.subject_name} · {plan.grade} · {plan.academic_year_name}</small></span></Button></li>)}</ul>
-    {!loading && <form className="kanban-form" onSubmit={event => { event.preventDefault(); void create() }}>
-      <h3>Nueva planificación compartida</h3>
-      <div className="field"><label htmlFor="plan-title">Nombre de la planificación</label><input id="plan-title" required maxLength={160} value={title} onChange={e => setTitle(e.target.value)} disabled={saving} /></div>
-      <fieldset className="content-section-choices" disabled={saving}><legend>Secciones que compartirán los contenidos</legend>
-        {assignments.map(a => {
-          const compatible = !first || (a.subject === first.subject && a.academic_year === first.academic_year && a.grade === first.grade)
-          return <label key={a.id}><input type="checkbox" checked={chosen.includes(a.id)} disabled={!compatible} onChange={e => setChosen(current => e.target.checked ? [...current, a.id] : current.filter(id => id !== a.id))} />{a.subject_name} · {a.section_name}</label>
-        })}
-        {!assignments.length && <p>No tienes asignaciones docentes. Solicita que se registren para poder planificar.</p>}
-      </fieldset>
-      <p className="panel-note">Solo se combinan secciones de la misma materia, grado y año. Cada grupo empieza con su propio avance pendiente.</p>
-      <Button type="submit" disabled={saving || !title.trim() || !chosen.length}>{saving ? 'Creando…' : 'Crear planificación'}</Button>
-    </form>}
+    {!loading && !contextList.length && <p className="empty-panel">No tienes asignaciones docentes. Pide a coordinación que registre tu materia y sección para preparar contenidos.</p>}
+    {!loading && contextList.length > 0 && <ul className="assignment-grid">{contextList.map(context => {
+      const plan = plans.find(p =>
+        p.subject === context.subject && p.academic_year === context.year && p.grade === context.grade)
+      return <li key={context.key}>
+        <Button className="content-plan-link" variant="outline" disabled={busyKey === context.key} onClick={() => void openProgram(context)}>
+          <BookOpen aria-hidden="true" />
+          <span>
+            <strong>{context.subjectName} · {context.grade} · {context.yearName}</strong>
+            <small>Secciones: {context.sections.join(', ')}</small>
+            <small>{plan ? `${plan.node_count} ${plan.node_count === 1 ? 'contenido' : 'contenidos'} · Abrir programa` : busyKey === context.key ? 'Preparando…' : 'Sin contenidos · Preparar programa'}</small>
+          </span>
+        </Button>
+      </li>
+    })}</ul>}
   </section>
 }
 
-function PlanView({ id, assignments, onBack, onDirtyChange }: {
-  id: number; assignments: Assignment[]; onBack: () => void; onDirtyChange?: (dirty: boolean) => void
+function PlanView({ id, onBack, onDirtyChange }: {
+  id: number; onBack: () => void; onDirtyChange?: (dirty: boolean) => void
 }) {
   const [plan, setPlan] = useState<Plan | null>(null)
   const [loading, setLoading] = useState(true)
@@ -186,7 +211,6 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
   const [followStatus, setFollowStatus] = useState<Status>('pending')
   const [note, setNote] = useState('')
   const [nextStep, setNextStep] = useState('')
-  const [linkIds, setLinkIds] = useState<number[]>([])
   const [configOpen, setConfigOpen] = useState(false)
   const [dropping, setDropping] = useState<{ node: number; status: Status; position: number } | null>(null)
   const configInitialized = useRef(false)
@@ -201,7 +225,7 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
   const currentProgress = plan?.progress.find(p => p.node === following && p.assignment === assignmentId)
   const dirtyNode = nodeTitle !== (editing?.title ?? '') || nodeDescription !== (editing?.description ?? '')
   const dirtyFollow = Boolean(following && (note || nextStep !== (currentProgress?.next_step ?? '') || followStatus !== (currentProgress?.status ?? 'pending')))
-  const dirty = dirtyNode || dirtyFollow || Boolean(linkIds.length)
+  const dirty = dirtyNode || dirtyFollow
   useDraftWarning(dirty, onDirtyChange)
 
   useEffect(() => {
@@ -264,6 +288,12 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
   }
   visit(null, 0, '')
   const sectionName = plan?.assignments.find(a => a.id === assignmentId)?.section_name ?? 'Sin sección disponible'
+
+  function sectionProgress(assignment: number) {
+    const leaves = ordered.filter(({ node }) => node.trackable && !node.effective_archived)
+    const done = leaves.filter(({ node }) => summary(node.id, assignment).status === 'completed').length
+    return { done, total: leaves.length }
+  }
 
   const boardPositions = new Map<string, number>(
     (plan?.board_orders ?? []).map(row => [`${row.node}:${row.assignment}`, row.position]),
@@ -378,25 +408,51 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
       : <span className={`content-state content-${summary(node.id).status}`}>{node.effective_archived ? 'Archivado' : statusLabel(summary(node.id).status)}{!node.trackable && !node.effective_archived && ` · ${summary(node.id).completed}/${summary(node.id).total}`}</span>
   }
 
+  function followPanel(node: Node) {
+    return <form className="kanban-form content-followup" aria-labelledby="followup-heading" onSubmit={event => {
+      event.preventDefault()
+      void mutate('follow-up/', { node: node.id, assignment: assignmentId, status: followStatus, note, next_step: nextStep }, 'post', () => setNote(''))
+    }}>
+      <h3 id="followup-heading">Seguimiento de {node.title}</h3>
+      <p className="panel-note">Sección: {sectionName} · Inicio: {currentProgress?.started_on ?? 'Sin iniciar'} · Finalización: {currentProgress?.finished_on ?? 'Sin finalizar'}</p>
+      <div className="field"><label htmlFor="follow-status">Estado del desarrollo</label><select ref={followRef} id="follow-status" disabled={blocked} value={followStatus} onChange={e => setFollowStatus(e.target.value as Status)}>{statuses.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
+      <div className="field"><label htmlFor="follow-note">Anotación de seguimiento</label><textarea id="follow-note" disabled={blocked} maxLength={10000} value={note} onChange={e => setNote(e.target.value)} /></div>
+      <div className="field"><label htmlFor="follow-next">Próximo paso</label><textarea id="follow-next" disabled={blocked} maxLength={10000} value={nextStep} onChange={e => setNextStep(e.target.value)} /></div>
+      <div className="kanban-controls"><Button disabled={blocked || !dirtyFollow} type="submit">Guardar seguimiento</Button><Button variant="outline" disabled={busy} onClick={() => { if (canDiscard()) { setFollowing(null); setNote(''); setNextStep('') } }}>Cerrar</Button></div>
+      <h4>Historial de seguimiento</h4>
+      <ol className="content-history">{currentProgress?.history.map(event => <li key={event.id}><strong>{statusLabel(event.from_status)} → {statusLabel(event.to_status)}</strong><p>{event.note || 'Cambio de estado'}{event.next_step && ` · Próximo paso: ${event.next_step}`}</p><small>{event.actor_name} · {new Date(event.created_at).toLocaleString('es-SV')}</small></li>)}</ol>
+      {!currentProgress?.history.length && <p>Aún no hay seguimiento en esta sección.</p>}
+    </form>
+  }
+
   return <section className="content-section" aria-labelledby="plan-heading">
     <Button variant="ghost" disabled={busy} onClick={() => { if (canDiscard()) onBack() }}><ArrowLeft aria-hidden="true" />Volver a planificaciones</Button>
     {loading && <p role="status">Cargando contenidos…</p>}
     {error && <div role="alert" className="empty-panel"><p>{error}</p><Button variant="outline" disabled={busy || loading} onClick={() => { setMessage(''); setAttempt(a => a + 1) }}><RefreshCw aria-hidden="true" />Recargar planificación</Button></div>}
     {message && <p role="status">{message}</p>}
     {plan && <>
-      <div className="section-intro"><div><p className="section-kicker">{plan.subject_name} · {plan.grade} · {plan.academic_year_name}</p><h2 id="plan-heading">{plan.title}</h2></div><p>Finalizado significa contenido desarrollado en clase.</p></div>
+      <div className="section-intro"><div><p className="section-kicker">Programa compartido</p><h2 id="plan-heading">{plan.subject_name} · {plan.grade} · {plan.academic_year_name}</h2></div><p>Finalizado significa contenido desarrollado en clase.</p></div>
+      <ol className="content-guide content-steps" role="note">
+        <li><strong>1. Prepara el programa.</strong> Añade unidades, temas y subtemas. Todas las secciones los comparten.</li>
+        <li><strong>2. Elige una sección.</strong> Cada sección guarda su propio avance.</li>
+        <li><strong>3. Marca el avance.</strong> Mueve cada tema a En desarrollo y Finalizado cuando lo hayas desarrollado.</li>
+      </ol>
       <div className="content-plan-toolbar">
-        <div className="field"><label htmlFor="content-section">Sección de seguimiento</label><select id="content-section" value={assignmentId} disabled={busy} onChange={e => {
-          if (!dirtyFollow || window.confirm('Hay un seguimiento sin guardar. ¿Descartarlo?')) { setAssignmentId(Number(e.target.value)); setFollowing(null); setNote(''); setNextStep('') }
-        }}>{plan.assignments.map(a => <option key={a.id} value={a.id}>{a.section_name}</option>)}</select></div>
-        <div className="kanban-controls" aria-label="Vistas de contenidos">{(['map', 'board', 'comparison'] as const).map(v => <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'map' ? 'Mapa ordenado' : v === 'board' ? 'Tablero por sección' : 'Comparativo'}</Button>)}</div>
+        <div>
+          <p className="content-toolbar-label">Sección de seguimiento</p>
+          <div className="content-section-chips" role="group" aria-label="Sección de seguimiento">
+            {plan.assignments.map(a => {
+              const progress = sectionProgress(a.id)
+              return <Button key={a.id} variant={a.id === assignmentId ? 'default' : 'outline'} aria-pressed={a.id === assignmentId} disabled={busy} onClick={() => {
+                if (!dirtyFollow || window.confirm('Hay un seguimiento sin guardar. ¿Descartarlo?')) { setAssignmentId(a.id); setFollowing(null); setNote(''); setNextStep('') }
+              }}>{a.section_name}<small>{progress.done}/{progress.total}</small></Button>
+            })}
+          </div>
+        </div>
+        <div className="kanban-controls" aria-label="Vistas de contenidos">{(['map', 'board', 'comparison'] as const).map(v => <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'map' ? 'Programa' : v === 'board' ? 'Avance por sección' : 'Comparar secciones'}</Button>)}</div>
       </div>
-      {!plan.assignments.length && <p role="alert">Ya no tienes asignaciones vinculadas disponibles. Vincula una sección propia del mismo contexto para registrar avances.</p>}
-      <details className="content-config" open={configOpen} onToggle={e => setConfigOpen(e.currentTarget.open)}><summary>Organizar contenidos y secciones</summary>
-      <div className="kanban-form"><h3>Compartir con otra sección</h3><p>Se reutiliza la misma estructura; su avance comienza Pendiente.</p>
-        <fieldset className="content-section-choices" disabled={blocked}>{assignments.filter(a => a.subject === plan.subject && a.academic_year === plan.academic_year && a.grade === plan.grade && !plan.assignments.some(linked => linked.id === a.id)).map(a => <label key={a.id}><input type="checkbox" checked={linkIds.includes(a.id)} onChange={e => setLinkIds(ids => e.target.checked ? [...ids, a.id] : ids.filter(i => i !== a.id))} />{a.section_name}</label>)}</fieldset>
-        <Button disabled={blocked || !linkIds.length} onClick={() => void mutate('', { assignments: linkIds }, 'patch', () => setLinkIds([]))}>Vincular secciones</Button>
-      </div>
+      {!plan.assignments.length && <p role="alert">No hay secciones disponibles para este programa. Pide a coordinación que registre tu asignación de esta materia, grado y año.</p>}
+      <details className="content-config" open={configOpen} onToggle={e => setConfigOpen(e.currentTarget.open)}><summary>Editar estructura del programa</summary>
       <form className="kanban-form" onSubmit={event => {
         event.preventDefault()
         void mutate(editing ? `nodes/${editing.id}/` : 'nodes/', editing
@@ -441,7 +497,7 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
                   node={node}
                   path={ordered.find(item => item.node.id === node.id)?.path ?? node.title}
                   disabled={blocked}
-                >{progressBrief(node)}{statusControl(node)}</SortableCard>)}</ol>
+                >{progressBrief(node)}{statusControl(node)}{following === node.id && followPanel(node)}</SortableCard>)}</ol>
               </SortableContext>
               {!cards.length && <p>Sin contenidos en este estado.</p>}
             </DroppableColumn>
@@ -451,30 +507,16 @@ function PlanView({ id, assignments, onBack, onDirtyChange }: {
             const siblings = plan.nodes.filter(n => n.parent === node.parent).sort((a, b) => a.position - b.position || a.id - b.id)
             const index = siblings.findIndex(n => n.id === node.id)
             return <li key={node.id} style={{ marginInlineStart: `${depth * 12}px` }}><article className="kanban-card" id={`content-node-${node.id}`} tabIndex={-1} aria-label={node.title}>
-              <p className="section-kicker">{kinds[node.kind]}</p><h3>{node.title}</h3>{node.description && <p>{node.description}</p>}{node.trackable && progressBrief(node)}{statusControl(node)}
-              <div className="kanban-controls content-structure-actions"><Button variant="ghost" disabled={blocked} onClick={() => {
+              <p className="section-kicker">{kinds[node.kind]}</p><h3>{node.title}</h3>{node.description && <p>{node.description}</p>}{node.trackable && progressBrief(node)}{statusControl(node)}{following === node.id && followPanel(node)}
+              {configOpen && <div className="kanban-controls content-structure-actions"><Button variant="ghost" disabled={blocked} onClick={() => {
                 if (dirtyNode && !window.confirm('Hay un contenido sin guardar. ¿Descartarlo?')) return
                 setConfigOpen(true); setEditing(node); setNodeTitle(node.title); setNodeDescription(node.description); window.setTimeout(() => nodeTitleRef.current?.focus(), 0)
               }}>Editar contenido</Button><Button variant="outline" disabled={blocked || index === 0} aria-label={`Subir ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'up' }, 'patch', undefined, node.id)}><ArrowUp aria-hidden="true" />Subir</Button><Button variant="outline" disabled={blocked || index === siblings.length - 1} aria-label={`Bajar ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'down' }, 'patch', undefined, node.id)}><ArrowDown aria-hidden="true" />Bajar</Button>
                 <Button variant="ghost" disabled={blocked || (node.effective_archived && !node.archived)} onClick={() => void mutate(`nodes/${node.id}/`, { archived: !node.archived }, 'patch', undefined, node.id)}>{node.archived ? 'Restaurar contenido' : node.effective_archived ? 'Restaura primero el superior' : 'Archivar contenido'}</Button>
-              </div>
+              </div>}
             </article></li>
           })}</ol>}
       {!ordered.length && <p className="empty-panel">{showArchive ? 'No hay contenidos archivados.' : 'Aún no hay contenidos. Empieza por una unidad y añade sus temas y subtemas.'}</p>}
-      {following !== null && <form className="kanban-form" aria-labelledby="followup-heading" onSubmit={e => {
-        e.preventDefault()
-        void mutate('follow-up/', { node: following, assignment: assignmentId, status: followStatus, note, next_step: nextStep }, 'post', () => setNote(''))
-      }}>
-        <h3 id="followup-heading">Seguimiento: {plan.nodes.find(n => n.id === following)?.title} · {sectionName}</h3>
-        <p>Inicio: {currentProgress?.started_on ?? 'Sin iniciar'} · Finalización: {currentProgress?.finished_on ?? 'Sin finalizar'}</p>
-        <div className="field"><label htmlFor="follow-status">Estado del desarrollo</label><select ref={followRef} id="follow-status" disabled={blocked} value={followStatus} onChange={e => setFollowStatus(e.target.value as Status)}>{statuses.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
-        <div className="field"><label htmlFor="follow-note">Anotación de seguimiento</label><textarea id="follow-note" disabled={blocked} maxLength={10000} value={note} onChange={e => setNote(e.target.value)} /></div>
-        <div className="field"><label htmlFor="follow-next">Próximo paso</label><textarea id="follow-next" disabled={blocked} maxLength={10000} value={nextStep} onChange={e => setNextStep(e.target.value)} /></div>
-        <Button disabled={blocked || !dirtyFollow} type="submit">Guardar seguimiento</Button>
-        <h4>Historial de seguimiento</h4>
-        <ol className="content-history">{currentProgress?.history.map(event => <li key={event.id}><strong>{statusLabel(event.from_status)} → {statusLabel(event.to_status)}</strong><p>{event.note || 'Cambio de estado'}{event.next_step && ` · Próximo paso: ${event.next_step}`}</p><small>{event.actor_name} · {new Date(event.created_at).toLocaleString('es-SV')}</small></li>)}</ol>
-        {!currentProgress?.history.length && <p>Aún no hay seguimiento en esta sección.</p>}
-      </form>}
     </>}
   </section>
 }

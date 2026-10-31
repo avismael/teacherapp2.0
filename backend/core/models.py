@@ -560,21 +560,26 @@ class KanbanTask(models.Model):
 
 
 class ContentPlan(models.Model):
+    """Un único programa por docente, materia, grado y año.
+
+    Todas sus secciones comparten contenidos y conservan avance independiente;
+    el contexto se deriva de sus asignaciones, no de vínculos manuales.
+    """
+
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
     academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT)
     grade = models.CharField(max_length=30)
     title = models.CharField(max_length=160)
-    assignments = models.ManyToManyField(Assignment, related_name="content_plans")
     version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["title", "id"]
+        ordering = ["subject__name", "academic_year__name", "grade", "id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["owner", "subject", "academic_year", "grade", "title"],
-                name="unique_owner_content_plan_context_title",
+                fields=["owner", "subject", "academic_year", "grade"],
+                name="unique_owner_content_plan_context",
             )
         ]
 

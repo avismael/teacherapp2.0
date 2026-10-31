@@ -2,15 +2,18 @@
 
 ## Planificación curricular (adaptación aprobada)
 
-Implementación en `backend/core/curriculum.py`. Sesión/CSRF de [E1](api-e1.md), base `/api/`, barra final. Una planificación del docente vincula asignaciones propias que comparten **materia, grado y año**; comparte definiciones y orden, nunca progreso. No se modifica asistencia, notas ni cierres de E5.
+Implementación en `backend/core/curriculum.py`. Sesión/CSRF de [E1](api-e1.md), base `/api/`, barra final. Existe **un programa por docente, materia, grado y año** (`unique_owner_content_plan_context`). Todas sus secciones comparten contenidos y orden; cada una conserva su propio avance. No se vincula ninguna sección a mano: el contexto se deriva de las asignaciones propias. No se modifica asistencia, notas ni cierres de E5.
 
 ### `content-plans/`
 
-- `GET` → lista sin paginación de planificaciones propias (`id,title,subject_name,academic_year_name,grade`).
-- `POST {title,assignments:[id,…]}` → 201 con detalle. Contexto y propietario se derivan de las asignaciones; al menos una, sin repetidas ni ajenas ni contextos mezclados. Mismo título/propietario/contexto se rechaza sin duplicar.
-- `GET <id>/` → detalle coherente: contexto, `version` (inicial 1), `assignments`, `nodes`, `progress`, `summaries`.
-- `PATCH <id>/ {version,title?,assignments?}` → 200. Los vínculos son **aditivos**: incorporar una sección reutiliza los nodos y su avance comienza pendiente. No se elimina seguimiento al vincular otra sección.
-- Planificación ajena → 404, incluso para coordinación. Sin DELETE.
+- `GET` → lista sin paginación de programas propios: `id,title,subject,subject_name,academic_year,academic_year_name,grade,sections[],node_count`.
+- `POST {assignment}` → abre o crea el programa del contexto de esa asignación propia. Devuelve `201` si lo crea y `200` si ya existía; **nunca duplica** el programa del mismo contexto. `title` opcional (por defecto, nombre de la materia).
+- `GET <id>/` → detalle coherente: contexto, `version` (inicial 1), `assignments` (todas las secciones propias actuales del contexto), `nodes`, `progress`, `summaries`, `board_orders`.
+- `PATCH <id>/ {version,title?}` → 200; renombra el programa. Ya no acepta secciones.
+- Al crear una nueva asignación propia del mismo contexto, sus secciones aparecen automáticamente en el programa y comienzan en Pendiente. Si una asignación cambia de titular o contexto, deja de conceder acceso sin borrar el avance histórico.
+- Programa ajeno → 404, incluso para coordinación. Sin DELETE.
+
+La respuesta de lista incluye `sections` para que la interfaz muestre el programa agrupando por contexto y no obligue a crear uno por sección.
 
 ### Jerarquía y orden
 

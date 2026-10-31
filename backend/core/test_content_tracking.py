@@ -55,7 +55,7 @@ class ContentTrackingTests(TestCase):
         self.client.force_authenticate(self.owner)
         self.url = "/api/content-plans/"
         self.plan = self.client.post(
-            self.url, {"title": "Programa", "assignments": [self.a.pk, self.b.pk]}, format="json"
+            self.url, {"assignment": self.a.pk, "title": "Programa"}, format="json"
         ).json()
 
     def write(self, path, data, method="post"):
@@ -166,29 +166,32 @@ class ContentTrackingTests(TestCase):
             subject=self.subject,
             section=Section.objects.create(academic_year=self.year, grade="1", name="D"),
         )
-        response = self.write("", {"assignments": [c.pk]}, "patch")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(self.plan["assignments"]), 3)
+        data = self.client.get(f"{self.url}{self.plan['id']}/").json()
+        self.plan = data
+        self.assertEqual(len(data["assignments"]), 3)
         self.assertEqual(self.summary(topic, c)["status"], "pending")
         self.assertEqual(ContentNode.objects.count(), 2)
 
-    def test_foreign_assignments_and_mismatched_context_rejected(self):
-        for field in ["subject", "grade", "year"]:
-            subject = Subject.objects.create(name="Otra") if field == "subject" else self.subject
-            year = AcademicYear.objects.create(name="2029") if field == "year" else self.year
-            assignment = Assignment.objects.create(
-                teacher=self.owner,
-                subject=subject,
-                section=Section.objects.create(
-                    academic_year=year, grade="2" if field == "grade" else "1", name=field
-                ),
-            )
-            self.assertEqual(
-                self.write("", {"assignments": [assignment.pk]}, "patch").status_code, 400
-            )
+    def test_context_comes_from_owned_assignment_and_new_context_is_separate(self):
+        # Una asignación ajena no permite abrir programa.
         self.assertEqual(
-            self.write("", {"assignments": [self.foreign.pk]}, "patch").status_code, 400
+            self.client.post(self.url, {"assignment": self.foreign.pk}, format="json").status_code,
+            404,
         )
+        # Otro contexto propio crea un programa distinto, no mezcla contenidos.
+        other_subject = Subject.objects.create(name="Lengua")
+        other = Assignment.objects.create(
+            teacher=self.owner,
+            subject=other_subject,
+            section=Section.objects.create(academic_year=self.year, grade="1", name="LA"),
+        )
+        response = self.client.post(self.url, {"assignment": other.pk}, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertNotEqual(response.json()["id"], self.plan["id"])
+        self.assertEqual(
+            self.client.post(self.url, {"assignment": self.a.pk}, format="json").status_code, 200
+        )
+        self.assertEqual(ContentPlan.objects.count(), 2)
 
     def test_reassignment_revokes_progress_access(self):
         unit = self.add("Unidad", "unit")
@@ -245,19 +248,24 @@ class ContentTrackingTests(TestCase):
         board = KanbanBoard.objects.create(owner=self.owner)
         legacy = KanbanTask.objects.create(board=board, title="Tarea anterior")
         response = self.client.post(
-            self.url, {"title": "Programa", "assignments": [self.a.pk]}, format="json"
+            self.url, {"assignment": self.a.pk, "title": "Programa"}, format="json"
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["id"], self.plan["id"])
         self.assertEqual(ContentPlan.objects.count(), 1)
         legacy.refresh_from_db()
         self.assertEqual(legacy.title, "Tarea anterior")
         self.assertEqual(self.client.delete(f"{self.url}{self.plan['id']}/").status_code, 405)
 
     def test_node_from_another_plan_and_unlinked_section_cannot_receive_progress(self):
-        other = self.client.post(
-            self.url, {"title": "Otro programa", "assignments": [self.a.pk]}, format="json"
-        ).json()
-        node = ContentNode.objects.create(plan_id=other["id"], title="Unidad externa", kind="unit")
+        other_plan = ContentPlan.objects.create(
+            owner=self.owner,
+            subject=Subject.objects.create(name="Otra materia"),
+            academic_year=self.year,
+            grade="1",
+            title="Otro",
+        )
+        node = ContentNode.objects.create(plan=other_plan, title="Unidad externa", kind="unit")
         response = self.write("nodes/", {"title": "Tema", "kind": "topic", "parent": node.pk})
         self.assertEqual(response.status_code, 404)
         self.assertEqual(
@@ -266,7 +274,7 @@ class ContentTrackingTests(TestCase):
         own_unlinked = Assignment.objects.create(
             teacher=self.owner,
             subject=self.subject,
-            section=Section.objects.create(academic_year=self.year, grade="1", name="No vinculada"),
+            section=Section.objects.create(academic_year=self.year, grade="2", name="Fuera"),
         )
         unit = self.add("Unidad", "unit")
         topic = self.add("Tema", "topic", unit)
@@ -344,7 +352,6 @@ class ContentRaceTests(TransactionTestCase):
         plan = ContentPlan.objects.create(
             owner=owner, subject=subject, academic_year=year, grade="1", title="Carrera"
         )
-        plan.assignments.add(assignment)
         unit = ContentNode.objects.create(plan=plan, title="Unidad", kind="unit")
         topic = ContentNode.objects.create(plan=plan, parent=unit, title="Tema", kind="topic")
         barrier = Barrier(2)

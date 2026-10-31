@@ -10,7 +10,7 @@ Cada entrega debe poder demostrarse y usarse antes de iniciar su aceptación. La
 | E3 Notas | Implementada/verificada técnicamente; uso docente pendiente | E1; integrar E2 | Capturar notas con reglas aprobadas. | [Tareas](tasks/E3.md) · [Evidencia](acceptance/E3.md) |
 | E4 Rúbricas/recuperación/CSV | Implementada/verificada técnicamente; uso docente pendiente | E3 | Evaluar con detalle e importar con control. | [Tareas](tasks/E4.md) · [Evidencia](acceptance/E4.md) |
 | E5 Reportes/cierres | Implementada/verificada técnicamente; uso docente pendiente | E2–E4 | Revisar resultados y cerrar período. | [Tareas](tasks/E5.md) · [Evidencia](acceptance/E5.md) |
-| E6 Desarrollo de contenidos | Adaptación implementada/verificada; aprobación final pendiente en feat/e6 | E1; E5 integrado | Planificación Unidad/Tema/Subtema compartida, progreso independiente por sección, mapa/tablero/comparativo e historial. | [Tareas](tasks/E6.md) · [Evidencia](acceptance/E6.md) |
+| E6 Desarrollo de contenidos | Implementada/verificada; aprobación final pendiente en feat/e6 | E1; E5 integrado | Programa único por materia/grado/año (secciones automáticas), Unidad/Tema/Subtema, avance independiente, mapa/tablero/comparativo e historial. | [Tareas](tasks/E6.md) · [Evidencia](acceptance/E6.md) |
 | E7 Anecdótico/diario | Pendiente | E1; integrar E6 | Registrar seguimiento con privacidad. | [Tareas](tasks/E7.md) · [Guion](acceptance/E7.md) |
 | E8 Piloto/migración | Pendiente | E0–E7 | Adoptar con datos conciliados y soporte. | [Tareas](tasks/E8.md) · [Guion](acceptance/E8.md) |
 

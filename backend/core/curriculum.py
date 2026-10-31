@@ -27,18 +27,14 @@ class ContentConflict(APIException):
 
 
 class PlanInput(serializers.Serializer):
-    title = serializers.CharField(max_length=160)
-    assignments = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), allow_empty=False
-    )
+    # El contexto se deriva de una asignación propia; el cliente no elige secciones.
+    assignment = serializers.IntegerField(min_value=1)
+    title = serializers.CharField(max_length=160, required=False, allow_blank=True)
 
 
 class PlanChange(serializers.Serializer):
     version = serializers.IntegerField(min_value=1)
     title = serializers.CharField(max_length=160, required=False)
-    assignments = serializers.ListField(
-        child=serializers.IntegerField(min_value=1), allow_empty=False, required=False
-    )
 
 
 class NodeInput(serializers.Serializer):
@@ -89,33 +85,16 @@ def owned_assignments(user):
 
 
 def linked_assignments(plan):
-    # Si una asignación cambia de titular/contexto, deja de conceder acceso al avance.
+    """Todas las secciones propias del contexto; se comparten automáticamente.
+
+    Si una asignación cambia de titular/contexto, deja de conceder acceso al avance.
+    """
     return owned_assignments(plan.owner).filter(
-        content_plans=plan,
         subject=plan.subject,
         academic_year=plan.academic_year,
         section__grade=plan.grade,
         section__academic_year=plan.academic_year,
     )
-
-
-def validate_assignments(user, ids, plan=None):
-    if len(ids) != len(set(ids)):
-        raise serializers.ValidationError({"assignments": "No repitas secciones."})
-    rows = list(owned_assignments(user).filter(pk__in=ids))
-    if len(rows) != len(ids):
-        raise serializers.ValidationError({"assignments": "Selecciona solo asignaciones propias."})
-    first = rows[0]
-    context = (first.subject_id, first.academic_year_id, first.section.grade)
-    if any((r.subject_id, r.academic_year_id, r.section.grade) != context for r in rows):
-        raise serializers.ValidationError(
-            {"assignments": "Todas las secciones deben compartir materia, grado y año."}
-        )
-    if plan and context != (plan.subject_id, plan.academic_year_id, plan.grade):
-        raise serializers.ValidationError(
-            {"assignments": "La sección no coincide con esta planificación."}
-        )
-    return rows
 
 
 def node_structure(plan):
@@ -309,17 +288,23 @@ class ContentPlanViewSet(viewsets.ViewSet):
         return Response(plan_data(plan))
 
     def list(self, request):
-        plans = ContentPlan.objects.filter(owner=request.user).select_related(
-            "subject", "academic_year"
+        plans = (
+            ContentPlan.objects.filter(owner=request.user)
+            .select_related("subject", "academic_year")
+            .prefetch_related("nodes")
         )
         return Response(
             [
                 {
                     "id": p.pk,
                     "title": p.title,
+                    "subject": p.subject_id,
                     "subject_name": p.subject.name,
+                    "academic_year": p.academic_year_id,
                     "academic_year_name": p.academic_year.name,
                     "grade": p.grade,
+                    "sections": [str(a.section) for a in linked_assignments(p)],
+                    "node_count": len(p.nodes.all()),
                 }
                 for p in plans
             ]
@@ -332,50 +317,30 @@ class ContentPlanViewSet(viewsets.ViewSet):
 
     @transaction.atomic
     def create(self, request):
+        """Abre o crea el programa único del contexto de una asignación propia."""
         self.lock_owner(request.user)
         serializer = PlanInput(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        rows = validate_assignments(request.user, data["assignments"])
-        first = rows[0]
+        assignment = get_object_or_404(owned_assignments(request.user), pk=data["assignment"])
         context = dict(
             owner=request.user,
-            subject=first.subject,
-            academic_year=first.academic_year,
-            grade=first.section.grade,
-            title=data["title"],
+            subject=assignment.subject,
+            academic_year=assignment.academic_year,
+            grade=assignment.section.grade,
         )
-        if ContentPlan.objects.filter(**context).exists():
-            raise serializers.ValidationError(
-                {"title": "Ya tienes esa planificación. Abre la existente."}
-            )
-        plan = ContentPlan.objects.create(**context)
-        plan.assignments.set(rows)
-        return Response(plan_data(plan), status=201)
+        title = (data.get("title") or "").strip() or assignment.subject.name
+        plan, created = ContentPlan.objects.get_or_create(**context, defaults={"title": title})
+        return Response(plan_data(plan), status=201 if created else 200)
 
     @transaction.atomic
     def partial_update(self, request, pk=None):
         plan, data = self.changed_plan(request, pk, PlanChange)
         if "title" in data:
-            if (
-                ContentPlan.objects.filter(
-                    owner=plan.owner,
-                    subject=plan.subject,
-                    academic_year=plan.academic_year,
-                    grade=plan.grade,
-                    title=data["title"],
-                )
-                .exclude(pk=plan.pk)
-                .exists()
-            ):
-                raise serializers.ValidationError(
-                    {"title": "Ya existe una planificación con ese nombre."}
-                )
-            plan.title = data["title"]
-            plan.save(update_fields=["title"])
-        if "assignments" in data:
-            # Vínculo aditivo: nunca borra seguimiento de una sección existente.
-            plan.assignments.add(*validate_assignments(request.user, data["assignments"], plan))
+            title = data["title"].strip()
+            if title:
+                plan.title = title
+                plan.save(update_fields=["title"])
         return self.finish(plan)
 
     @action(detail=True, methods=["post"])

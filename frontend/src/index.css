@@ -1120,3 +1120,16 @@
 .kanban-drop-pending.is-over, .kanban-drop-in_progress.is-over, .kanban-drop-completed.is-over { background: var(--card); }
 .content-drag-help { margin-top: 1rem; }
 .content-progress-brief { display: grid; gap: .5rem; margin-block: .75rem; font-size: .875rem; overflow-wrap: anywhere; }
+
+/* Flujo guiado de contenidos: explicación breve y secciones visibles. */
+.content-guide { display: grid; gap: .35rem; padding: 1rem 1.15rem; margin-block: 1rem; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: .75rem; background: var(--card); }
+.content-guide strong { font-size: .95rem; }
+.content-guide p { color: var(--muted-foreground); font-size: .9rem; line-height: 1.6; }
+.content-steps { list-style: none; padding: 1rem 1.15rem; }
+.content-steps li { font-size: .9rem; line-height: 1.6; color: var(--muted-foreground); }
+.content-steps strong { color: var(--foreground); }
+.content-toolbar-label { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-foreground); margin-bottom: .5rem; }
+.content-section-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.content-section-chips small { margin-inline-start: .4rem; opacity: .8; font-weight: 600; }
+.content-followup { margin-top: 1rem; border-color: var(--primary); }
+.content-plan-link strong { display: block; font-size: 1rem; }
