@@ -330,9 +330,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793421625.6549642,
-    "seen": 1793427092.2902849,
-    "ast_hash": "175bb4f65a8583118e57b54c405aceff",
+    "mtime": 1793551708.57385,
+    "seen": 1793551777.2246723,
+    "ast_hash": "018d922928cd38a42d4eba5cb4f7cb9c",
     "semantic_hash": ""
   },
   "README.md": {
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "docs/INDEX.md": {
-    "mtime": 1793551536.3829243,
-    "seen": 1793551574.2518356,
-    "ast_hash": "f69d43134fe11030db2c25a9c827a780",
+    "mtime": 1793551608.9663575,
+    "seen": 1793551777.224688,
+    "ast_hash": "98e124f0cb5b1b35402c4df2d7b7ca8b",
     "semantic_hash": ""
   },
   "docs/acceptance/E0.md": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "docs/desarrollo.md": {
-    "mtime": 1793550180.6721814,
-    "seen": 1793551574.2520192,
-    "ast_hash": "0657d1ef217f2600683b73894f9a7a19",
+    "mtime": 1793551743.1501162,
+    "seen": 1793551777.2248363,
+    "ast_hash": "4c96c60c6b04f0aa7c3d54baeb67b826",
     "semantic_hash": ""
   },
   "docs/despliegue.md": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "docs/guia-docente.md": {
-    "mtime": 1793550180.6741812,
-    "seen": 1793551574.2520297,
-    "ast_hash": "7c311fa9dfe086b2de2b39a72255dfd5",
+    "mtime": 1793551638.9001343,
+    "seen": 1793551777.2248466,
+    "ast_hash": "5bc020ea8459595c6966277ed8c92b92",
     "semantic_hash": ""
   },
   "docs/migracion.md": {
@@ -978,9 +978,9 @@
     "semantic_hash": ""
   },
   "docs/acceptance/reportes.md": {
-    "mtime": 1793551550.5072966,
-    "seen": 1793551574.2519116,
-    "ast_hash": "f23b849586b2ac1f169455d7c9dd520d",
+    "mtime": 1793551608.9667134,
+    "seen": 1793551777.2247586,
+    "ast_hash": "3bce4054246048e51ed0435bbfd17ac6",
     "semantic_hash": ""
   },
   "docs/api-reportes.md": {
