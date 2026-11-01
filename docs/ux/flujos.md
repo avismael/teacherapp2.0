@@ -11,7 +11,7 @@ Diseño previsto en español, con contexto de año/sección/materia visible. Mos
 | Entrega | Recorrido usable | Estado alternativo obligatorio |
 |---|---|---|
 | E0 | Abrir inicio → reconocer TeacherApp y estado → consultar ayuda. | API no disponible con reintento; sin simular conexión exitosa. |
-| E1 | Iniciar sesión → ver tarjetas de grupos → consultar nómina desde Asistencia/Notas; coordinación crea estructura. | Sin asignaciones, acceso inválido/expirado y recurso no autorizado. |
+| E1 | Iniciar sesión → ver tarjetas de grupos → abrir nómina con total y conteo por género → Asistencia/Notas; coordinación crea estructura. | Sin asignaciones, acceso inválido/expirado y recurso no autorizado. |
 | E2 | Asistencia → elegir grupo/fecha → registrar → guardar → reabrir registro. | Pendientes sin marcar, doble envío y fallo conservando edición local mientras la pantalla siga abierta. |
 | E3 | Notas → elegir grupo/período/evaluación → ingresar notas → guardar → revisar cálculo explicado. | Regla no configurada, nota inválida y resultado pendiente. |
 | E4 | Crear rúbrica/aplicar valoración; registrar recuperación; importar CSV → previsualizar → confirmar. | Errores por fila y repetición de importación. |

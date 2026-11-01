@@ -640,6 +640,8 @@
   font: inherit;
 }
 .assignment-card:hover { border-color: var(--primary); }
+.assignment-card-button { cursor: pointer; }
+.assignment-card-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
 .assignment-card-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .assignment-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .assignment-actions button { width: 100%; }
@@ -683,6 +685,18 @@
 .roster-index { color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; }
 .roster-name { font-weight: 650; }
 .roster-nie { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+.roster-person { display: grid; gap: 2px; min-width: 0; }
+.roster-list.groups-roster li { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.roster-list.groups-roster .roster-nie { grid-column: auto; grid-row: auto; }
+.roster-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; margin-block: 1rem 1.25rem; }
+.roster-stat { display: grid; gap: .2rem; padding: 1rem; border: 1px solid var(--border); border-radius: .85rem; background: var(--card); }
+.roster-stat.is-total { border-color: var(--primary); }
+.roster-stat dt { color: var(--muted-foreground); font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.roster-stat dd { font-size: 1.7rem; font-weight: 750; line-height: 1.1; }
+.roster-stat.is-total dd { color: var(--primary); }
+@media (max-width: 600px) {
+  .roster-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .admin-tabs {
   display: flex;

@@ -10,7 +10,7 @@
 
 **Docencia (panel lateral).** Mis grupos, Asistencia, Notas, Reportes, Contenidos y Tareas personales. Cada opción abre una vista independiente con estado activo.
 
-**Mis grupos.** Muestra únicamente las tarjetas de materia, sección y año. No incluye botones de asistencia, notas ni reportes.
+**Mis grupos.** Muestra únicamente las tarjetas de materia, sección y año. No incluye botones de asistencia, notas ni reportes. Al pulsar una tarjeta se abre la **nómina de la sección** con total de estudiantes, conteo Femenino/Masculino/No especificado y el listado con NIE y género; **Volver a mis grupos** regresa a las tarjetas.
 
 **Asistencia.** Presenta los grupos con la acción **Registrar asistencia**; al elegir uno abre la jornada y el botón **Volver a asistencia** regresa al selector. El dashboard conserva la entrada directa **Tomar asistencia/Revisar** con fecha y turno.
 
@@ -25,12 +25,13 @@
 | Criterio | Resultado |
 |---|---|
 | Mis grupos sin acciones de módulos | PASS |
+| Tarjeta abre nómina con total y conteo por género | PASS |
 | Asistencia, Notas y Reportes eligen grupo y abren su vista | PASS |
 | Botones de regreso a cada módulo | PASS |
 | Entrada directa desde dashboard a Asistencia | PASS (Revisar/Tomar asistencia con fecha y turno) |
 | Menú docente con seis destinos y barra móvil 4 + Más | PASS |
 | Hoja Más con Reportes/Contenidos/Tareas, sin overflow y con estado activo | PASS |
-| Suite y build | 76 pruebas frontend; TypeScript/build PASS; 205 pruebas backend previas sin cambios de API |
+| Suite y build | 77 pruebas frontend; TypeScript/build PASS; 205 pruebas backend previas sin cambios de API |
 
 ## Ejecución
 

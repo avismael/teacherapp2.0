@@ -22,7 +22,7 @@ En el equipo de desarrollo, abra **http://localhost:5173**. Debe aparecer «Serv
 
 Entre con el usuario y la contraseña que le entregue coordinación. La pantalla de acceso no permite crear cuentas ni recuperar contraseñas; si no funciona, comuníquese con coordinación sin compartir su clave.
 
-**Docente:** después de entrar verá **Inicio**. **Mis grupos** muestra solo las tarjetas de tus asignaciones; para consultar la nómina activa abre **Asistencia** o **Notas** y elige el grupo. Solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
+**Docente:** después de entrar verá **Inicio**. **Mis grupos** muestra solo las tarjetas de tus asignaciones; pulse una tarjeta para abrir la nómina de la sección con el total de estudiantes y el conteo por género. Para registrar asistencia o notas abre **Asistencia** o **Notas** y elige el grupo. Solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
 
 **Registro académico:** en **Estudiantes** registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); en **Matrículas** elija estudiante, sección y estado. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
 

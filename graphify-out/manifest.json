@@ -240,15 +240,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/teacher-home.test.tsx": {
-    "mtime": 1793506136.2464929,
-    "seen": 1793506465.951809,
-    "ast_hash": "f6ddc4e08c5223435107162b564e829b",
+    "mtime": 1793506930.1126094,
+    "seen": 1793507188.7743337,
+    "ast_hash": "d0ec11b5b50fb9eba301854c2828fbca",
     "semantic_hash": ""
   },
   "frontend/src/components/teacher-home.tsx": {
-    "mtime": 1793506093.9304311,
-    "seen": 1793506465.9518144,
-    "ast_hash": "d95ff7179d7835ea548afc232511c294",
+    "mtime": 1793506898.172251,
+    "seen": 1793507188.77434,
+    "ast_hash": "b71b41b21aeb6ef2e8c3b6a2ce7c01ec",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/badge.tsx": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "docs/context/CHANGELOG.md": {
-    "mtime": 1793506437.0702934,
-    "seen": 1793506465.9520283,
-    "ast_hash": "e7dcefef40379ac496fbe4821ad96669",
+    "mtime": 1793507134.741658,
+    "seen": 1793507188.774527,
+    "ast_hash": "1aecfc4ed988c6289d2e9f07273038bc",
     "semantic_hash": ""
   },
   "docs/decisions/0001-stack.md": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "docs/guia-docente.md": {
-    "mtime": 1793506194.6448572,
-    "seen": 1793506465.9520652,
-    "ast_hash": "2645588952ee79cd629e8aea75444dcd",
+    "mtime": 1793507123.6242988,
+    "seen": 1793507188.7745552,
+    "ast_hash": "5e66e33938919785188ca74cf68d77b8",
     "semantic_hash": ""
   },
   "docs/migracion.md": {
@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "docs/ux/flujos.md": {
-    "mtime": 1793506204.2217712,
-    "seen": 1793506465.9521523,
-    "ast_hash": "eb672847e75df91e29129735180929f0",
+    "mtime": 1793507123.6652958,
+    "seen": 1793507188.7746384,
+    "ast_hash": "fa58f7a13163ea72bc5dca108a87ae01",
     "semantic_hash": ""
   },
   "docs/ux/sistema-diseno.md": {
@@ -918,9 +918,9 @@
     "semantic_hash": ""
   },
   "docs/acceptance/docente-navegacion.md": {
-    "mtime": 1793506426.7722735,
-    "seen": 1793506465.9519682,
-    "ast_hash": "efc618fa207ec4b3f341273f97e4e7dc",
+    "mtime": 1793507134.695649,
+    "seen": 1793507188.77447,
+    "ast_hash": "e080c55db7c5a777ffd07e40ccdded5c",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TeacherHome, applyRecovery, computeRubricScore, parseCsv } from './teacher-home'
@@ -62,9 +62,30 @@ describe('Asistencia E2', () => {
     render(<TeacherHome userId={4} mode="groups" />)
     expect(await screen.findByText('Matemática')).toBeInTheDocument()
     expect(screen.getByText('1° A (2026)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver nómina de Matemática, 1° A (2026)' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Abrir notas/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ver reporte/ })).not.toBeInTheDocument()
+  })
+
+  it('abre la nómina de la sección con totales por género', async () => {
+    vi.stubGlobal('fetch', mockBase(async () => json({})))
+    const user = userEvent.setup()
+    render(<TeacherHome userId={4} mode="groups" />)
+    await user.click(await screen.findByRole('button', { name: 'Ver nómina de Matemática, 1° A (2026)' }))
+
+    expect(await screen.findByRole('heading', { name: '1° A (2026)' })).toBeInTheDocument()
+    const summary = screen.getByLabelText('Totales de la sección')
+    expect(within(summary).getByText('2')).toBeInTheDocument()
+    expect(within(summary).getAllByText('1')).toHaveLength(2)
+    expect(within(summary).getByText('0')).toBeInTheDocument()
+    const roster = screen.getByRole('list')
+    expect(within(roster).getByText('Ana Martínez')).toBeInTheDocument()
+    expect(within(roster).getByText('Luis Pérez')).toBeInTheDocument()
+    expect(within(roster).getByText('Femenino')).toBeInTheDocument()
+    expect(within(roster).getByText('Masculino')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Volver a mis grupos' }))
+    expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
   })
 
   it('guarda estados marcados y conserva estudiantes pendientes', async () => {

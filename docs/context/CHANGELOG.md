@@ -6,7 +6,8 @@
 - Menú docente con Mis grupos, Asistencia, Notas, Reportes, Contenidos y Tareas personales.
 - Barra móvil docente con Inicio, Grupos, Asistencia, Notas y Más.
 - Dashboard conserva la entrada directa a Asistencia.
-- 76 pruebas frontend y build PASS; sin cambios de API ni migraciones.
+- Las tarjetas de Mis grupos abren la nómina de la sección con total y conteo por género.
+- 77 pruebas frontend y build PASS; sin cambios de API ni migraciones.
 
 ## 2026-10-31 — Navegación administrativa separada
 

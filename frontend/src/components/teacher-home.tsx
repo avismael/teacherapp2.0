@@ -166,7 +166,7 @@ export function closurePendingGroups(cause: unknown): PendingGroup[] {
 export type TeacherMode = 'groups' | 'attendance' | 'grades' | 'report'
 
 type Selection =
-  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> }
+  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster' }
   | null
 
 export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift }: {
@@ -202,6 +202,9 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
     }
   }, [attempt, userId, initialAssignmentId, mode])
 
+  if (selection?.mode === 'roster') {
+    return <RosterView assignment={selection.assignment} onBack={() => setSelection(null)} />
+  }
   if (selection?.mode === 'attendance') {
     return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} backLabel="Volver a asistencia" />
   }
@@ -269,28 +272,127 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
         <ul className="assignment-grid">
           {state.data.map(assignment => {
             const ActionIcon = copy.icon
+            const cardMain = (
+              <div className="assignment-card-main">
+                <span className="assignment-icon"><BookOpen aria-hidden="true" size={21} /></span>
+                <span className="assignment-body">
+                  <span className="assignment-title">{assignment.subject_name}</span>
+                  <span className="assignment-meta">{assignment.section_name}</span>
+                  <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
+                </span>
+              </div>
+            )
             return (
               <li key={assignment.id}>
-                <div className="assignment-card">
-                  <div className="assignment-card-main">
-                    <span className="assignment-icon"><BookOpen aria-hidden="true" size={21} /></span>
-                    <span className="assignment-body">
-                      <span className="assignment-title">{assignment.subject_name}</span>
-                      <span className="assignment-meta">{assignment.section_name}</span>
-                      <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
-                    </span>
-                  </div>
-                  {copy.action && mode !== 'groups' && <span className="assignment-actions">
-                    <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
-                      <ActionIcon aria-hidden="true" />{copy.action}
-                    </Button>
-                  </span>}
-                </div>
+                {mode === 'groups'
+                  ? <button
+                      type="button"
+                      className="assignment-card assignment-card-button"
+                      aria-label={`Ver nómina de ${assignment.subject_name}, ${assignment.section_name}`}
+                      onClick={() => setSelection({ assignment, mode: 'roster' })}
+                    >
+                      {cardMain}
+                    </button>
+                  : <div className="assignment-card">
+                      {cardMain}
+                      {copy.action && <span className="assignment-actions">
+                        <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
+                          <ActionIcon aria-hidden="true" />{copy.action}
+                        </Button>
+                      </span>}
+                    </div>}
               </li>
             )
           })}
         </ul>
       )}
+    </section>
+  )
+}
+
+function RosterView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
+  const [state, setState] = useState<RequestState<Enrollment[]>>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setState({ kind: 'loading' })
+    api.get<Paginated<Enrollment>>(listPath(`assignments/${assignment.id}/roster/`))
+      .then(page => { if (active) setState({ kind: 'ready', data: page.results }) })
+      .catch(cause => { if (active) setState({ kind: 'error', message: describeError(cause) }) })
+    return () => { active = false }
+  }, [assignment.id, attempt])
+
+  const counts = { female: 0, male: 0, unspecified: 0 }
+  if (state.kind === 'ready') {
+    for (const enrollment of state.data) {
+      const gender = enrollment.student_gender ?? 'unspecified'
+      counts[gender] += 1
+    }
+  }
+  const genderLabel = (gender: Enrollment['student_gender']) =>
+    gender === 'female' ? 'Femenino' : gender === 'male' ? 'Masculino' : 'No especificado'
+
+  return (
+    <section className="content-section" aria-labelledby="roster-heading">
+      <Button variant="ghost" className="back-button" onClick={onBack}>
+        <ArrowLeft aria-hidden="true" /> Volver a mis grupos
+      </Button>
+      <div className="section-intro">
+        <div>
+          <p className="section-kicker">Nómina de la sección</p>
+          <h2 id="roster-heading">{assignment.section_name}</h2>
+        </div>
+        <p>{assignment.academic_year_name} · {assignment.subject_name}</p>
+      </div>
+
+      {state.kind === 'loading' && <LoadingPanel message="Cargando la nómina de la sección…" />}
+      {state.kind === 'error' && (
+        <ErrorPanel message={state.message} onRetry={() => setAttempt(value => value + 1)} />
+      )}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>La sección no tiene estudiantes activos</h3>
+          <p>Registro académico o Dirección deben matricular a los estudiantes de esta sección.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <dl className="roster-summary" aria-label="Totales de la sección">
+          <div className="roster-stat is-total">
+            <dt>Total estudiantes</dt>
+            <dd>{state.data.length}</dd>
+          </div>
+          <div className="roster-stat">
+            <dt>Femenino</dt>
+            <dd>{counts.female}</dd>
+          </div>
+          <div className="roster-stat">
+            <dt>Masculino</dt>
+            <dd>{counts.male}</dd>
+          </div>
+          <div className="roster-stat">
+            <dt>No especificado</dt>
+            <dd>{counts.unspecified}</dd>
+          </div>
+        </dl>
+        <ul className="roster-list groups-roster">
+          {state.data.map((enrollment, index) => {
+            const gender = enrollment.student_gender ?? 'unspecified'
+            return <li key={enrollment.id}>
+              <span className="roster-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="roster-person">
+                <span className="roster-name">{enrollment.student_name}</span>
+                <span className="roster-nie">NIE {enrollment.student_nie}</span>
+              </span>
+              <Badge variant={gender === 'unspecified' ? 'development' : 'default'}>
+                {genderLabel(gender)}
+              </Badge>
+            </li>
+          })}
+        </ul>
+        <p className="panel-note">Solo se incluyen matrículas activas. Los conteos corresponden al género actual registrado por Registro académico.</p>
+      </>}
     </section>
   )
 }
