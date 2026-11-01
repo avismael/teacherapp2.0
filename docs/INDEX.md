@@ -4,17 +4,17 @@
 
 1. `context/STATE.md`: estado operativo y evidencia, administrados por el coordinador; si no existe, pedir su actualización.
 2. [Tareas](tasks/README.md): alcance, dependencias, responsables por rol y criterios por entrega.
-3. Evidencia: [E0](acceptance/E0.md) y E1–E6 verificadas técnicamente; [navegación y dashboard](acceptance/ui-dashboard.md) verificados técnicamente. La adaptación curricular de [E6](acceptance/E6.md) espera aprobación final del entregable. La aceptación de uso del centro sigue pendiente. Guiones E7–E8: comprobaciones propuestas.
+3. Evidencia: [E0](acceptance/E0.md) y E1–E6 integradas en `main` y verificadas técnicamente; navegación, dashboard, CRUD, matrícula ágil y formularios UI integrados. La integración final es `main@10352c2` (2026-11-01). La aceptación de uso del centro sigue pendiente. Guiones E7–E8: comprobaciones propuestas.
 4. Decisiones: [stack](decisions/0001-stack.md), [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md) y [jerarquía/matrícula](decisions/0003-permisos-matricula.md).
 5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md), [API E5](api-e5.md), [API E6](api-e6.md), [dashboard](api-dashboard.md) y [reportes](api-reportes.md).
-6. Incremento [CRUD seguro](api-crud.md): [ficha](tasks/CRUD.md) y [evidencia técnica](acceptance/crud.md); pendiente aprobación del entregable en `feat/crud`.
-7. [Rediseño de avisos](acceptance/ui-alerts.md): componente de alertas accesible y adaptable; verificado técnicamente.
-8. [Jerarquía y matrícula](acceptance/permisos-matricula.md): dirección, subdirección y registro académico con permiso completo; verificado técnicamente.
-9. [Navegación administrativa](acceptance/navegacion-admin.md): vistas separadas y barra móvil con accesos rápidos + Más; verificado técnicamente.
-10. [Navegación docente](acceptance/docente-navegacion.md): grupos, asistencia, notas y reportes en apartados propios; verificado técnicamente.
-11. [Reportes académicos](acceptance/reportes.md): notas/asistencia, justificantes, exportaciones y diseñador; verificado técnicamente.
-12. [Matrícula ágil](acceptance/matricula-agil.md): búsqueda por NIE, traslado atómico y listado paginado; verificado técnicamente.
-13. [Formularios buscables y modales](acceptance/formularios-ui.md): combobox accesible, modales administrativos y búsqueda de matrícula en reportes; verificado técnicamente.
+6. Incremento [CRUD seguro](api-crud.md): [ficha](tasks/CRUD.md) y [evidencia técnica](acceptance/crud.md); integrado en `main` con `c9fe5eb`; aceptación de uso pendiente.
+7. [Rediseño de avisos](acceptance/ui-alerts.md): componente de alertas accesible y adaptable; verificado e integrado en `main` con `c9fe5eb`.
+8. [Jerarquía y matrícula](acceptance/permisos-matricula.md): dirección, subdirección y registro académico con permiso completo; verificado e integrado en `main` con `c9fe5eb`.
+9. [Navegación administrativa](acceptance/navegacion-admin.md): vistas separadas y barra móvil con accesos rápidos + Más; verificado e integrado en `main` con `c9fe5eb`.
+10. [Navegación docente](acceptance/docente-navegacion.md): grupos, asistencia, notas y reportes en apartados propios; verificado e integrado en `main` con `c9fe5eb`.
+11. [Reportes académicos](acceptance/reportes.md): notas/asistencia, justificantes, exportaciones y diseñador; verificado e integrado en `main` con `c9fe5eb`.
+12. [Matrícula ágil](acceptance/matricula-agil.md): búsqueda por NIE, traslado atómico y listado paginado; integrada en `main` con `10352c2`.
+13. [Formularios buscables y modales](acceptance/formularios-ui.md): combobox accesible, modales administrativos y búsqueda de matrícula en reportes; integrada en `main` con `10352c2`.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

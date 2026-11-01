@@ -1,9 +1,9 @@
 # Evidencia — formularios buscables y modales
 
 - Fecha: 2026-11-01.
-- Rama: `feat/ui-busqueda-modales`, desde `feat/matricula-agil`.
+- Rama original: `feat/ui-busqueda-modales`, desde `feat/matricula-agil`; integrada en `main` con `10352c2`.
 - Entorno: Docker Compose dev, PostgreSQL, React/Vite y Playwright con Firefox headless.
-- Resultado: **verificación técnica aprobada**; aprobación del entregable y uso del centro pendientes.
+- Resultado: **verificación técnica aprobada**; integrada en `main`; aceptación de uso pendiente.
 
 ## Alcance implementado
 

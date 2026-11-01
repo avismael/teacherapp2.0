@@ -22,9 +22,9 @@ npm --prefix frontend run build
 npm --prefix frontend run test
 ```
 
-`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (90 pruebas). Las 221 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1–E6 con base de pruebas; no sustituyen la integración PostgreSQL.
+`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (90 pruebas). Las 221 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1–E6 con base de pruebas; no sustituyen la integración PostgreSQL. La integración final es `main@10352c2` (2026-11-01), con matrícula ágil y formularios UI incluidos.
 
-Las pruebas de integración E0/E1 sí comprobaron PostgreSQL real, persistencia y HTTP mediante Compose. Checks en servicios ya iniciados:
+Las pruebas backend con PostgreSQL real cubren E1–E6 y las regresiones de matrícula; la UI se revisó con Playwright/Firefox en escritorio y móvil. Persistencia y HTTP se comprobaron mediante Compose. Checks en servicios ya iniciados:
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py check

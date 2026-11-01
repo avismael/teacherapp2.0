@@ -2,9 +2,9 @@
 
 - Fecha: 2026-10-31.
 - Ejecutor: agente coordinador OpenCode.
-- Rama: `feat/navegacion-admin`.
+- Rama original: `feat/navegacion-admin`; integrada en `main` con `c9fe5eb`.
 - Entorno: Docker Compose dev, PostgreSQL, React/Vite y Chromium automatizado en `http://localhost:5173`.
-- Resultado: **verificación técnica aprobada**; aprobación del entregable y uso del centro pendientes.
+- Resultado: **verificación técnica aprobada**; integrada en `main` con `c9fe5eb`; aceptación de uso pendiente.
 
 ## Navegación y vistas
 

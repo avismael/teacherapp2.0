@@ -1,13 +1,25 @@
 # Registro de incrementos
 
+## 2026-11-01 — Integración final de ramas en main
+
+- Merge `10352c2` integra `feat/matricula-agil` (`69fd26c`) y `feat/ui-busqueda-modales` (`4234c3b`).
+- Verificación en `main`: 221 pruebas backend PostgreSQL, 90 frontend, TypeScript/build (479.84 kB), Ruff y documentación.
+- Árbol limpio; sin push al remoto.
+
+## 2026-11-01 — Formularios buscables y modales
+
+- Combobox reutilizable con búsqueda local/remota, NIE exacto, teclado, ARIA y estados de carga/vacío.
+- Formularios administrativos de alta/edición en modal nativo; foco, Escape, descarte y móvil a pantalla completa.
+- Reportes docentes e institucionales buscan matrícula por NIE/nombre en servidor, sin el límite de 100 registros.
+- Traslado de matrícula en modal con búsqueda de sección; matrícula rápida permanece visible.
+- 90 pruebas frontend y 221 backend PASS; evidencia en `acceptance/formularios-ui.md`.
+
 ## 2026-11-01 — Matrícula ágil
 
 - Matrícula rápida con búsqueda remota por NIE/nombre y selección de sección.
 - Traslado atómico dentro del mismo año con conservación de historial.
 - Listado paginado con filtros por año, sección y estado.
-- Prueba de búsqueda con 320 estudiantes; 220 pruebas backend y 81 frontend PASS; bundle principal 479.78 kB.
-
-# Registro de incrementos
+- Prueba de búsqueda con 320 estudiantes; 220 pruebas backend y 81 frontend al cerrar la rama; bundle principal 479.78 kB.
 
 ## 2026-11-01 — Reinicio de datos demo
 
@@ -15,9 +27,7 @@
 - Semilla ampliada a 3 secciones, 13 estudiantes, notas, asistencia, justificante, contenidos, tareas, logotipo y plantillas de reportes.
 - Verificado en Chromium.
 
-# Registro de incrementos
-
-## 2026-11-01 — Integración a main
+## 2026-11-01 — Integración histórica a main
 
 - Merge `c9fe5eb` integra E6, navegación/dashboard, CRUD, permisos de matrícula, navegación administrativa/docente, nómina de grupo y reportes/diseñador visual.
 - Verificación en `main`: 215 pruebas backend PostgreSQL, 79 frontend, TypeScript/build y documentación.

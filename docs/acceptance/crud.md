@@ -2,8 +2,8 @@
 
 - Fecha: 2026-10-31.
 - Ejecutor: agente coordinador OpenCode.
-- Entorno: rama `feat/crud`, Docker Compose dev, PostgreSQL, React/TypeScript y Chromium automatizado en `http://localhost:5173`.
-- Resultado: **verificación técnica aprobada**; aprobación del entregable y uso del centro pendientes.
+- Entorno: rama original `feat/crud`, Docker Compose dev, PostgreSQL, React/TypeScript y Chromium automatizado en `http://localhost:5173`.
+- Resultado: **verificación técnica aprobada**; integrada en `main` con `c9fe5eb`; aceptación de uso pendiente.
 
 ## Comprobaciones
 

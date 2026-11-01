@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0–E6 están disponibles para prueba técnica en Docker; E7–E8 siguen pendientes.** E6 espera aprobación del entregable; la aceptación de uso del centro y prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
+**E0–E6, matrícula ágil y formularios UI están integrados en `main@10352c2` y disponibles para prueba técnica en Docker; E7–E8 siguen pendientes.** La aceptación de uso del centro y la prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
 
 ## Inicio y navegación
 

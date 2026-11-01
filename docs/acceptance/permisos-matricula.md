@@ -2,10 +2,10 @@
 
 - Fecha: 2026-10-31.
 - Ejecutor: agente coordinador OpenCode.
-- Rama: `feat/permisos-matricula`, desde `feat/crud`.
+- Rama original: `feat/permisos-matricula`, desde `feat/crud`; integrada en `main` con `c9fe5eb`.
 - Entorno: Docker Compose dev, PostgreSQL, Django, React/Vite y Chromium automatizado en `http://localhost:5173`.
 - Decisión: [ADR 0003](../decisions/0003-permisos-matricula.md).
-- Resultado: **verificación técnica aprobada**; aprobación del entregable y uso del centro pendientes.
+- Resultado: **verificación técnica aprobada**; integrada en `main` con `c9fe5eb`; aceptación de uso pendiente.
 
 ## Comprobaciones
 

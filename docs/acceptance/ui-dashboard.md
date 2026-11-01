@@ -1,6 +1,6 @@
 # Aceptación técnica — Navegación y dashboard
 
-**Fecha:** 2026-10-31. **Ejecutor:** coordinador. **Entorno:** Compose dev `teacherapp`, PostgreSQL, Django/DRF, React/Vite y Chromium Playwright (escritorio y viewport iPhone 15) sobre `http://localhost:5173`. Datos sintéticos. Rama `feat/ui-dashboard`; pendiente de aprobación del entregable. Contrato: [API dashboard](../api-dashboard.md).
+**Fecha:** 2026-10-31. **Ejecutor:** coordinador. **Entorno:** Compose dev `teacherapp`, PostgreSQL, Django/DRF, React/Vite y Chromium Playwright (escritorio y viewport iPhone 15) sobre `http://localhost:5173`. Datos sintéticos. Rama original `feat/ui-dashboard`; integrada en `main` con `c9fe5eb`; aceptación de uso pendiente. Contrato: [API dashboard](../api-dashboard.md).
 
 ## Navegación
 

@@ -8,10 +8,12 @@
 | [E3](E3.md) | Implementada/verificada técnicamente; uso pendiente | Backend + frontend + referente académico |
 | [E4](E4.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + referente académico |
 | [E5](E5.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + coordinación académica |
-| [E6](E6.md) | Implementada/verificada técnicamente; aprobación pendiente en feat/e6 | Coordinador + docente referente |
-| [CRUD](CRUD.md) | Verificada técnicamente; aprobación pendiente en feat/crud | Coordinador |
+| [E6](E6.md) | Integrada en `main`; aceptación de uso pendiente | Coordinador + docente referente |
+| [CRUD](CRUD.md) | Integrado en `main`; aceptación de uso pendiente | Coordinador |
 | [E7](E7.md) | Pendiente | Backend + frontend + referente de privacidad |
 | [E8](E8.md) | Pendiente | Coordinación + operaciones + docentes piloto |
+
+Incrementos transversales sin ficha E: [matrícula ágil](../acceptance/matricula-agil.md) y [formularios UI](../acceptance/formularios-ui.md), integrados en `main` con `10352c2`.
 
 ## Contrato de ejecución y propiedad
 

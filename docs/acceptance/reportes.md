@@ -1,9 +1,9 @@
 # Evidencia — reportes académicos, justificantes y diseñador
 
 - Fecha: 2026-10-31.
-- Rama: `feat/reportes-academicos`, desde `feat/roster-grupo`.
+- Rama original: `feat/reportes-academicos`, desde `feat/roster-grupo`; integrada en `main` con `c9fe5eb`.
 - Entorno: Docker Compose dev, PostgreSQL, Django/DRF, React/Vite, Chromium automatizado.
-- Resultado: **verificación técnica aprobada**; aprobación del entregable y uso del centro pendientes.
+- Resultado: **verificación técnica aprobada**; integrado en `main` con `c9fe5eb`; aceptación de uso pendiente.
 
 ## Reportes
 

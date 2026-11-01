@@ -2,7 +2,7 @@
 
 - Fecha: 2026-10-31.
 - Ejecutor: agente coordinador OpenCode.
-- Entorno: rama `feat/crud`, frontend Vite en `http://localhost:5173`, Chromium automatizado.
+- Entorno: rama `feat/crud` (integrada en `main` con `c9fe5eb`), frontend Vite en `http://localhost:5173`, Chromium automatizado.
 - Alcance: componente `ui/alert` y migración de los avisos de éxito, error, advertencia e información de administración, docentes, contenidos, tareas, acceso y diálogos.
 
 ## Comprobaciones

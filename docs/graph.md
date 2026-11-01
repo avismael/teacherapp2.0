@@ -9,7 +9,7 @@ Graphify CLI oficial (`graphifyy` 0.9.99) está instalado con `uv tool` e integr
 - Grafo persistente: `graphify-out/graph.json`, visualización HTML, reporte, auditoría y wiki.
 - Engram 3.6.0 complementa el grafo con memoria curada entre sesiones bajo el proyecto `teacherapp-2`; no sustituye el análisis estructural.
 
-Actualización estructural vigente: **2026-10-31**, tras CRUD, avisos, navegación y reportes académicos en `feat/reportes-academicos`, mediante `graphify update .` (AST local, sin extracción semántica nueva): **2142 nodos, 5269 aristas y 98 comunidades**, sobre 125 archivos de código detectados. Se actualizaron `graph.json`, `graph.html` y `GRAPH_REPORT.md`. El CLI informó siete archivos sin símbolos y once entradas sin clasificación compatible; también avisó que las etiquetas de comunidades necesitan actualización. Esto no acredita reextracción semántica de los documentos nuevos: para estado y evidencia usar `docs/context/STATE.md` y las fichas de aceptación.
+Actualización estructural vigente: **2026-11-01**, tras integrar matrícula ágil y formularios UI en `main@10352c2`, mediante `graphify update .` (AST local, sin extracción semántica nueva): **2182 nodos, 5376 aristas y 106 comunidades**. El corpus detectado es de 175 archivos; 132 archivos de código fueron procesados, siete no produjeron símbolos y once no tienen extensión compatible. Se actualizaron `graph.json`, `graph.html` y `GRAPH_REPORT.md`; el reporte indica `Built from commit: 10352c2d`. El CLI avisó que las etiquetas de comunidades necesitan actualización. Esto no acredita reextracción semántica de los documentos nuevos: para estado y evidencia usar `docs/context/STATE.md` y las fichas de aceptación.
 
 Última reconstrucción semántica completa documentada: **2026-10-30**, después de E1. Resultado histórico verificado:
 
@@ -21,7 +21,7 @@ Actualización estructural vigente: **2026-10-31**, tras CRUD, avisos, navegaci�
 - Wiki de 41 artículos en `graphify-out/wiki/`.
 - Benchmark local: aproximadamente **19.6x menos tokens por consulta** frente a leer todo el corpus.
 
-E0–E6 y CRUD cuentan con verificación técnica según el estado vigente; el grafo no convierte planes o referencias en evidencia de cumplimiento. La aceptación de uso del centro, el teléfono real, TLS/Dokploy y CI remota siguen pendientes. E7–E8 siguen pendientes.
+E0–E6, CRUD, matrícula ágil y formularios UI cuentan con verificación técnica según el estado vigente; el grafo no convierte planes o referencias en evidencia de cumplimiento. La aceptación de uso del centro, el teléfono real, TLS/Dokploy y CI remota siguen pendientes. E7–E8 siguen pendientes.
 
 ## Uso habitual
 

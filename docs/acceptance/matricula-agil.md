@@ -1,9 +1,9 @@
 # Evidencia — matrícula ágil
 
 - Fecha: 2026-11-01.
-- Rama: `feat/matricula-agil`, desde `main`.
+- Rama original: `feat/matricula-agil`, desde `main`; integrada en `main` con `10352c2`.
 - Entorno: Docker Compose dev, PostgreSQL, React/Vite y Chromium automatizado.
-- Resultado: **verificación técnica aprobada**; aprobación del entregable y uso del centro pendientes.
+- Resultado: **verificación técnica aprobada**; integrada en `main`; aceptación de uso pendiente.
 
 ## Flujo comprobado
 
@@ -28,9 +28,9 @@
 
 ## Verificación
 
-- **220 pruebas backend PostgreSQL**, incluida una prueba de búsqueda con 320 estudiantes.
-- **81 pruebas frontend**.
-- Bundle principal: **479.78 kB**; las páginas administrativas, incluidas Matrículas, quedaron en chunks separados.
+- **221 pruebas backend PostgreSQL** en la integración final, incluida una prueba de búsqueda con 320 estudiantes.
+- **90 pruebas frontend** en la integración final.
+- Bundle principal final: **479.84 kB**; las páginas administrativas, incluidas Matrículas, quedaron en chunks separados.
 - TypeScript, build, Ruff, Django check/migraciones y documentación.
 - Búsqueda y paginación se validan en servidor; no se descarga completa la nómina de estudiantes.
 
