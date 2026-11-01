@@ -41,6 +41,8 @@ export function AcademicYearsPage({ permissions }: { permissions: Permissions })
           canCreate={permissions.manage_catalogs}
           onSaved={reload}
           emptyText="Aún no hay años lectivos."
+          entityLabel="año"
+          createLabel="Nuevo año"
         />
       </div>}
     </AdminPage>
@@ -82,6 +84,8 @@ export function SectionsPage({ permissions }: { permissions: Permissions }) {
             canCreate={permissions.manage_catalogs && yearOptions.length > 0}
             onSaved={reload}
             emptyText="Aún no hay secciones."
+            entityLabel="sección"
+            createLabel="Nueva sección"
             hint={yearOptions.length === 0 ? 'Crea primero un año lectivo.' : undefined}
           />
         </div>
@@ -115,6 +119,8 @@ export function SubjectsPage({ permissions }: { permissions: Permissions }) {
           canCreate={permissions.manage_catalogs}
           onSaved={reload}
           emptyText="Aún no hay materias."
+          entityLabel="materia"
+          createLabel="Nueva materia"
         />
       </div>}
     </AdminPage>
@@ -161,6 +167,8 @@ export function StudentsPage({ permissions }: { permissions: Permissions }) {
           canCreate={permissions.manage_enrollments}
           onSaved={reload}
           emptyText="Aún no hay estudiantes."
+          entityLabel="estudiante"
+          createLabel="Nuevo estudiante"
           action={permissions.manage_enrollments
             ? item => <StudentGenderEditor student={item} onSaved={reload} />
             : undefined}
@@ -209,9 +217,9 @@ export function AssignmentsPage({ permissions }: { permissions: Permissions }) {
             description="Solo docentes activos pueden recibir nuevas asignaciones."
             endpoint="assignments/"
             fields={[
-              { name: 'teacher', label: 'Docente', type: 'select', required: true, options: teacherOptions, valueType: 'number' },
+              { name: 'teacher', label: 'Docente', type: 'select', required: true, options: teacherOptions, valueType: 'number', searchable: true },
               { name: 'subject', label: 'Materia', type: 'select', required: true, options: subjectOptions, valueType: 'number' },
-              { name: 'section', label: 'Sección', type: 'select', required: true, options: sectionOptions, valueType: 'number' },
+              { name: 'section', label: 'Sección', type: 'select', required: true, options: sectionOptions, valueType: 'number', searchable: true },
             ]}
             items={state.data.assignments}
             renderPrimary={item => `${item.teacher_name} · ${item.subject_name}`}
@@ -220,6 +228,8 @@ export function AssignmentsPage({ permissions }: { permissions: Permissions }) {
             canEdit={permissions.manage_assignments}
             onSaved={reload}
             emptyText="Aún no hay asignaciones."
+            entityLabel="asignación"
+            createLabel="Nueva asignación"
             hint="Necesitas docentes activos, materias y secciones."
           />
         </div>
@@ -259,6 +269,8 @@ export function TeachersPage({ permissions }: { permissions: Permissions }) {
           canCreate={permissions.manage_teachers}
           onSaved={reload}
           emptyText="Aún no hay cuentas docentes."
+          entityLabel="docente"
+          createLabel="Nuevo docente"
           action={permissions.manage_teachers
             ? item => <TeacherToggle teacher={item} onSaved={reload} />
             : undefined}

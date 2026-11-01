@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { StudentsPage, SubjectsPage, TeachersPage } from './admin/pages'
+import { AssignmentsPage, StudentsPage, SubjectsPage, TeachersPage } from './admin/pages'
 import { ConfirmDelete } from './confirm-delete'
 import { ApiError } from '@/lib/api'
 
@@ -37,6 +37,100 @@ describe('CRUD seguro', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar eliminación' }))
     await waitFor(() => expect(deleted).toHaveBeenCalledOnce())
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+
+  it('oculta el formulario y crea docentes desde un modal', async () => {
+    const created = { id: 9, username: 'nuevo', first_name: 'Nuevo', last_name: 'Docente', full_name: 'Nuevo Docente', is_active: true }
+    const fetch = vi.fn(async (_path: unknown, init?: RequestInit) => {
+      if (init?.method === 'POST') return json(created, 201)
+      return json({ results: [], next: null })
+    })
+    vi.stubGlobal('fetch', fetch)
+    const user = userEvent.setup()
+    render(<TeachersPage permissions={permissions} />)
+
+    expect(await screen.findByRole('button', { name: 'Nuevo docente' })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Usuario/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nuevo docente' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo docente' })
+    expect(dialog).toBeInTheDocument()
+    expect(screen.getByLabelText(/Usuario/)).toHaveFocus()
+    await user.type(screen.getByLabelText(/Usuario/), 'nuevo')
+    await user.type(screen.getByLabelText(/Nombres/), 'Nuevo')
+    await user.type(screen.getByLabelText(/Apellidos/), 'Docente')
+    await user.type(screen.getByLabelText(/Contraseña inicial/), 'Clave2026')
+    await user.click(within(dialog).getByRole('button', { name: 'Crear docente' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Registro guardado.')).toBeInTheDocument()
+    const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST')
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      username: 'nuevo', first_name: 'Nuevo', last_name: 'Docente', password: 'Clave2026',
+    })
+  })
+
+  it('confirma el descarte de cambios antes de cerrar el modal', async () => {
+    const teacher = { id: 7, username: 'profesor', first_name: 'Ana', last_name: 'Docente', full_name: 'Ana Docente', is_active: true }
+    vi.stubGlobal('fetch', vi.fn(async () => json({ results: [teacher], next: null })))
+    const user = userEvent.setup()
+    render(<TeachersPage permissions={permissions} />)
+
+    const trigger = await screen.findByRole('button', { name: 'Editar Ana Docente' })
+    await user.click(trigger)
+    await user.clear(screen.getByLabelText(/Nombres/))
+    await user.type(screen.getByLabelText(/Nombres/), 'María')
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+
+    expect(await screen.findByText('Hay cambios sin guardar')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Descartar cambios' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(trigger).toHaveFocus()
+  })
+
+
+  it('usa combobox para docente y sección al crear una asignación', async () => {
+    const teachers = Array.from({ length: 10 }, (_, index) => ({
+      id: index + 1,
+      username: `docente.${index + 1}`,
+      first_name: 'Docente',
+      last_name: `Número ${index + 1}`,
+      full_name: `Docente Número ${index + 1}`,
+      is_active: true,
+    }))
+    const subject = { id: 1, name: 'Matemática' }
+    const section = { id: 3, name: 'A', grade: '1°', academic_year: 1, academic_year_name: '2026' }
+    let posted: Record<string, unknown> | undefined
+    const fetch = vi.fn(async (path: unknown, init?: RequestInit) => {
+      const url = String(path)
+      if (url.includes('/api/assignments/') && init?.method === 'POST') {
+        posted = JSON.parse(String(init.body)) as Record<string, unknown>
+        return json({ id: 30 }, 201)
+      }
+      if (url.includes('/api/assignments/')) return json({ results: [], next: null })
+      if (url.includes('/api/teachers/')) return json({ results: teachers, next: null })
+      if (url.includes('/api/subjects/')) return json({ results: [subject], next: null })
+      if (url.includes('/api/sections/')) return json({ results: [section], next: null })
+      throw new Error(`Solicitud inesperada: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetch)
+    const user = userEvent.setup()
+    render(<AssignmentsPage permissions={permissions} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva asignación' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva asignación' })
+    const teacher = within(dialog).getByRole('combobox', { name: 'Docente' })
+    await user.type(teacher, 'Número 9')
+    await user.click(within(dialog).getByRole('option', { name: /Docente Número 9/ }))
+    await user.selectOptions(within(dialog).getByLabelText(/Materia/), '1')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Sección' }))
+    await user.click(within(dialog).getByRole('option', { name: /1° A/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Crear asignación' }))
+
+    await waitFor(() => expect(posted).toEqual({ teacher: 9, subject: 1, section: 3 }))
+    expect(await screen.findByText('Registro guardado.')).toBeInTheDocument()
   })
 
   it('edita docente con datos precargados y omite contraseña vacía', async () => {

@@ -588,3 +588,46 @@ class EnrollmentVolumeSearchTests(E1Base):
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["count"], 1, response.content)
         self.assertEqual(response.json()["results"][0]["nie"], "990000123")
+
+    def test_large_enrollment_search_is_filtered_in_server_and_scoped(self):
+        students = Student.objects.bulk_create(
+            [
+                Student(
+                    nie=f"98{index:07d}",
+                    first_name=f"Estudiante {index}",
+                    last_name="Matrícula",
+                    gender=Student.GENDER_FEMALE if index % 2 else Student.GENDER_MALE,
+                )
+                for index in range(320)
+            ]
+        )
+        Enrollment.objects.bulk_create(
+            [
+                Enrollment(student=student, section=self.section_a, academic_year=self.year)
+                for student in students
+            ]
+        )
+        outside = Student.objects.create(nie="970000001", first_name="Fuera", last_name="DeSección")
+        Enrollment.objects.create(student=outside, section=self.section_b)
+
+        self.login("secretaria")
+        response = self.client.get(
+            reverse("enrollment-list"),
+            {
+                "search": "980000123",
+                "page_size": 20,
+                "section": self.section_a.pk,
+                "status": "active",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["count"], 1, response.content)
+        self.assertEqual(response.json()["results"][0]["student_nie"], "980000123")
+
+        self.login("docente.a")
+        response = self.client.get(
+            reverse("enrollment-list"),
+            {"search": "970000001", "page_size": 20, "status": "active"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["count"], 0, response.content)

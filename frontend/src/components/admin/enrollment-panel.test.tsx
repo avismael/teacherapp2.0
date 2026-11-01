@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EnrollmentsPage } from './enrollment-panel'
@@ -38,12 +38,45 @@ describe('Matrícula rápida', () => {
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
 
     await user.click(screen.getByRole('combobox', { name: 'Sección destino' }))
-    await user.click(await screen.findByRole('button', { name: /1° A/ }))
+    fireEvent.click(within(await screen.findByRole('listbox', { name: 'Sección destino' })).getByRole('option', { name: /1° A/ }))
     await user.click(screen.getByRole('button', { name: 'Matricular estudiante' }))
 
     await waitFor(() => expect(posted).toEqual({ student: 7, section: 3, status: 'active' }))
     expect(await screen.findByText(/quedó matriculado/)).toBeInTheDocument()
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/students/?page_size=100&search='))).toBe(true)
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/students/?page_size=20&search='))).toBe(true)
+  })
+
+
+  it('traslada una matrícula desde un modal con búsqueda de sección', async () => {
+    const other = { id: 4, name: 'B', grade: '1°', academic_year: 1, academic_year_name: '2026' }
+    const enrollment = {
+      id: 30, student: 7, section: 3, status: 'active', academic_year: 1,
+      student_name: 'Ana Martínez', student_nie: '910000001',
+      section_name: '1° A', academic_year_name: '2026',
+    }
+    let transferred: Record<string, unknown> | undefined
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/api/academic-years/')) return json({ count: 1, next: null, previous: null, results: [year] })
+      if (url.includes('/api/sections/')) return json({ count: 2, next: null, previous: null, results: [section, other] })
+      if (url.includes('/transfer/') && init?.method === 'POST') {
+        transferred = JSON.parse(String(init.body)) as Record<string, unknown>
+        return json({ id: 30 })
+      }
+      if (url.includes('/api/enrollments/')) return json({ count: 1, next: null, previous: null, results: [enrollment] })
+      throw new Error(`Solicitud inesperada: ${url}`)
+    }))
+    const user = userEvent.setup()
+    render(<EnrollmentsPage permissions={permissions} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Trasladar' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Trasladar matrícula' })
+    await user.click(within(dialog).getByRole('combobox', { name: 'Nueva sección' }))
+    await user.click(within(dialog).getByRole('option', { name: /1° B/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar traslado' }))
+
+    await waitFor(() => expect(transferred).toEqual({ section: 4 }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('muestra filtros y pagina la lista sin desplegar estudiantes', async () => {

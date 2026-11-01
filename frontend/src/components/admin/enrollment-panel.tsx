@@ -1,22 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { CheckCircle2, ChevronLeft, ChevronRight, LoaderCircle, Search, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { CheckCircle2, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDelete } from '@/components/confirm-delete'
+import { FormDialog } from '@/components/ui/form-dialog'
+import { SearchCombobox } from '@/components/ui/search-combobox'
 import { AdminError, AdminLoading, AdminPage, describeError, loadResource, useLoader } from './shared'
 import { EnrollmentStatus } from './panels'
 import { api } from '@/lib/api'
+import { useDebounced } from '@/lib/use-debounced'
 import type { AcademicYear, Enrollment, Paginated, Permissions, Section, Student } from '@/types'
-
-function useDebounced(value: string, delay = 260) {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay)
-    return () => window.clearTimeout(timer)
-  }, [value, delay])
-  return debounced
-}
 
 function queryPath(base: string, params: Record<string, string>) {
   const search = new URLSearchParams({ page_size: '100', ...params })
@@ -34,80 +28,34 @@ function StudentSearch({ selected, onSelect }: {
   selected: Student | null
   onSelect: (student: Student | null) => void
 }) {
-  const [query, setQuery] = useState('')
-  const [results, setResults] = useState<Student[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const debounced = useDebounced(query)
-  const input = useRef<HTMLInputElement>(null)
-  const exactSelected = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (selected) return
-    const text = debounced.trim()
-    if (text.length < 2) {
-      setResults([])
-      setLoading(false)
-      return
-    }
-    let active = true
-    setLoading(true)
-    setError('')
-    api.get<Paginated<Student>>(queryPath('students/', { search: text }))
-      .then(page => {
-        if (!active) return
-        setResults(page.results)
-        const exact = page.results.find(item => item.nie === text)
-        if (exact && exactSelected.current !== exact.nie) {
-          exactSelected.current = exact.nie
-          onSelect(exact)
-        }
-      })
-      .catch(cause => { if (active) setError(describeError(cause)) })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [debounced, onSelect, selected])
-
-  if (selected) {
-    return <div className="student-selected" aria-live="polite">
-      <span className="student-avatar" aria-hidden="true">{selected.first_name.charAt(0)}{selected.last_name.charAt(0)}</span>
-      <div>
-        <strong>{selected.full_name}</strong>
-        <span>NIE {selected.nie} · {selected.gender_label}</span>
-      </div>
-      <Button variant="ghost" onClick={() => { onSelect(null); setQuery(''); exactSelected.current = null; window.setTimeout(() => input.current?.focus(), 0) }}>Cambiar</Button>
-    </div>
-  }
-
-  return <div className="student-search">
-    <label htmlFor="student-search">Buscar estudiante</label>
-    <div className="student-search-input">
-      <Search aria-hidden="true" size={18} />
-      <input
-        ref={input}
-        id="student-search"
-        autoFocus
-        value={query}
-        onChange={event => { setQuery(event.target.value); exactSelected.current = null }}
-        placeholder="NIE, nombres o apellidos"
-        autoComplete="off"
-        role="combobox"
-        aria-expanded={results.length > 0}
-        aria-controls="student-search-results"
-      />
-      {loading && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={18} />}
-    </div>
-    {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
-    {!loading && query.trim().length >= 2 && results.length === 0 && !error && <p className="student-search-empty">No encontramos estudiantes con ese dato. Regístralo en <strong>Estudiantes</strong>.</p>}
-    <ul id="student-search-results" className="student-search-results" role="listbox" aria-label="Resultados de estudiantes">
-      {results.map(student => <li key={student.id} role="option" aria-selected={false}>
-        <button type="button" onClick={() => onSelect(student)}>
-          <strong>{student.full_name}</strong>
-          <span>NIE {student.nie} · {student.gender_label}</span>
-        </button>
-      </li>)}
-    </ul>
-  </div>
+  const students = useRef(new Map<string, Student>())
+  const loadOptions = useCallback(async (query: string) => {
+    const page = await api.get<Paginated<Student>>(queryPath('students/', { search: query, page_size: '20' }))
+    page.results.forEach(student => students.current.set(String(student.id), student))
+    return page.results.map(student => ({
+      value: String(student.id),
+      label: student.full_name,
+      detail: `NIE ${student.nie} · ${student.gender_label}`,
+      match: student.nie,
+    }))
+  }, [])
+  return <SearchCombobox
+    id="student-search"
+    label="Buscar estudiante"
+    value={selected ? String(selected.id) : ''}
+    selectedOption={selected ? {
+      value: String(selected.id),
+      label: selected.full_name,
+      detail: `NIE ${selected.nie} · ${selected.gender_label}`,
+    } : null}
+    onChange={value => onSelect(value ? students.current.get(value) ?? null : null)}
+    loadOptions={loadOptions}
+    placeholder="NIE, nombres o apellidos"
+    hint="Escribe al menos 2 caracteres. No cargamos toda la nómina."
+    emptyText="No encontramos estudiantes con ese dato. Regístralo en Estudiantes."
+    autoSelectExact
+    autoFocus
+  />
 }
 
 function SectionSearch({ sections, selected, onSelect }: {
@@ -115,32 +63,24 @@ function SectionSearch({ sections, selected, onSelect }: {
   selected: Section | null
   onSelect: (section: Section | null) => void
 }) {
-  const [query, setQuery] = useState('')
-  const filtered = sections.filter(section =>
-    `${section.grade} ${section.name} ${section.academic_year_name}`.toLowerCase().includes(query.toLowerCase()),
-  )
-  if (selected) {
-    return <div className="student-selected">
-      <span className="student-avatar" aria-hidden="true"><Users size={18} /></span>
-      <div><strong>{selected.grade} {selected.name}</strong><span>{selected.academic_year_name}</span></div>
-      <Button variant="ghost" onClick={() => { onSelect(null); setQuery('') }}>Cambiar</Button>
-    </div>
-  }
-  return <div className="student-search">
-    <label htmlFor="section-search">Sección destino</label>
-    <div className="student-search-input">
-      <Search aria-hidden="true" size={18} />
-      <input id="section-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar por grado o sección" autoComplete="off" role="combobox" aria-expanded={filtered.length > 0} aria-controls="section-search-results" />
-    </div>
-    <ul id="section-search-results" className="student-search-results" role="listbox" aria-label="Secciones disponibles">
-      {filtered.map(section => <li key={section.id} role="option" aria-selected={false}>
-        <button type="button" onClick={() => onSelect(section)}>
-          <strong>{section.grade} {section.name}</strong>
-          <span>{section.academic_year_name}</span>
-        </button>
-      </li>)}
-    </ul>
-  </div>
+  return <SearchCombobox
+    id="section-search"
+    label="Sección destino"
+    value={selected ? String(selected.id) : ''}
+    selectedOption={selected ? {
+      value: String(selected.id),
+      label: `${selected.grade} ${selected.name}`,
+      detail: selected.academic_year_name,
+    } : null}
+    options={sections.map(section => ({
+      value: String(section.id),
+      label: `${section.grade} ${section.name}`,
+      detail: section.academic_year_name,
+    }))}
+    onChange={value => onSelect(sections.find(section => String(section.id) === value) ?? null)}
+    placeholder="Buscar por grado o sección"
+    emptyText="No hay secciones disponibles en este año."
+  />
 }
 
 function QuickEnrollment({ currentYear, sections, onSaved }: {
@@ -255,26 +195,65 @@ function TransferControl({ enrollment, sections, onSaved }: {
   const options = sections.filter(item =>
     item.academic_year === enrollment.academic_year && item.id !== enrollment.section,
   )
-  async function transfer() {
+  const selected = options.find(item => String(item.id) === target) ?? null
+
+  async function transfer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     if (!target) return
     setBusy(true); setError('')
     try {
       await api.post(`enrollments/${enrollment.id}/transfer/`, { section: Number(target) })
-      setOpen(false); onSaved()
+      setOpen(false)
+      setTarget('')
+      onSaved()
     } catch (cause) { setError(describeError(cause)) }
     finally { setBusy(false) }
   }
-  if (!open) return <Button variant="ghost" onClick={() => setOpen(true)}>Trasladar</Button>
-  return <div className="transfer-control">
-    <label htmlFor={`transfer-${enrollment.id}`}>Nueva sección</label>
-    <select id={`transfer-${enrollment.id}`} value={target} onChange={event => setTarget(event.target.value)} disabled={busy}>
-      <option value="">Selecciona…</option>
-      {options.map(item => <option key={item.id} value={item.id}>{item.grade} {item.name}</option>)}
-    </select>
-    <Button onClick={() => void transfer()} disabled={!target || busy}>{busy ? 'Trasladando…' : 'Confirmar'}</Button>
-    <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancelar</Button>
-    {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
-  </div>
+
+  function close() {
+    if (busy) return
+    setOpen(false)
+    setTarget('')
+    setError('')
+  }
+
+  return <>
+    <Button variant="ghost" onClick={() => setOpen(true)}>Trasladar</Button>
+    {open && <FormDialog
+      title="Trasladar matrícula"
+      description={`${enrollment.student_name} · ${enrollment.section_name}`}
+      busy={busy}
+      dirty={Boolean(target)}
+      onClose={close}
+      onSubmit={event => void transfer(event)}
+      footer={<div className="form-dialog-actions">
+        <Button variant="outline" disabled={busy} onClick={close}>Cancelar</Button>
+        <Button type="submit" disabled={!target || busy}>{busy ? 'Trasladando…' : 'Confirmar traslado'}</Button>
+      </div>}
+    >
+      <SearchCombobox
+        id={`transfer-${enrollment.id}`}
+        label="Nueva sección"
+        value={target}
+        selectedOption={selected ? {
+          value: String(selected.id),
+          label: `${selected.grade} ${selected.name}`,
+          detail: selected.academic_year_name,
+        } : null}
+        options={options.map(item => ({
+          value: String(item.id),
+          label: `${item.grade} ${item.name}`,
+          detail: item.academic_year_name,
+        }))}
+        onChange={setTarget}
+        placeholder="Buscar sección del mismo año"
+        emptyText="No hay otra sección disponible en este año."
+        required
+        autoFocus
+      />
+      {error && <Alert variant="danger" className="alert-spaced">{error}</Alert>}
+    </FormDialog>}
+  </>
 }
 
 export function EnrollmentsPage({ permissions }: { permissions: Permissions }) {
@@ -317,7 +296,6 @@ export function EnrollmentsPage({ permissions }: { permissions: Permissions }) {
 
   function refresh() {
     setAttempt(value => value + 1)
-    catalog.reload()
   }
 
   if (catalog.state.kind === 'loading') return <AdminPage kicker="Administración académica" title="Matrículas" description="Matricula por NIE o nombre y conserva el historial al trasladar."><AdminLoading message="Cargando matrículas…" /></AdminPage>
