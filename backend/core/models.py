@@ -747,6 +747,7 @@ class ReportSettings(models.Model):
     required_blocks = models.JSONField(default=list)
     allowed_orientations = models.JSONField(default=list)
     accent_color = models.CharField(max_length=20, default="#176b63")
+    logo = models.ImageField(upload_to="report-assets/", blank=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

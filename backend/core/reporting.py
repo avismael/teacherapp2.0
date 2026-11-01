@@ -4,20 +4,32 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from xml.sax.saxutils import escape
 
 from django.http import HttpResponse
 from django.utils import timezone
 from openpyxl import Workbook
+from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    HRFlowable,
+    Image,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from core.models import (
     AttendanceEntry,
@@ -27,12 +39,31 @@ from core.models import (
     ReportSettings,
 )
 
-DEFAULT_BLOCKS = ["header", "summary", "roster", "details", "signatures", "footer"]
+DEFAULT_BLOCKS = [
+    "header",
+    "logo",
+    "summary",
+    "roster",
+    "details",
+    "text",
+    "spacer",
+    "divider",
+    "page_break",
+    "signatures",
+    "footer",
+]
+STRUCTURAL_BLOCKS = {"header", "logo", "summary", "roster", "details", "signatures", "footer"}
+REPEATABLE_BLOCKS = {"text", "spacer", "divider", "page_break"}
 BLOCK_LABELS = {
     "header": "Encabezado",
+    "logo": "Logotipo institucional",
     "summary": "Resumen estadístico",
     "roster": "Nómina / tabla principal",
     "details": "Detalle adicional",
+    "text": "Texto libre",
+    "spacer": "Espacio vertical",
+    "divider": "Separador",
+    "page_break": "Salto de página",
     "signatures": "Firmas",
     "footer": "Pie de página",
 }
@@ -43,6 +74,14 @@ DEFAULT_SETTINGS = {
     "allowed_orientations": ["portrait", "landscape"],
     "accent_color": "#176b63",
 }
+
+
+def institution_logo_path():
+    settings = ReportSettings.objects.filter(pk=1).first()
+    if not settings or not settings.logo:
+        return None
+    path = settings.logo.path
+    return path if os.path.exists(path) else None
 
 
 def get_report_settings():
@@ -72,16 +111,76 @@ def get_report_settings():
     }
 
 
+def element_id(base, used):
+    candidate = str(base) if base else "block"
+    counter = 2
+    while candidate in used:
+        candidate = f"{base}-{counter}"
+        counter += 1
+    used.add(candidate)
+    return candidate
+
+
 def normalize_template_config(config, settings=None):
     settings = settings or get_report_settings()
     config = config if isinstance(config, dict) else {}
     allowed = settings["allowed_blocks"]
-    blocks = [block for block in config.get("blocks", allowed) if block in allowed]
-    for block in settings["required_blocks"]:
-        if block not in blocks:
-            blocks.append(block)
+    raw_blocks = config.get("blocks")
+    if not isinstance(raw_blocks, list):
+        raw_blocks = allowed
+    blocks = []
+    used_ids = set()
+    structural_seen = set()
+    for index, item in enumerate(raw_blocks):
+        if isinstance(item, str):
+            block_type = item
+            props = {}
+        elif isinstance(item, dict):
+            block_type = item.get("type") or item.get("block")
+            props = item
+        else:
+            continue
+        if block_type not in allowed or block_type not in BLOCK_LABELS:
+            continue
+        if block_type in STRUCTURAL_BLOCKS and block_type in structural_seen:
+            continue
+        block = {
+            "id": element_id(props.get("id") or f"{block_type}-{index + 1}", used_ids),
+            "type": block_type,
+        }
+        if block_type == "text":
+            block["content"] = str(props.get("content", ""))[:2000]
+            block["align"] = (
+                props.get("align") if props.get("align") in {"left", "center", "right"} else "left"
+            )
+            block["size"] = max(8, min(24, int(props.get("size", 10))))
+        elif block_type == "spacer":
+            block["height"] = max(4, min(60, int(props.get("height", 10))))
+        elif block_type == "divider":
+            block["style"] = (
+                props.get("style")
+                if props.get("style") in {"solid", "dashed", "dotted"}
+                else "solid"
+            )
+        blocks.append(block)
+        if block_type in STRUCTURAL_BLOCKS:
+            structural_seen.add(block_type)
+
+    present = {block["type"] for block in blocks}
+    for required in settings["required_blocks"]:
+        if required in present:
+            continue
+        block = {"id": element_id(f"{required}-required", used_ids), "type": required}
+        if required == "text":
+            block.update({"content": "", "align": "left", "size": 10})
+        elif required == "spacer":
+            block["height"] = 10
+        elif required == "divider":
+            block["style"] = "solid"
+        blocks.append(block)
+        present.add(required)
     if not blocks:
-        blocks = [block for block in settings["required_blocks"]] or ["header"]
+        blocks = [{"id": "header-required", "type": "header"}]
     orientation = config.get("orientation", "portrait")
     if orientation not in settings["allowed_orientations"]:
         orientation = settings["allowed_orientations"][0]
@@ -95,6 +194,18 @@ def normalize_template_config(config, settings=None):
         "show_gender": bool(config.get("show_gender", True)),
         "show_justifications": bool(config.get("show_justifications", True)),
     }
+
+
+def block_types(config):
+    return [block.get("type") for block in config.get("blocks", []) if isinstance(block, dict)]
+
+
+def block_text(config):
+    return "\n".join(
+        block.get("content", "")
+        for block in config.get("blocks", [])
+        if isinstance(block, dict) and block.get("type") == "text"
+    ).strip()
 
 
 def percent(value):
@@ -328,38 +439,52 @@ def _context_lines(report):
 def markdown_report(report, config):
     config = normalize_template_config(config)
     lines = [f"# {config['title'] or _title(report)}", "", config["institution_name"], ""]
-    if "header" in config["blocks"]:
-        lines.extend(_context_lines(report))
-        lines.append("")
-    if "summary" in config["blocks"]:
-        if report["kind"].startswith("notes"):
-            lines.append(f"Regla de calificación: v{report.get('rule_version', '')}")
-            generated = datetime.fromisoformat(report["generated_at"])
-            lines.append(f"Generado: {generated.strftime('%Y-%m-%d %H:%M')}")
-        else:
-            summary = report["summary"]
-            lines.append(f"Total estudiantes: {summary['total_students']}")
-            lines.append(f"Jornadas: {summary['total_sessions']}")
-            percentage = (
-                summary["attendance_percentage"]
-                if summary["attendance_percentage"] is not None
-                else "Sin datos suficientes"
-            )
-            lines.append(f"Asistencia: {percentage}%")
-            if summary["preliminary"]:
-                lines.append("Resultado preliminar: existen permisos o jornadas pendientes.")
-        lines.append("")
-    if "roster" in config["blocks"]:
-        if report["kind"].startswith("notes"):
-            lines.extend(_markdown_notes(report))
-        else:
-            lines.extend(_markdown_attendance(report, config))
-    if "details" in config["blocks"] and report["kind"] == "attendance_individual":
-        lines.extend(_markdown_attendance_details(report))
-    if "signatures" in config["blocks"]:
-        lines.extend(["", "____________________________", "Firma del docente", ""])
-    if "footer" in config["blocks"]:
-        lines.extend(["", f"Generado por {config['institution_name']}."])
+    for block in config["blocks"]:
+        block_type = block["type"]
+        if block_type == "header":
+            lines.extend(_context_lines(report))
+            lines.append("")
+        elif block_type == "logo":
+            lines.extend(["> Logotipo institucional", ""])
+        elif block_type == "summary":
+            if report["kind"].startswith("notes"):
+                lines.append(f"Regla de calificación: v{report.get('rule_version', '')}")
+                generated = datetime.fromisoformat(report["generated_at"])
+                lines.append(f"Generado: {generated.strftime('%Y-%m-%d %H:%M')}")
+            else:
+                summary = report["summary"]
+                lines.append(f"Total estudiantes: {summary['total_students']}")
+                lines.append(f"Jornadas: {summary['total_sessions']}")
+                percentage = (
+                    summary["attendance_percentage"]
+                    if summary["attendance_percentage"] is not None
+                    else "Sin datos suficientes"
+                )
+                lines.append(f"Asistencia: {percentage}%")
+                if summary["preliminary"]:
+                    lines.append("Resultado preliminar: existen permisos o jornadas pendientes.")
+            lines.append("")
+        elif block_type == "roster":
+            if report["kind"].startswith("notes"):
+                lines.extend(_markdown_notes(report))
+            else:
+                lines.extend(_markdown_attendance(report, config))
+        elif block_type == "details" and report["kind"] == "attendance_individual":
+            lines.extend(_markdown_attendance_details(report))
+        elif block_type == "text":
+            content = block.get("content", "").strip()
+            if content:
+                lines.extend([content, ""])
+        elif block_type == "spacer":
+            lines.append("")
+        elif block_type == "divider":
+            lines.extend(["---", ""])
+        elif block_type == "page_break":
+            lines.extend(['<div style="page-break-after: always;"></div>', ""])
+        elif block_type == "signatures":
+            lines.extend(["", "____________________________", "Firma del docente", ""])
+        elif block_type == "footer":
+            lines.extend(["", f"Generado por {config['institution_name']}."])
     return "\n".join(lines).strip() + "\n"
 
 
@@ -602,25 +727,56 @@ def export_xlsx(report, config):
     workbook = Workbook()
     summary = workbook.active
     summary.title = "Resumen"
-    summary.append([config["institution_name"]])
-    summary.append([config["title"] or _title(report)])
-    for line in _context_lines(report):
-        summary.append([line])
-    if not report["kind"].startswith("notes"):
+    types = block_types(config)
+    row = 1
+    logo = institution_logo_path()
+    if logo and "logo" in types:
+        image = XLImage(logo)
+        image.width = 110
+        image.height = 55
+        summary.add_image(image, "A1")
+        row = 4
+    summary.cell(row=row, column=1, value=config["institution_name"])
+    row += 1
+    summary.cell(row=row, column=1, value=config["title"] or _title(report))
+    row += 1
+    if "header" in types:
+        for line in _context_lines(report):
+            summary.cell(row=row, column=1, value=line)
+            row += 1
+    for block in config["blocks"]:
+        if block["type"] == "text" and block.get("content"):
+            summary.cell(row=row, column=1, value=block["content"])
+            row += 1
+    if "summary" in types and not report["kind"].startswith("notes"):
         data = report["summary"]
-        summary.append([])
-        summary.append(["Total estudiantes", data["total_students"]])
-        summary.append(["Jornadas", data["total_sessions"]])
-        summary.append(
-            [
-                "Asistencia %",
+        summary.cell(row=row, column=1, value="Total estudiantes")
+        summary.cell(row=row, column=2, value=data["total_students"])
+        row += 1
+        summary.cell(row=row, column=1, value="Jornadas")
+        summary.cell(row=row, column=2, value=data["total_sessions"])
+        row += 1
+        summary.cell(row=row, column=1, value="Asistencia %")
+        summary.cell(
+            row=row,
+            column=2,
+            value=(
                 data["attendance_percentage"]
                 if data["attendance_percentage"] is not None
-                else "Sin datos suficientes",
-            ]
+                else "Sin datos suficientes"
+            ),
         )
-        summary.append(["Resultado preliminar", "Sí" if data["preliminary"] else "No"])
-    summary.column_dimensions["A"].width = 32
+        row += 1
+        summary.cell(row=row, column=1, value="Resultado preliminar")
+        summary.cell(row=row, column=2, value="Sí" if data["preliminary"] else "No")
+        row += 1
+    if "signatures" in types:
+        summary.cell(row=row + 1, column=1, value="____________________________")
+        summary.cell(row=row + 2, column=1, value="Firma del docente")
+        row += 3
+    if "footer" in types:
+        summary.cell(row=row, column=1, value=f"Generado por {config['institution_name']}.")
+    summary.column_dimensions["A"].width = 40
     summary.column_dimensions["B"].width = 28
 
     data_sheet = workbook.create_sheet("Datos")
@@ -628,21 +784,21 @@ def export_xlsx(report, config):
         _notes_rows(report) if report["kind"].startswith("notes") else _attendance_rows(report)
     )
     data_sheet.append(headers)
-    for row in rows:
-        data_sheet.append(["" if value is None else value for value in row])
+    for data_row in rows:
+        data_sheet.append(["" if value is None else value for value in data_row])
     for cell in data_sheet[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor=config["accent_color"].lstrip("#"))
-    for row in data_sheet.iter_rows(min_row=2):
-        for cell in row:
+    for data_row in data_sheet.iter_rows(min_row=2):
+        for cell in data_row:
             cell.alignment = Alignment(vertical="top", wrap_text=True)
         if (
-            row
-            and row[0].value is not None
-            and isinstance(row[0].value, str)
-            and row[0].value.isdigit()
+            data_row
+            and data_row[0].value is not None
+            and isinstance(data_row[0].value, str)
+            and data_row[0].value.isdigit()
         ):
-            row[0].number_format = "@"
+            data_row[0].number_format = "@"
     data_sheet.freeze_panes = "A2"
     data_sheet.auto_filter.ref = data_sheet.dimensions
     for column in data_sheet.columns:
@@ -723,57 +879,103 @@ def export_pdf(report, config):
         Paragraph(config["institution_name"], styles["body"]),
         Paragraph(config["title"] or _title(report), styles["title"]),
     ]
-    if "header" in config["blocks"]:
-        for line in _context_lines(report):
-            story.append(Paragraph(line, styles["body"]))
-        story.append(Spacer(1, 5 * mm))
-    if "summary" in config["blocks"]:
-        if not report["kind"].startswith("notes"):
-            summary = report["summary"]
-            story.append(Paragraph("Resumen", styles["heading"]))
-            percentage = (
-                summary["attendance_percentage"]
-                if summary["attendance_percentage"] is not None
-                else "Sin datos suficientes"
-            )
-            story.append(
-                Paragraph(
-                    f"Total estudiantes: {summary['total_students']} · "
-                    f"Jornadas: {summary['total_sessions']} · "
-                    f"Asistencia: {percentage}%",
-                    styles["body"],
+    alignments = {"left": TA_LEFT, "center": TA_CENTER, "right": TA_RIGHT}
+    for block in config["blocks"]:
+        block_type = block["type"]
+        if block_type == "logo":
+            logo = institution_logo_path()
+            if logo:
+                story.append(Image(logo, width=35 * mm, height=18 * mm, kind="proportional"))
+            else:
+                story.append(Paragraph("Logotipo institucional", styles["small"]))
+            story.append(Spacer(1, 3 * mm))
+        elif block_type == "header":
+            for line in _context_lines(report):
+                story.append(Paragraph(escape(line), styles["body"]))
+            story.append(Spacer(1, 5 * mm))
+        elif block_type == "summary":
+            if not report["kind"].startswith("notes"):
+                summary = report["summary"]
+                story.append(Paragraph("Resumen", styles["heading"]))
+                percentage = (
+                    summary["attendance_percentage"]
+                    if summary["attendance_percentage"] is not None
+                    else "Sin datos suficientes"
                 )
-            )
-            if summary["preliminary"]:
                 story.append(
                     Paragraph(
-                        "Resultado preliminar: hay permisos o jornadas pendientes de justificar.",
-                        styles["small"],
+                        f"Total estudiantes: {summary['total_students']} · "
+                        f"Jornadas: {summary['total_sessions']} · "
+                        f"Asistencia: {percentage}%",
+                        styles["body"],
                     )
                 )
-            story.append(Spacer(1, 4 * mm))
-    if "roster" in config["blocks"]:
-        headers, rows = (
-            _notes_rows(report) if report["kind"].startswith("notes") else _attendance_rows(report)
-        )
-        table = _pdf_table(headers, rows, styles, orientation[0] - 28 * mm, config["accent_color"])
-        if table:
-            story.append(table)
-    if "signatures" in config["blocks"]:
-        story.extend(
-            [
-                Spacer(1, 12 * mm),
-                Paragraph("____________________________", styles["body"]),
-                Paragraph("Firma", styles["small"]),
-            ]
-        )
-    if "footer" in config["blocks"]:
-        story.extend(
-            [
-                Spacer(1, 4 * mm),
-                Paragraph(f"Generado por {config['institution_name']}.", styles["small"]),
-            ]
-        )
+                if summary["preliminary"]:
+                    story.append(
+                        Paragraph(
+                            "Resultado preliminar: hay permisos o jornadas "
+                            "pendientes de justificar.",
+                            styles["small"],
+                        )
+                    )
+                story.append(Spacer(1, 4 * mm))
+        elif block_type in {"roster", "details"}:
+            if block_type == "details" and report["kind"] != "attendance_individual":
+                continue
+            headers, rows = (
+                _notes_rows(report)
+                if report["kind"].startswith("notes")
+                else _attendance_rows(report)
+            )
+            table = _pdf_table(
+                headers, rows, styles, orientation[0] - 28 * mm, config["accent_color"]
+            )
+            if table:
+                story.append(table)
+                story.append(Spacer(1, 3 * mm))
+        elif block_type == "text":
+            content = block.get("content", "").strip()
+            if content:
+                style = ParagraphStyle(
+                    "ReportText",
+                    parent=styles["body"],
+                    fontSize=block.get("size", 10),
+                    alignment=alignments.get(block.get("align", "left"), TA_LEFT),
+                )
+                story.append(Paragraph(escape(content).replace("\n", "<br/>"), style))
+                story.append(Spacer(1, 2 * mm))
+        elif block_type == "spacer":
+            story.append(Spacer(1, block.get("height", 10) * mm))
+        elif block_type == "divider":
+            dash = {"solid": None, "dashed": [2, 2], "dotted": [1, 2]}.get(
+                block.get("style", "solid")
+            )
+            story.append(
+                HRFlowable(
+                    width="100%",
+                    thickness=0.6,
+                    color=colors.HexColor(config["accent_color"]),
+                    dash=dash,
+                )
+            )
+            story.append(Spacer(1, 2 * mm))
+        elif block_type == "page_break":
+            story.append(PageBreak())
+        elif block_type == "signatures":
+            story.extend(
+                [
+                    Spacer(1, 12 * mm),
+                    Paragraph("____________________________", styles["body"]),
+                    Paragraph("Firma", styles["small"]),
+                ]
+            )
+        elif block_type == "footer":
+            story.extend(
+                [
+                    Spacer(1, 4 * mm),
+                    Paragraph(f"Generado por {config['institution_name']}.", styles["small"]),
+                ]
+            )
     document.build(story)
     return buffer.getvalue()
 

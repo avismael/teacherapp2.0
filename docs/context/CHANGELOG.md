@@ -1,5 +1,12 @@
 # Registro de incrementos
 
+## 2026-10-31 — Diseñador visual, logotipo y carga diferida
+
+- Editor visual de plantillas con arrastre, bloques gráficos y propiedades.
+- Logotipo institucional privado, incluido en PDF/Excel y referenciado en Markdown.
+- Carga diferida de reportes: bundle principal 496.31 kB.
+- 215 pruebas backend y 79 frontend PASS.
+
 ## 2026-10-31 — Reportes académicos y diseñador
 
 - Centro de reportes docente/oficina con notas y asistencia, de sección e individuales.

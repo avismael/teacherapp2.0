@@ -19,12 +19,13 @@
 - Descarga protegida del archivo. El backend prueba carga, validación, ámbito y descarga.
 - Chromium: se marcó un permiso, se guardó la jornada, se adjuntó una imagen y se validó el justificante.
 
-## Diseñador
+## Diseñador visual
 
-- Docentes crean plantillas personales con los bloques permitidos y duración de versión.
-- Dirección configura institución, color, bloques permitidos/obligatorios y orientaciones, y publica plantillas institucionales.
-- El editor permite nombre, título, orientación, bloques, género y estado de justificaciones.
-- Chromium: se creó **Mi reporte de asistencia** con orientación horizontal y apareció en el selector.
+- Docentes crean plantillas personales con bloques arrastrables y duración de versión.
+- Dirección configura institución, logotipo, color, bloques permitidos/obligatorios y orientaciones, y publica plantillas institucionales.
+- El editor permite nombre, título, orientación, texto libre, espacios, separadores, saltos, género y estado de justificaciones.
+- Chromium: se subió un logotipo, se creó una plantilla visual con texto, se arrastró un elemento al lienzo y se guardó correctamente.
+- El bundle principal se redujo a **496.31 kB**; reportes, oficina y diseñador quedaron en chunks separados.
 
 ## Exportaciones comprobadas
 
@@ -46,7 +47,7 @@ npm --prefix frontend run build
 python scripts/check-docs.py
 ```
 
-- **213 pruebas backend PostgreSQL** PASS, incluidas 8 de reportes/justificantes/plantillas.
+- **215 pruebas backend PostgreSQL** PASS, incluidas 10 de reportes/justificantes/plantillas.
 - **79 pruebas frontend** PASS.
 - Ruff/format, Django check/migraciones, TypeScript/build y documentos PASS.
 - Chromium: centro de reportes docente, oficina, vista previa, tres formatos, diseñador y flujo de justificante sin errores de consola; viewport móvil de reportes sin desbordamiento.

@@ -33,7 +33,7 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
 | `ContentBoardOrder` | Orden visual del tablero por nodo + asignación (único). Independiente de `ContentNode.position`; sin fila se usa el orden curricular como respaldo. |
 | `AttendanceJustification` | Jornada + matrícula únicas; archivo privado, nota, estado pendiente/cargado/validado, autor de carga y validación. |
-| `ReportSettings` | Configuración institucional: institución, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
+| `ReportSettings` | Configuración institucional: institución, logotipo privado, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
 | `ReportTemplate` | Plantilla de reporte por propietario/tipo/nombre; configuración JSON, versión e indicador institucional. |
 | `DeletionAudit` | Entidad/ID/etiqueta, actor (`PROTECT`), fecha y referencias mínimas JSON; sobrevive al objeto borrado, consulta solo coordinación. Excluye tareas/nodos privados. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |

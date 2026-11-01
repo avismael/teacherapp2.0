@@ -58,9 +58,9 @@ Un permiso sin justificante es **provisional**. Un justificante cargado queda pe
 
 ## `report-settings/`
 
-`GET` autenticado devuelve `{settings, blocks}`. `PATCH` solo Dirección. Campos: `institution_name`, `allowed_blocks`, `required_blocks`, `allowed_orientations`, `accent_color`.
+`GET` autenticado devuelve `{settings, blocks, logo_url}`. `PATCH` solo Dirección (JSON o multipart para el logotipo). Campos: `institution_name`, `allowed_blocks`, `required_blocks`, `allowed_orientations`, `accent_color`, `logo` y `remove_logo`. `GET report-settings/logo/` sirve la imagen institucional autenticada.
 
-Bloques: `header`, `summary`, `roster`, `details`, `signatures`, `footer`. Dirección define los permitidos, obligatorios y las orientaciones disponibles.
+Bloques: `header`, `logo`, `summary`, `roster`, `details`, `text`, `spacer`, `divider`, `page_break`, `signatures`, `footer`. Dirección define los permitidos, obligatorios y las orientaciones disponibles. El logotipo se guarda en `MEDIA_ROOT` privado.
 
 ## `report-templates/`
 
@@ -69,7 +69,9 @@ Bloques: `header`, `summary`, `roster`, `details`, `signatures`, `footer`. Direc
 - `PATCH`/`DELETE` solo propietario de la personal o Dirección para la institucional.
 - `version` incrementa al guardar; `config` se normaliza contra las opciones institucionales.
 
-Configuración: `title`, `subtitle`, `orientation`, `blocks`, `show_gender`, `show_justifications`; `institution_name` y `accent_color` provienen de Dirección.
+Configuración: `title`, `subtitle`, `orientation`, `blocks` (objetos con `id`, `type` y propiedades), `show_gender`, `show_justifications`; `institution_name` y `accent_color` provienen de Dirección.
+
+Cada bloque usa `type`: `header`, `logo`, `summary`, `roster`, `details`, `text`, `spacer`, `divider`, `page_break`, `signatures` o `footer`. Los bloques estructurales son únicos; `text`, `spacer`, `divider` y `page_break` se repiten. `text` admite `content`, `align` y `size`; `spacer` admite `height`; `divider` admite `style`. Las plantillas antiguas con listas de textos se normalizan automáticamente.
 
 ## Exportaciones
 

@@ -89,14 +89,14 @@ export function OfficeReportCenter() {
     setPreview(null)
     setPreviewError('')
     Promise.all([
-      api.get<{ settings: ReportSettings }>('report-settings/'),
+      api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
       api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`),
       active.kind.endsWith('individual')
         ? api.get<Paginated<Enrollment>>(`enrollments/?page_size=100&section=${active.section.id}`)
         : Promise.resolve(null),
     ]).then(([options, rows, page]) => {
       if (!alive) return
-      setSettings(options.settings)
+      setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
       setTemplates(rows)
       setStudents((page?.results ?? []).filter(item => item.status === 'active'))
     }).catch(cause => { if (alive) setPreviewError(cause instanceof Error ? cause.message : 'No pudimos cargar las opciones.') })

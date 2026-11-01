@@ -113,14 +113,14 @@ export function ReportCenter({ userId }: { userId: number }) {
     setPreview({ kind: 'idle' })
     setMessage('')
     Promise.all([
-      api.get<{ settings: ReportSettings }>('report-settings/'),
+      api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
       api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`),
       active.kind.endsWith('individual')
         ? api.get<Paginated<Enrollment>>(listPath(`assignments/${active.assignment.id}/roster/`))
         : Promise.resolve(null),
     ]).then(([options, templateRows, rosterPage]) => {
       if (!activeRequest) return
-      setSettings(options.settings)
+      setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
       setTemplates(templateRows)
       setRoster(rosterPage?.results ?? [])
     }).catch(cause => {

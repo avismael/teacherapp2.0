@@ -10,6 +10,7 @@ from core.report_views import (
     AttendanceJustificationViewSet,
     ReportDataView,
     ReportExportView,
+    ReportSettingsLogoView,
     ReportSettingsView,
     ReportTemplateViewSet,
 )
@@ -45,6 +46,7 @@ urlpatterns = [
     path("reports/", ReportDataView.as_view(), name="report-data"),
     path("reports/export/", ReportExportView.as_view(), name="report-export"),
     path("report-settings/", ReportSettingsView.as_view(), name="report-settings"),
+    path("report-settings/logo/", ReportSettingsLogoView.as_view(), name="report-settings-logo"),
     path("auth/csrf/", api.CsrfView.as_view(), name="auth-csrf"),
     path("auth/session/", api.SessionView.as_view(), name="auth-session"),
     path("auth/login/", api.LoginView.as_view(), name="auth-login"),

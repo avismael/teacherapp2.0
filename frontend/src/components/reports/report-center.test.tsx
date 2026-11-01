@@ -16,7 +16,7 @@ const student = {
 }
 const settings = {
   institution_name: 'TeacherApp',
-  allowed_blocks: ['header', 'summary', 'roster', 'details', 'signatures', 'footer'],
+  allowed_blocks: ['header', 'logo', 'summary', 'roster', 'details', 'text', 'spacer', 'divider', 'page_break', 'signatures', 'footer'],
   required_blocks: ['header'],
   allowed_orientations: ['portrait', 'landscape'],
   accent_color: '#176b63',
@@ -86,6 +86,7 @@ describe('Centro de reportes', () => {
     await user.click(await screen.findByRole('button', { name: 'Asistencia de la sección' }))
     await user.click(await screen.findByRole('button', { name: 'Diseñar plantilla' }))
     expect(await screen.findByRole('heading', { name: 'Nueva plantilla' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Bloques del reporte' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Elementos' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Texto libre' })).toBeInTheDocument()
   })
 })

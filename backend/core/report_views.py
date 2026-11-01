@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import re
 from datetime import date
 
@@ -255,6 +256,10 @@ class AttendanceJustificationViewSet(viewsets.GenericViewSet):
 
 
 class ReportSettingsSerializer(serializers.ModelSerializer):
+    logo = serializers.ImageField(required=False, allow_null=True, write_only=True)
+    remove_logo = serializers.BooleanField(required=False, write_only=True, default=False)
+    logo_url = serializers.SerializerMethodField()
+
     class Meta:
         model = ReportSettings
         fields = [
@@ -263,9 +268,22 @@ class ReportSettingsSerializer(serializers.ModelSerializer):
             "required_blocks",
             "allowed_orientations",
             "accent_color",
+            "logo",
+            "remove_logo",
+            "logo_url",
             "updated_at",
         ]
-        read_only_fields = ["updated_at"]
+        read_only_fields = ["updated_at", "logo_url"]
+
+    def get_logo_url(self, obj):
+        return "/api/report-settings/logo/" if obj.logo else None
+
+    def update(self, instance, validated_data):
+        remove_logo = validated_data.pop("remove_logo", False)
+        if remove_logo:
+            instance.logo.delete(save=False)
+            instance.logo = ""
+        return super().update(instance, validated_data)
 
     def validate_allowed_blocks(self, value):
         if not isinstance(value, list) or any(block not in BLOCK_LABELS for block in value):
@@ -293,12 +311,23 @@ class ReportSettingsSerializer(serializers.ModelSerializer):
         return value
 
 
+def settings_payload():
+    instance = ReportSettings.objects.filter(pk=1).first()
+    logo_url = None
+    if instance and instance.logo:
+        logo_url = f"/api/report-settings/logo/?v={int(instance.updated_at.timestamp())}"
+    return {
+        "settings": get_report_settings(),
+        "blocks": BLOCK_LABELS,
+        "logo_url": logo_url,
+    }
+
+
 class ReportSettingsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        settings = get_report_settings()
-        return Response({"settings": settings, "blocks": BLOCK_LABELS})
+        return Response(settings_payload())
 
     def patch(self, request):
         if ROLE_DIRECTOR not in user_roles(request.user):
@@ -309,7 +338,23 @@ class ReportSettingsView(APIView):
         serializer = ReportSettingsSerializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save(updated_by=request.user)
-        return Response({"settings": get_report_settings(), "blocks": BLOCK_LABELS})
+        return Response(settings_payload())
+
+
+class ReportSettingsLogoView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        instance = ReportSettings.objects.filter(pk=1).first()
+        if not instance or not instance.logo:
+            return Response({"detail": "No hay logotipo institucional."}, status=404)
+        content_type = mimetypes.guess_type(instance.logo.name)[0] or "application/octet-stream"
+        return FileResponse(
+            instance.logo.open("rb"),
+            content_type=content_type,
+            filename=instance.logo.name.rsplit("/", 1)[-1],
+            as_attachment=False,
+        )
 
 
 class ReportTemplateSerializer(serializers.ModelSerializer):
@@ -345,6 +390,11 @@ class ReportTemplateSerializer(serializers.ModelSerializer):
         config = attrs.get("config", self.instance.config if self.instance else {})
         attrs["config"] = normalize_template_config(config, settings)
         return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["config"] = normalize_template_config(instance.config)
+        return data
 
 
 class ReportTemplateViewSet(viewsets.ModelViewSet):

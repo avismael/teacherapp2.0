@@ -4,15 +4,20 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { AdminError, AdminLoading, AdminPage } from '@/components/admin/shared'
 import { api } from '@/lib/api'
-import type { ReportBlock, ReportKind, ReportSettings, ReportTemplate } from '@/types'
+import type { ReportElementType, ReportKind, ReportSettings, ReportTemplate } from '@/types'
 import { ReportTemplateDesigner } from './report-designer'
 
-const BLOCKS: ReportBlock[] = ['header', 'summary', 'roster', 'details', 'signatures', 'footer']
-const BLOCK_LABELS: Record<ReportBlock, string> = {
+const BLOCKS: ReportElementType[] = ['header', 'logo', 'summary', 'roster', 'details', 'text', 'spacer', 'divider', 'page_break', 'signatures', 'footer']
+const BLOCK_LABELS: Record<ReportElementType, string> = {
   header: 'Encabezado',
+  logo: 'Logotipo',
   summary: 'Resumen',
   roster: 'Nómina / tabla',
   details: 'Detalle',
+  text: 'Texto libre',
+  spacer: 'Espacio',
+  divider: 'Separador',
+  page_break: 'Salto de página',
   signatures: 'Firmas',
   footer: 'Pie',
 }
@@ -31,6 +36,8 @@ export function ReportSettingsPage() {
   const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [removeLogo, setRemoveLogo] = useState(false)
   const [kind, setKind] = useState<ReportKind>('notes_section')
   const [editing, setEditing] = useState<ReportTemplate | null>(null)
   const [designerOpen, setDesignerOpen] = useState(false)
@@ -39,11 +46,11 @@ export function ReportSettingsPage() {
     let active = true
     setLoading(true)
     Promise.all([
-      api.get<{ settings: ReportSettings }>('report-settings/'),
+      api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
       api.get<ReportTemplate[]>('report-templates/'),
     ]).then(([options, rows]) => {
       if (!active) return
-      setSettings(options.settings)
+      setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
       setTemplates(rows.filter(item => item.is_institutional))
       setError('')
     }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar la configuración.') })
@@ -61,14 +68,22 @@ export function ReportSettingsPage() {
     setSaving(true)
     setMessage('')
     try {
-      const result = await api.patch<{ settings: ReportSettings }>('report-settings/', {
+      let result = await api.patch<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/', {
         institution_name: settings.institution_name,
         allowed_blocks: settings.allowed_blocks,
         required_blocks: settings.required_blocks,
         allowed_orientations: settings.allowed_orientations,
         accent_color: settings.accent_color,
       })
-      setSettings(result.settings)
+      if (logoFile || removeLogo) {
+        const form = new FormData()
+        if (logoFile) form.append("logo", logoFile)
+        if (removeLogo) form.append("remove_logo", "true")
+        result = await api.uploadPatch<{ settings: ReportSettings; logo_url?: string | null }>("report-settings/", form)
+      }
+      setSettings({ ...result.settings, logo_url: result.logo_url ?? null })
+      setLogoFile(null)
+      setRemoveLogo(false)
       setMessage('Configuración institucional guardada.')
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'No pudimos guardar la configuración.')
@@ -96,6 +111,13 @@ export function ReportSettingsPage() {
           <div className="field">
             <label htmlFor="report-accent">Color institucional</label>
             <input id="report-accent" type="color" value={settings.accent_color} onChange={event => update({ accent_color: event.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="report-logo">Logotipo institucional</label>
+            {settings.logo_url && !removeLogo && <img className="report-logo-preview" src={settings.logo_url} alt="Logotipo institucional" />}
+            <input id="report-logo" type="file" accept="image/*" onChange={event => { setLogoFile(event.target.files?.[0] ?? null); setRemoveLogo(false) }} />
+            {settings.logo_url && <Button variant="outline" onClick={() => { setLogoFile(null); setRemoveLogo(true) }}>Quitar logotipo</Button>}
+            {removeLogo && <small>El logotipo se quitará al guardar.</small>}
           </div>
           <fieldset className="report-blocks">
             <legend>Bloques permitidos</legend>

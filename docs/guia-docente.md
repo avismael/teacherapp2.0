@@ -80,7 +80,7 @@ Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, 
 
 En **Reportes** cada grupo ofrece **Notas de la sección**, **Notas individuales**, **Asistencia de la sección** y **Asistencia individual**. Configure estudiante, fechas, turno y diseño; use **Vista previa** y descargue **PDF**, **Markdown** o **Excel**. Los pendientes se muestran como «Pendiente» y los permisos provisionales se identifican.
 
-**Diseñador:** cada docente puede crear plantillas personales desde las opciones que habilita Dirección. En **Plantillas de reportes**, Dirección define institución, color, bloques permitidos/obligatorios y orientaciones, y publica plantillas institucionales. Los docentes pueden duplicar una plantilla institucional y personalizarla dentro de esos límites.
+**Diseñador visual:** arrastra elementos desde la biblioteca al lienzo, reordena, edita propiedades y guarda plantillas personales. Los elementos disponibles incluyen encabezado, logotipo, resumen, nómina, detalle, texto libre, espacio, separador, salto de página, firmas y pie. También puede añadir, subir, bajar, duplicar y eliminar con botones accesibles. En **Plantillas de reportes**, Dirección define institución, color, logotipo, bloques permitidos/obligatorios y orientaciones, y publica plantillas institucionales. Los docentes pueden duplicar una plantilla institucional y personalizarla dentro de esos límites.
 
 **Reportes institucionales:** Registro académico, Subdirección y Dirección abren **Reportes institucionales** para generar el consolidado de una sección con todas sus materias, además de notas y asistencia individuales.
 

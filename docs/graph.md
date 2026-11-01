@@ -9,7 +9,7 @@ Graphify CLI oficial (`graphifyy` 0.9.99) está instalado con `uv tool` e integr
 - Grafo persistente: `graphify-out/graph.json`, visualización HTML, reporte, auditoría y wiki.
 - Engram 3.6.0 complementa el grafo con memoria curada entre sesiones bajo el proyecto `teacherapp-2`; no sustituye el análisis estructural.
 
-Actualización estructural vigente: **2026-10-31**, tras CRUD, avisos, navegación y reportes académicos en `feat/reportes-academicos`, mediante `graphify update .` (AST local, sin extracción semántica nueva): **2053 nodos, 5035 aristas y 95 comunidades**, sobre 120 archivos de código detectados. Se actualizaron `graph.json`, `graph.html` y `GRAPH_REPORT.md`. El CLI informó siete archivos sin símbolos y once entradas sin clasificación compatible; también avisó que las etiquetas de comunidades necesitan actualización. Esto no acredita reextracción semántica de los documentos nuevos: para estado y evidencia usar `docs/context/STATE.md` y las fichas de aceptación.
+Actualización estructural vigente: **2026-10-31**, tras CRUD, avisos, navegación y reportes académicos en `feat/reportes-academicos`, mediante `graphify update .` (AST local, sin extracción semántica nueva): **2092 nodos, 5103 aristas y 92 comunidades**, sobre 122 archivos de código detectados. Se actualizaron `graph.json`, `graph.html` y `GRAPH_REPORT.md`. El CLI informó siete archivos sin símbolos y once entradas sin clasificación compatible; también avisó que las etiquetas de comunidades necesitan actualización. Esto no acredita reextracción semántica de los documentos nuevos: para estado y evidencia usar `docs/context/STATE.md` y las fichas de aceptación.
 
 Última reconstrucción semántica completa documentada: **2026-10-30**, después de E1. Resultado histórico verificado:
 

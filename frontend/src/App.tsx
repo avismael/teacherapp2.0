@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileText, GraduationCap, History, Layers,
   LayoutDashboard, LayoutTemplate, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
@@ -19,9 +19,6 @@ import { ContentPlanner } from '@/components/content-planner'
 import { DashboardHome } from '@/components/dashboard-home'
 import { KanbanBoard } from '@/components/kanban-board'
 import { LoginPage } from '@/components/login-page'
-import { OfficeReportCenter } from '@/components/reports/office-report-center'
-import { ReportCenter } from '@/components/reports/report-center'
-import { ReportSettingsPage } from '@/components/reports/report-settings-page'
 import { TeacherHome } from '@/components/teacher-home'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
@@ -64,6 +61,9 @@ type NavItem = {
 }
 
 const SIDEBAR_KEY = 'teacherapp.sidebar.collapsed'
+const ReportCenter = lazy(() => import('@/components/reports/report-center').then(module => ({ default: module.ReportCenter })))
+const OfficeReportCenter = lazy(() => import('@/components/reports/office-report-center').then(module => ({ default: module.OfficeReportCenter })))
+const ReportSettingsPage = lazy(() => import('@/components/reports/report-settings-page').then(module => ({ default: module.ReportSettingsPage })))
 
 export default function App() {
   const { status } = useAuth()
@@ -276,6 +276,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
           </header>
 
           <main id="contenido" className="app-main" tabIndex={-1}>
+            <Suspense fallback={<ViewLoading />}>
             {view === 'dashboard' ? (
               <DashboardHome onOpenAttendance={openAttendance} onNavigate={navigate} />
             ) : view === 'contents' ? (
@@ -318,6 +319,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             ) : (
               <AuditPage />
             )}
+            </Suspense>
           </main>
 
           <footer className="site-footer">
@@ -404,6 +406,13 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       </dialog>}
     </>
   )
+}
+
+function ViewLoading() {
+  return <div className="loading-panel" role="status">
+    <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={24} />
+    <p>Cargando vista…</p>
+  </div>
 }
 
 function NoAccess({ onLogout, leaving }: { onLogout: () => void; leaving: boolean }) {

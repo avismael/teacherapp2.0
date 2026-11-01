@@ -383,7 +383,28 @@ export type ReportKind =
   | 'attendance_section'
   | 'attendance_individual'
 
-export type ReportBlock = 'header' | 'summary' | 'roster' | 'details' | 'signatures' | 'footer'
+export type ReportElementType =
+  | 'header'
+  | 'logo'
+  | 'summary'
+  | 'roster'
+  | 'details'
+  | 'text'
+  | 'spacer'
+  | 'divider'
+  | 'page_break'
+  | 'signatures'
+  | 'footer'
+
+export type ReportElement = {
+  id: string
+  type: ReportElementType
+  content?: string
+  align?: 'left' | 'center' | 'right'
+  size?: number
+  height?: number
+  style?: 'solid' | 'dashed' | 'dotted'
+}
 
 export type ReportConfig = {
   title: string
@@ -391,17 +412,18 @@ export type ReportConfig = {
   institution_name: string
   accent_color: string
   orientation: 'portrait' | 'landscape'
-  blocks: ReportBlock[]
+  blocks: ReportElement[]
   show_gender: boolean
   show_justifications: boolean
 }
 
 export type ReportSettings = {
   institution_name: string
-  allowed_blocks: ReportBlock[]
-  required_blocks: ReportBlock[]
+  allowed_blocks: ReportElementType[]
+  required_blocks: ReportElementType[]
   allowed_orientations: ('portrait' | 'landscape')[]
   accent_color: string
+  logo_url?: string | null
 }
 
 export type ReportTemplate = {
