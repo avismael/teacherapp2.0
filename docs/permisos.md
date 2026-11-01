@@ -25,6 +25,7 @@ Reglas aplicadas:
 - La sesión anónima devuelve 401; una cuenta autenticada sin permiso devuelve 403.
 - Los listados se filtran en el servidor. No se confía en filtros del navegador.
 - Un docente solo es asignable si está activo y tiene el rol `teacher`.
+- En la interfaz, Registro académico solo ve **Estudiantes** y **Matrículas**; el backend conserva la lectura de catálogos/asignaciones necesaria para validar la matrícula. Las demás funciones de ese módulo se definirán después con el centro.
 - Una matrícula activa por estudiante y año; se conserva el historial de matrículas trasladadas o inactivas.
 - El NIE identifica al estudiante y no se comparte entre registros. Dirección/subdirección y Registro académico registran el género (M/F obligatorio) y pueden corregir el de estudiantes existentes.
 

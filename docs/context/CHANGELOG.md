@@ -1,5 +1,13 @@
 # Registro de incrementos
 
+## 2026-10-31 — Navegación administrativa separada
+
+- Panel lateral con grupo **Administración académica** y una vista independiente para Años lectivos, Secciones, Materias, Estudiantes, Matrículas, Asignaciones, Docentes y Auditoría.
+- Registro académico ve solo Estudiantes y Matrículas; docentes no ven administración.
+- Barra móvil con cuatro accesos rápidos + **Más**; hoja accesible con el resto de destinos.
+- Dashboard sin enlace administrativo; cada vista carga solo sus datos.
+- 75 pruebas frontend y build PASS; sin cambios de API ni migraciones.
+
 ## 2026-10-31 — Jerarquía institucional y matrícula
 
 - ADR 0003: Dirección → Subdirección → Registro académico → Docentes.

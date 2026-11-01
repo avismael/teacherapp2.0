@@ -4,6 +4,8 @@
 
 ## Navegación
 
+> **Nota posterior (2026-10-31):** la administración se separó en vistas independientes y la barra móvil usa accesos rápidos + **Más**. La evidencia siguiente corresponde a la navegación anterior; la vigente está en [navegacion-admin](navegacion-admin.md).
+
 **Escritorio.** Se muestra el panel lateral con Inicio, Mis grupos, Contenidos, Tareas personales y, según permisos, Administración. El botón **Contraer menú** redujo el panel a 76 px, guardó `teacherapp.sidebar.collapsed=1` y tras recargar mantuvo el estado. La barra inferior permaneció oculta.
 
 **Móvil (390×844).** El panel lateral se oculta, aparece el encabezado compacto y la **barra inferior** con icono y etiqueta: Inicio, Grupos, Contenidos, Tareas. Coordinación muestra Inicio y Admin. Sin desbordamiento horizontal y con área táctil de 52 px por destino.

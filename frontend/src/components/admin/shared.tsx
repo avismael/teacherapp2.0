@@ -1,0 +1,288 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { LoaderCircle, RefreshCw } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ConfirmDelete } from '@/components/confirm-delete'
+import { ApiError, api, listPath } from '@/lib/api'
+
+export type Option = { value: string; label: string }
+
+export type FieldDef = {
+  name: string
+  label: string
+  type?: 'text' | 'date' | 'password' | 'select'
+  required?: boolean
+  options?: Option[]
+  valueType?: 'string' | 'number'
+  placeholder?: string
+  autoComplete?: string
+}
+
+export type Identified = { id: number }
+
+export type LoadState<T> =
+  | { kind: 'loading' }
+  | { kind: 'ready'; data: T }
+  | { kind: 'error'; message: string }
+
+export function describeError(cause: unknown) {
+  return cause instanceof ApiError
+    ? cause.message
+    : 'No pudimos completar la operación. Inténtalo de nuevo.'
+}
+
+export async function loadResource<T>(path: string): Promise<{ results: T[] }> {
+  const results: T[] = []
+  let next: string | null = listPath(path)
+  while (next) {
+    const page: { results: T[]; next?: string | null } = await api.get(next)
+    results.push(...page.results)
+    if (page.next) {
+      const url: URL = new URL(page.next, window.location.origin)
+      next = url.pathname.replace(/^\/api\//, '') + url.search
+    } else next = null
+  }
+  return { results }
+}
+
+export function useLoader<T>(loader: () => Promise<T>) {
+  const [state, setState] = useState<LoadState<T>>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    setState({ kind: 'loading' })
+    loader()
+      .then(data => { if (active) setState({ kind: 'ready', data }) })
+      .catch(cause => { if (active) setState({ kind: 'error', message: describeError(cause) }) })
+    return () => { active = false }
+  }, [loader, attempt])
+  return { state, reload: () => setAttempt(value => value + 1) }
+}
+
+export function AdminPage({ kicker, title, description, children }: {
+  kicker: string; title: string; description: string; children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section className="content-section" aria-labelledby={id}>
+      <div className="section-intro">
+        <div>
+          <p className="section-kicker">{kicker}</p>
+          <h2 id={id}>{title}</h2>
+        </div>
+        <p>{description}</p>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export function AdminLoading({ message }: { message: string }) {
+  return (
+    <div className="loading-panel" role="status">
+      <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={24} />
+      <p>{message}</p>
+    </div>
+  )
+}
+
+export function AdminError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <Alert
+      variant="danger"
+      title="No pudimos cargar la información"
+      action={<Button variant="outline" onClick={onRetry}><RefreshCw aria-hidden="true" />Reintentar</Button>}
+    >
+      <p>{message}</p>
+    </Alert>
+  )
+}
+
+export type ResourcePanelProps<T extends Identified> = {
+  title: string
+  description: string
+  endpoint: string
+  fields: FieldDef[]
+  items: T[]
+  renderPrimary: (item: T) => string
+  renderMeta?: (item: T) => string[]
+  canCreate: boolean
+  canEdit?: boolean
+  onSaved: () => void
+  emptyText: string
+  hint?: string
+  action?: (item: T) => ReactNode
+}
+
+export function ResourcePanel<T extends Identified>({
+  title,
+  description,
+  endpoint,
+  fields,
+  items,
+  renderPrimary,
+  renderMeta,
+  canCreate,
+  canEdit,
+  onSaved,
+  emptyText,
+  hint,
+  action,
+}: ResourcePanelProps<T>) {
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState<T | null>(null)
+  const firstField = useRef<HTMLInputElement | HTMLSelectElement | null>(null)
+  const savingLock = useRef(false)
+  const prefix = useId()
+  const canManage = canEdit ?? canCreate
+
+  function update(name: string, value: string) {
+    setValues(current => ({ ...current, [name]: value }))
+    setError(null)
+    setSuccess(false)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (savingLock.current) return
+    setError(null)
+    setSuccess(false)
+    const payload: Record<string, unknown> = {}
+    for (const field of fields) {
+      const raw = (values[field.name] ?? '').trim()
+      if (!raw) {
+        if (editing && field.type === 'password') continue
+        if (field.required) {
+          setError(`Completa «${field.label}».`)
+          return
+        }
+        if (editing) payload[field.name] = field.type === 'date' ? null : ''
+        continue
+      }
+      payload[field.name] = field.valueType === 'number' ? Number(raw) : raw
+    }
+    setSaving(true)
+    savingLock.current = true
+    try {
+      if (editing) await api.patch(`${endpoint}${editing.id}/`, payload)
+      else await api.post(endpoint, payload)
+      setValues({})
+      setEditing(null)
+      setSuccess(true)
+      onSaved()
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.fields) {
+        const labels = new Map(fields.map(field => [field.name, field.label]))
+        const details = Object.entries(cause.fields)
+          .map(([name, messages]) => `${labels.get(name) ?? name}: ${messages.join(' ')}`)
+          .join(' ')
+        setError(details || cause.message)
+      } else {
+        setError(describeError(cause))
+      }
+    } finally {
+      setSaving(false)
+      savingLock.current = false
+    }
+  }
+
+  function edit(item: T) {
+    const source = item as unknown as Record<string, unknown>
+    setEditing(item)
+    setValues(Object.fromEntries(fields.map(field => [
+      field.name,
+      field.type === 'password' || source[field.name] == null || source[field.name] === 'unspecified'
+        ? '' : String(source[field.name]),
+    ])))
+    setError(null); setSuccess(false)
+    window.setTimeout(() => firstField.current?.focus(), 0)
+  }
+
+  return (
+    <article className="resource-panel">
+      <div className="resource-heading">
+        <h3>{title}</h3>
+        <Badge>{items.length}</Badge>
+      </div>
+      <p className="resource-description">{description}</p>
+
+      {(canCreate || (canManage && editing)) ? (
+        <form className="resource-form" onSubmit={handleSubmit} noValidate>
+          {editing && <Alert variant="info" className="alert-form">Editando: {renderPrimary(editing)}</Alert>}
+          {fields.map((field, index) => {
+            const id = `${prefix}-${field.name}`
+            return (
+              <div className="field" key={field.name}>
+                <label htmlFor={id}>{editing && field.type === 'password' ? 'Nueva contraseña (opcional)' : field.label}{field.required && !(editing && field.type === 'password') && <span aria-hidden="true"> *</span>}</label>
+                {field.type === 'select' ? (
+                  <select
+                    ref={element => { if (index === 0) firstField.current = element }}
+                    id={id}
+                    value={values[field.name] ?? ''}
+                    onChange={event => update(field.name, event.target.value)}
+                    disabled={saving}
+                    required={field.required}
+                  >
+                    <option value="">Selecciona…</option>
+                    {editing && values[field.name] && !(field.options ?? []).some(option => String(option.value) === values[field.name]) && <option value={values[field.name]}>Valor actual (#{values[field.name]})</option>}
+                    {(field.options ?? []).map(option => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    ref={element => { if (index === 0) firstField.current = element }}
+                    id={id}
+                    type={field.type ?? 'text'}
+                    value={values[field.name] ?? ''}
+                    onChange={event => update(field.name, event.target.value)}
+                    disabled={saving}
+                    required={field.required && !(editing && field.type === 'password')}
+                    placeholder={field.placeholder}
+                    autoComplete={field.autoComplete ?? 'off'}
+                  />
+                )}
+              </div>
+            )
+          })}
+          {error && <Alert variant="danger" className="alert-form">{error}</Alert>}
+          {success && <Alert variant="success" className="alert-form">Registro guardado.</Alert>}
+          <Button type="submit" disabled={saving}>
+            {saving && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
+            {saving ? 'Guardando…' : editing ? 'Guardar cambios' : `Agregar a ${title.toLowerCase()}`}
+          </Button>
+          {editing && <Button variant="outline" disabled={saving} onClick={() => { setEditing(null); setValues({}); setError(null); setSuccess(false) }}>Cancelar edición</Button>}
+        </form>
+      ) : (
+        <p className="resource-hint">{hint ?? 'Tu rol puede consultar este listado, pero no crear registros.'}</p>
+      )}
+
+      {items.length === 0 ? (
+        <p className="record-empty">{emptyText}</p>
+      ) : (
+        <ul className="record-list">
+          {items.map(item => (
+            <li className="record" key={item.id}>
+              <div className="record-main">
+                <strong>{renderPrimary(item)}</strong>
+                {renderMeta && <span>{renderMeta(item).filter(Boolean).join(' · ')}</span>}
+              </div>
+              {action?.(item)}
+              {canManage && <div className="kanban-controls">
+                <Button variant="outline" disabled={saving} aria-label={`Editar ${renderPrimary(item)}`} onClick={() => edit(item)}>Editar</Button>
+                <ConfirmDelete label={renderPrimary(item)} disabled={saving} onDelete={() => api.delete(`${endpoint}${item.id}/`)} onDeleted={() => {
+                  if (editing?.id === item.id) { setEditing(null); setValues({}) }
+                  setError(null); setSuccess(true); onSaved()
+                }} />
+              </div>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  )
+}

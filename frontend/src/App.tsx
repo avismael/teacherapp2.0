@@ -1,10 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, GraduationCap, LayoutDashboard, ListTodo, LoaderCircle, LogOut,
-  PanelLeftClose, PanelLeftOpen, ShieldAlert, ShieldCheck, Users,
-  type LucideIcon,
+  BookOpen, CalendarDays, ClipboardList, GraduationCap, History, Layers, LayoutDashboard,
+  ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen,
+  ShieldAlert, UserPlus, UserRound, Users, X, type LucideIcon,
 } from 'lucide-react'
-import { AdminHome } from '@/components/admin-home'
+import {
+  AcademicYearsPage,
+  AssignmentsPage,
+  AuditPage,
+  EnrollmentsPage,
+  SectionsPage,
+  StudentsPage,
+  SubjectsPage,
+  TeachersPage,
+} from '@/components/admin/pages'
 import { ContentPlanner } from '@/components/content-planner'
 import { DashboardHome } from '@/components/dashboard-home'
 import { KanbanBoard } from '@/components/kanban-board'
@@ -21,13 +30,28 @@ const ROLE_LABELS: Record<Role, string> = {
   teacher: 'Docente',
 }
 
-type View = 'dashboard' | 'groups' | 'admin' | 'contents' | 'tasks'
+type View =
+  | 'dashboard'
+  | 'groups'
+  | 'contents'
+  | 'tasks'
+  | 'admin-years'
+  | 'admin-sections'
+  | 'admin-subjects'
+  | 'admin-students'
+  | 'admin-enrollments'
+  | 'admin-assignments'
+  | 'admin-teachers'
+  | 'admin-audit'
+
+type NavGroup = 'teaching' | 'admin'
 
 type NavItem = {
   view: View
   label: string
   short: string
   icon: LucideIcon
+  group?: NavGroup
 }
 
 const SIDEBAR_KEY = 'teacherapp.sidebar.collapsed'
@@ -57,28 +81,72 @@ function AuthenticatedApp() {
 
 function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Promise<void> }) {
   const isTeacher = user.roles.includes('teacher')
-  const hasAdmin = Object.values(user.permissions).some(Boolean)
+  const isCoordination = user.roles.some(role => role === 'director' || role === 'subdirector')
+  const isRegistrar = user.roles.includes('secretary')
   const [view, setView] = useState<View>('dashboard')
   const [leaving, setLeaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [attendanceTarget, setAttendanceTarget] = useState<{
     assignment: number; date: string; shift: string
   } | null>(null)
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(SIDEBAR_KEY) === '1' } catch { return false }
   })
+  const moreButton = useRef<HTMLButtonElement>(null)
+  const moreDialog = useRef<HTMLDialogElement>(null)
 
-  const items: NavItem[] = [
-    { view: 'dashboard', label: 'Inicio', short: 'Inicio', icon: LayoutDashboard },
-    ...(isTeacher ? [
-      { view: 'groups' as View, label: 'Mis grupos', short: 'Grupos', icon: Users },
-      { view: 'contents' as View, label: 'Contenidos', short: 'Contenidos', icon: BookOpen },
-      { view: 'tasks' as View, label: 'Tareas personales', short: 'Tareas', icon: ListTodo },
-    ] : []),
-    ...(hasAdmin ? [
-      { view: 'admin' as View, label: 'Administración', short: 'Admin', icon: ShieldCheck },
-    ] : []),
+  const teachingItems: NavItem[] = isTeacher ? [
+    { view: 'groups', label: 'Mis grupos', short: 'Grupos', icon: Users, group: 'teaching' },
+    { view: 'contents', label: 'Contenidos', short: 'Contenidos', icon: BookOpen, group: 'teaching' },
+    { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
+  ] : []
+
+  const allAdminItems: NavItem[] = [
+    { view: 'admin-years', label: 'Años lectivos', short: 'Años', icon: CalendarDays, group: 'admin' },
+    { view: 'admin-sections', label: 'Secciones', short: 'Secciones', icon: Layers, group: 'admin' },
+    { view: 'admin-subjects', label: 'Materias', short: 'Materias', icon: BookOpen, group: 'admin' },
+    { view: 'admin-students', label: 'Estudiantes', short: 'Estudiantes', icon: UserRound, group: 'admin' },
+    { view: 'admin-enrollments', label: 'Matrículas', short: 'Matrículas', icon: UserPlus, group: 'admin' },
+    { view: 'admin-assignments', label: 'Asignaciones', short: 'Asignaciones', icon: ClipboardList, group: 'admin' },
+    { view: 'admin-teachers', label: 'Docentes', short: 'Docentes', icon: Users, group: 'admin' },
+    { view: 'admin-audit', label: 'Auditoría de eliminaciones', short: 'Auditoría', icon: History, group: 'admin' },
   ]
+  const adminItems = isCoordination
+    ? allAdminItems
+    : isRegistrar
+      ? allAdminItems.filter(item => item.view === 'admin-students' || item.view === 'admin-enrollments')
+      : []
+  const hasAdmin = adminItems.length > 0
+  const allItems: NavItem[] = [
+    { view: 'dashboard', label: 'Inicio', short: 'Inicio', icon: LayoutDashboard },
+    ...teachingItems,
+    ...adminItems,
+  ]
+  const find = (candidate: View) => allItems.find(item => item.view === candidate)
+  const quickItems: NavItem[] = isTeacher && hasAdmin
+    ? [find('dashboard'), find('groups'), find('contents'), find('admin-students')].filter((item): item is NavItem => Boolean(item))
+    : isTeacher
+      ? [find('dashboard'), find('groups'), find('contents'), find('tasks')].filter((item): item is NavItem => Boolean(item))
+      : isCoordination
+        ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-assignments')].filter((item): item is NavItem => Boolean(item))
+        : isRegistrar
+          ? [find('dashboard'), find('admin-students'), find('admin-enrollments')].filter((item): item is NavItem => Boolean(item))
+          : [find('dashboard')].filter((item): item is NavItem => Boolean(item))
+  const hiddenItems = allItems.filter(item => !quickItems.some(quick => quick.view === item.view))
+  const moreIsActive = hiddenItems.some(item => item.view === view)
+
+  useEffect(() => {
+    if (!moreOpen) return
+    const dialog = moreDialog.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+    return () => {
+      if (dialog.open && typeof dialog.close === 'function') dialog.close()
+      moreButton.current?.focus()
+    }
+  }, [moreOpen])
 
   function toggleCollapsed() {
     setCollapsed(value => {
@@ -94,10 +162,26 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   }
 
   function navigate(next: View) {
+    setMoreOpen(false)
     if (next === view) return
     if (!canLeave()) return
     setView(next)
     if (next !== 'groups') setAttendanceTarget(null)
+  }
+
+  function navButton(item: NavItem) {
+    const Icon = item.icon
+    return <button
+      key={item.view}
+      type="button"
+      className={`sidebar-item${view === item.view ? ' is-active' : ''}`}
+      aria-current={view === item.view ? 'page' : undefined}
+      title={item.label}
+      onClick={() => navigate(item.view)}
+    >
+      <Icon aria-hidden="true" size={20} />
+      <span className="sidebar-label">{item.label}</span>
+    </button>
   }
 
   function openAttendance(assignment: number, date: string, shift: string) {
@@ -133,20 +217,15 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             </div>
           </div>
           <nav className="sidebar-nav" aria-label="Módulos">
-            {items.map(item => {
-              const Icon = item.icon
-              return <button
-                key={item.view}
-                type="button"
-                className={`sidebar-item${view === item.view ? ' is-active' : ''}`}
-                aria-current={view === item.view ? 'page' : undefined}
-                title={item.label}
-                onClick={() => navigate(item.view)}
-              >
-                <Icon aria-hidden="true" size={20} />
-                <span className="sidebar-label">{item.label}</span>
-              </button>
-            })}
+            {navButton(find('dashboard') as NavItem)}
+            {teachingItems.length > 0 && <div className="sidebar-section">
+              <p className="sidebar-section-title">Docencia</p>
+              {teachingItems.map(navButton)}
+            </div>}
+            {adminItems.length > 0 && <div className="sidebar-section">
+              <p className="sidebar-section-title">Administración académica</p>
+              {adminItems.map(navButton)}
+            </div>}
           </nav>
           <div className="sidebar-footer">
             <div className="sidebar-user">
@@ -197,8 +276,22 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
                 initialDate={attendanceTarget?.date}
                 initialShift={attendanceTarget?.shift}
               />
+            ) : view === 'admin-years' ? (
+              <AcademicYearsPage permissions={user.permissions} />
+            ) : view === 'admin-sections' ? (
+              <SectionsPage permissions={user.permissions} />
+            ) : view === 'admin-subjects' ? (
+              <SubjectsPage permissions={user.permissions} />
+            ) : view === 'admin-students' ? (
+              <StudentsPage permissions={user.permissions} />
+            ) : view === 'admin-enrollments' ? (
+              <EnrollmentsPage permissions={user.permissions} />
+            ) : view === 'admin-assignments' ? (
+              <AssignmentsPage permissions={user.permissions} />
+            ) : view === 'admin-teachers' ? (
+              <TeachersPage permissions={user.permissions} />
             ) : (
-              <AdminHome permissions={user.permissions} />
+              <AuditPage />
             )}
           </main>
 
@@ -210,7 +303,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       </div>
 
       <nav className="app-bottom-nav" aria-label="Módulos móvil">
-        {items.slice(0, 5).map(item => {
+        {quickItems.map(item => {
           const Icon = item.icon
           return <button
             key={item.view}
@@ -223,7 +316,67 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             <span>{item.short}</span>
           </button>
         })}
+        {hiddenItems.length > 0 && <button
+          ref={moreButton}
+          type="button"
+          className={`bottom-nav-item${moreIsActive ? ' is-active' : ''}`}
+          aria-current={moreIsActive ? 'page' : undefined}
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen(true)}
+        >
+          <MenuIcon aria-hidden="true" size={22} />
+          <span>Más</span>
+        </button>}
       </nav>
+      {moreOpen && <dialog
+        ref={moreDialog}
+        className="mobile-more"
+        aria-labelledby="mobile-more-title"
+        onCancel={event => { event.preventDefault(); setMoreOpen(false) }}
+        onClose={() => setMoreOpen(false)}
+        onClick={event => { if (event.target === event.currentTarget) setMoreOpen(false) }}
+      >
+        <header className="mobile-more-head">
+          <div>
+            <p className="section-kicker">Módulos</p>
+            <h2 id="mobile-more-title">Más opciones</h2>
+          </div>
+          <Button variant="ghost" onClick={() => setMoreOpen(false)} aria-label="Cerrar menú"><X aria-hidden="true" /></Button>
+        </header>
+        {hiddenItems.some(item => item.group === 'teaching') && <section className="mobile-more-section">
+          <h3>Docencia</h3>
+          {hiddenItems.filter(item => item.group === 'teaching').map(item => {
+            const Icon = item.icon
+            return <button
+              key={item.view}
+              type="button"
+              className={`mobile-more-item${view === item.view ? ' is-active' : ''}`}
+              aria-current={view === item.view ? 'page' : undefined}
+              onClick={() => navigate(item.view)}
+            >
+              <Icon aria-hidden="true" size={20} />
+              <span>{item.label}</span>
+            </button>
+          })}
+        </section>}
+        {hiddenItems.some(item => item.group === 'admin') && <section className="mobile-more-section">
+          <h3>Administración académica</h3>
+          {hiddenItems.filter(item => item.group === 'admin').map(item => {
+            const Icon = item.icon
+            return <button
+              key={item.view}
+              type="button"
+              className={`mobile-more-item${view === item.view ? ' is-active' : ''}`}
+              aria-current={view === item.view ? 'page' : undefined}
+              onClick={() => navigate(item.view)}
+            >
+              <Icon aria-hidden="true" size={20} />
+              <span>{item.label}</span>
+            </button>
+          })}
+        </section>}
+      </dialog>}
     </>
   )
 }

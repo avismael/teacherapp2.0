@@ -72,7 +72,7 @@ function Progress({ completed, total }: { completed: number; total: number }) {
 
 export function DashboardHome({ onOpenAttendance, onNavigate }: {
   onOpenAttendance: (assignment: number, date: string, shift: string) => void
-  onNavigate: (view: 'groups' | 'contents' | 'admin') => void
+  onNavigate: (view: 'groups' | 'contents') => void
 }) {
   const [date, setDate] = useState(todayIso)
   const [shift, setShift] = useState(currentShift)
@@ -378,7 +378,6 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
                 <div className="dashboard-row-side"><Badge variant={item.missing ? 'development' : 'success'}>{item.captured}/{item.total}</Badge></div>
               </li>)}
             </ul>}
-            <Button variant="ghost" onClick={() => onNavigate('admin')}>Abrir administración <ArrowRight aria-hidden="true" /></Button>
           </article>
         </div>
       </>}

@@ -169,6 +169,7 @@ describe('Dashboard', () => {
     expect(screen.getByText('4 notas pendientes')).toBeInTheDocument()
     expect(screen.getByText('Períodos abiertos')).toBeInTheDocument()
     expect(screen.getByText('Completa')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir administración/ })).not.toBeInTheDocument()
     const tables = screen.getAllByRole('table')
     expect(tables.length).toBeGreaterThan(1)
     expect(tables.some(table => table.textContent?.includes('No especificado'))).toBe(true)

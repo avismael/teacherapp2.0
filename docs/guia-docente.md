@@ -4,7 +4,9 @@
 
 ## Inicio y navegación
 
-Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. En móvil, usa la **barra inferior** con Inicio, Grupos, Contenidos, Tareas o Administración según tu rol.
+Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. Las opciones administrativas están agrupadas en **Administración académica**, cada una en su propio apartado.
+
+En móvil, la **barra inferior** muestra hasta cuatro accesos rápidos y **Más**. **Más** abre el resto de destinos con su estado activo; en escritorio todos están visibles en el panel lateral.
 
 **Inicio (docente):** muestra la asistencia de hoy con tarjetas de Presentes/Ausentes/Permisos/Escapes/Pendientes y su desglose **M/F**, además del total de estudiantes y secciones, el detalle por sección, los contenidos en desarrollo y las notas pendientes. Cambia la fecha o el turno para revisar otro momento. **Tomar asistencia** abre la jornada en esa fecha y turno.
 
@@ -22,9 +24,9 @@ Entre con el usuario y la contraseña que le entregue coordinación. La pantalla
 
 **Docente:** después de entrar verá **Inicio**; abre **Mis grupos** para ver sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
 
-**Registro académico:** en «Estudiantes y matrículas» registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); luego cree la matrícula eligiendo sección. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
+**Registro académico:** en **Estudiantes** registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); en **Matrículas** elija estudiante, sección y estado. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
 
-**Dirección/subdirección:** además de preparar «Catálogos», «Asignaciones» y «Docentes», pueden realizar las mismas tareas de estudiantes y matrículas que Registro académico. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
+**Dirección/subdirección:** en el panel lateral tienen **Años lectivos**, **Secciones**, **Materias**, **Estudiantes**, **Matrículas**, **Asignaciones**, **Docentes** y **Auditoría de eliminaciones**. Cada opción abre su propia vista; Registro académico solo ve Estudiantes y Matrículas. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
 
 La jerarquía aprobada es **Dirección → Subdirección → Registro académico → Docentes**. Docentes solo consultan su ámbito y reportan discrepancias.
 
@@ -32,7 +34,7 @@ Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordina
 
 ## Editar y dar de baja registros
 
-En Administración, **Editar** precarga los datos; **Guardar cambios** confirma PATCH y **Cancelar edición** descarta el formulario. Al editar docente, deje la nueva contraseña vacía para conservarla. Dirección, Subdirección y Registro académico pueden corregir los datos completos del estudiante, **Retirar/Reactivar matrícula** y crear una nueva para un traslado; coordinación puede **Desactivar/Activar docente**.
+En cada apartado de **Administración académica**, **Editar** precarga los datos; **Guardar cambios** confirma PATCH y **Cancelar edición** descarta el formulario. Al editar docente, deje la nueva contraseña vacía para conservarla. Dirección, Subdirección y Registro académico pueden corregir los datos completos del estudiante, **Retirar/Reactivar matrícula** y crear una nueva para un traslado; coordinación puede **Desactivar/Activar docente**.
 
 **Eliminar** pide confirmación y solo funciona en registros sin dependencias. Si aparece un bloqueo, lea sus motivos y use retiro, desactivación o archivo según el caso. En Notas puede editar períodos y evaluaciones y eliminar solo los vacíos/abiertos; una rúbrica valorada conserva su historia. Eliminar recuperación conserva las notas originales. Tareas permiten eliminación definitiva; contenidos solo si no tienen hijos ni seguimiento en ninguna sección. Los programas completos y la asistencia no se eliminan. Dirección/subdirección consultan **Auditoría de eliminaciones**; tareas y contenidos privados no aparecen allí.
 

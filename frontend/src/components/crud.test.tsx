@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AdminHome } from './admin-home'
+import { StudentsPage, SubjectsPage, TeachersPage } from './admin/pages'
 import { ConfirmDelete } from './confirm-delete'
 import { ApiError } from '@/lib/api'
 
@@ -47,10 +47,8 @@ describe('CRUD seguro', () => {
     })
     vi.stubGlobal('fetch', fetch)
     const user = userEvent.setup()
-    render(<AdminHome permissions={permissions} />)
-    await screen.findByRole('tab', { name: 'Docentes' })
-    await user.click(screen.getByRole('tab', { name: 'Docentes' }))
-    await user.click(screen.getByRole('button', { name: 'Editar Ana Docente' }))
+    render(<TeachersPage permissions={permissions} />)
+    await user.click(await screen.findByRole('button', { name: 'Editar Ana Docente' }))
     expect(screen.getByLabelText(/Usuario/)).toHaveValue('profesor')
     expect(screen.getByLabelText('Nueva contraseña (opcional)')).toHaveValue('')
     await user.clear(screen.getByLabelText(/Nombres/))
@@ -73,20 +71,12 @@ describe('CRUD seguro', () => {
     })
     vi.stubGlobal('fetch', fetch)
     const user = userEvent.setup()
-    render(<AdminHome permissions={permissions} />)
+    render(<SubjectsPage permissions={permissions} />)
     await user.click(await screen.findByRole('button', { name: 'Eliminar Segunda página' }))
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(0)
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar eliminación' }))
     await waitFor(() => expect(screen.queryByText('Segunda página')).not.toBeInTheDocument())
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1)
-  })
-
-  it('registro académico consulta catálogos sin edición ni auditoría de coordinación', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (path: unknown) => json({ results: String(path).includes('/subjects/') ? [{ id: 1, name: 'Materia' }] : [], next: null })))
-    render(<AdminHome permissions={{ ...permissions, manage_catalogs: false, manage_teachers: false, manage_assignments: false }} />)
-    await screen.findByText('Materia')
-    expect(screen.queryByRole('button', { name: 'Eliminar Materia' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Auditoría de eliminaciones' })).not.toBeInTheDocument()
   })
 
   it('muestra acciones de estudiantes cuando manage_enrollments está activo', async () => {
@@ -98,9 +88,7 @@ describe('CRUD seguro', () => {
       results: String(path).includes('/students/') ? [student] : [],
       next: null,
     })))
-    const user = userEvent.setup()
-    render(<AdminHome permissions={{ ...permissions, manage_catalogs: false, manage_teachers: false, manage_assignments: false }} />)
-    await user.click(await screen.findByRole('tab', { name: 'Estudiantes y matrículas' }))
+    render(<StudentsPage permissions={{ ...permissions, manage_catalogs: false, manage_teachers: false, manage_assignments: false }} />)
     expect(await screen.findByRole('button', { name: 'Editar Estudiante Permiso' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Eliminar Estudiante Permiso' })).toBeInTheDocument()
   })

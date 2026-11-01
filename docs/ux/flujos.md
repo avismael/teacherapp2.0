@@ -4,8 +4,8 @@ Diseño previsto en español, con contexto de año/sección/materia visible. Mos
 
 ## Estructura de navegación
 
-- **Escritorio:** panel lateral plegable con Inicio, Mis grupos, Contenidos, Tareas personales y Administración según permisos. El estado plegado se recuerda.
-- **Móvil:** barra inferior con iconos y etiqueta corta, área táctil mínima de 44 px y respeto al área segura; máximo cinco destinos.
+- **Escritorio:** panel lateral plegable con Inicio; Docencia (Mis grupos, Contenidos, Tareas personales); y Administración académica (Años lectivos, Secciones, Materias, Estudiantes, Matrículas, Asignaciones, Docentes y Auditoría de eliminaciones) según permisos. Cada opción abre una vista independiente y el estado plegado se recuerda.
+- **Móvil:** barra inferior con hasta cuatro accesos rápidos y **Más**, iconos y etiqueta corta, área táctil mínima de 44 px y respeto al área segura; máximo cinco destinos. **Más** lista los destinos ocultos, agrupados y con estado activo.
 - **Inicio:** resumen accionable del día (asistencia, contenidos, notas y, para coordinación, totales y alertas).
 
 | Entrega | Recorrido usable | Estado alternativo obligatorio |
