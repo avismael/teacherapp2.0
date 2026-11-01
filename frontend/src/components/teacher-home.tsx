@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +12,7 @@ import type {
   Assignment,
   AssignmentReport,
   AssignmentResults,
+  AttendanceJustification,
   AttendanceSession,
   AttendanceStatus,
   ClosureAuditEntry,
@@ -467,9 +468,21 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
   const [saveResult, setSaveResult] = useState<'idle' | 'saved' | 'error' | 'conflict'>('idle')
   const [saveMessage, setSaveMessage] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
+  const [justifications, setJustifications] = useState<Record<number, AttendanceJustification>>({})
   const copyTimer = useRef<number | null>(null)
   const saveLock = useRef(false)
   const dirty = !sameDraft(draft, baseline)
+
+  const loadJustifications = useCallback(async (sessionId: number) => {
+    try {
+      const rows = await api.get<AttendanceJustification[]>(
+        `attendance-justifications/?session=${sessionId}`,
+      )
+      setJustifications(Object.fromEntries(rows.map(row => [row.enrollment, row])))
+    } catch {
+      setJustifications({})
+    }
+  }, [])
 
   useEffect(() => () => {
     if (copyTimer.current) window.clearTimeout(copyTimer.current)
@@ -499,6 +512,8 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
             session,
           },
         })
+        if (session) void loadJustifications(session.id)
+        else setJustifications({})
       })
       .catch(cause => {
         if (active) setState({ kind: 'error', message: describeError(cause) })
@@ -506,7 +521,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
     return () => {
       active = false
     }
-  }, [assignment.academic_year, assignment.id, attempt, date, shift])
+  }, [assignment.academic_year, assignment.id, attempt, date, shift, loadJustifications])
 
   useEffect(() => {
     if (!dirty) return
@@ -568,6 +583,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       setState({ kind: 'ready', data: { ...state.data, session } })
       setSaveResult('saved')
       setSaveMessage('Asistencia guardada y confirmada por el servidor.')
+      void loadJustifications(session.id)
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
         setSaveResult('conflict')
@@ -801,6 +817,16 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
                     })}
                   </div>
                 </fieldset>
+                {draft[enrollment.id] === 'permission' && <div className="attendance-justification-row">
+                  {state.data.session
+                    ? <JustificationControl
+                        sessionId={state.data.session.id}
+                        enrollment={enrollment}
+                        justification={justifications[enrollment.id]}
+                        onChanged={() => void loadJustifications(state.data.session!.id)}
+                      />
+                    : <p className="panel-note">Guarda la asistencia para adjuntar el justificante del permiso.</p>}
+                </div>}
               </li>
             ))}
           </ol>
@@ -840,6 +866,90 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       <p className="panel-note">Solo se muestran matrículas activas de tu asignación. Si detectas una discrepancia, repórtala a coordinación.</p>
     </section>
   )
+}
+
+function JustificationControl({ sessionId, enrollment, justification, onChanged }: {
+  sessionId: number
+  enrollment: Enrollment
+  justification?: AttendanceJustification
+  onChanged: () => void
+}) {
+  const [file, setFile] = useState<File | null>(null)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function upload(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!file) {
+      setError('Selecciona la imagen del justificante.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    const form = new FormData()
+    form.append('session', String(sessionId))
+    form.append('enrollment', String(enrollment.id))
+    form.append('file', file)
+    form.append('note', note)
+    try {
+      await api.upload<AttendanceJustification>('attendance-justifications/', form)
+      setFile(null)
+      setNote('')
+      onChanged()
+    } catch (cause) {
+      setError(describeError(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function validate() {
+    if (!justification) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.patch(`attendance-justifications/${justification.id}/`, { status: 'validated' })
+      onChanged()
+    } catch (cause) {
+      setError(describeError(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function download() {
+    if (!justification) return
+    void api.download(
+      `attendance-justifications/${justification.id}/file/`,
+      justification.file_name ?? 'justificante',
+    ).catch(cause => setError(describeError(cause)))
+  }
+
+  return <div className="justification-panel">
+    <div className="justification-head">
+      <strong>Justificante del permiso</strong>
+      <Badge variant={justification?.status === 'validated' ? 'success' : 'development'}>
+        {justification?.status_label ?? 'Permiso provisional'}
+      </Badge>
+    </div>
+    {justification ? <>
+      <p className="justification-meta">
+        {justification.file_name ?? 'Archivo adjunto'}
+        {justification.uploaded_by_name ? ` · Cargado por ${justification.uploaded_by_name}` : ''}
+        {justification.validated_by_name ? ` · Validado por ${justification.validated_by_name}` : ''}
+      </p>
+      <div className="kanban-controls">
+        <Button variant="outline" onClick={download} disabled={busy}>Ver archivo</Button>
+        {justification.status !== 'validated' && <Button onClick={() => void validate()} disabled={busy}>Validar</Button>}
+      </div>
+    </> : <form className="justification-form" onSubmit={upload}>
+      <label>Imagen del justificante<input type="file" accept="image/*" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={busy} /></label>
+      <input value={note} onChange={event => setNote(event.target.value)} placeholder="Motivo (opcional)" maxLength={2000} disabled={busy} />
+      <Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Adjuntar justificante'}</Button>
+    </form>}
+    {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
+  </div>
 }
 
 /* E3 — notas */

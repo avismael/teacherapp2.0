@@ -1,5 +1,13 @@
 # Registro de incrementos
 
+## 2026-10-31 — Reportes académicos y diseñador
+
+- Centro de reportes docente/oficina con notas y asistencia, de sección e individuales.
+- Justificantes de permiso con imagen, estado provisional/pendiente/validado y validación docente.
+- Porcentaje de asistencia aprobado y resultados preliminares cuando falta justificación.
+- Exportaciones PDF, Markdown y Excel; plantillas institucionales de Dirección y personales docentes.
+- 213 pruebas backend y 79 frontend PASS; sin cambios de esquema pendientes.
+
 ## 2026-10-31 — Navegación docente por módulos
 
 - Mis grupos muestra solo tarjetas; Asistencia, Notas y Reportes tienen apartados propios con selector de grupo.

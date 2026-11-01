@@ -1,5 +1,7 @@
 # Contrato E5 — reportes y cierres
 
+El centro de reportes ampliado (cuatro tipos, exportaciones PDF/Markdown/Excel, justificantes y diseñador) está en [API reportes](api-reportes.md).
+
 Contrato implementado sobre la sesión/CSRF y convenciones de [API E1](api-e1.md)–[E4](api-e4.md). Base `/api/`, barra final obligatoria, cookies same-origin y `X-CSRFToken` en escrituras. Campos JSON en inglés; interfaz y errores en español. Reglas aprobadas en [reglas-academicas.md](reglas-academicas.md#reportes-y-cierres-e5-aprobada).
 
 ## Cierre (por período de una materia)

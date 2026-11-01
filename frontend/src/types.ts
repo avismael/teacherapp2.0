@@ -376,3 +376,78 @@ export type DashboardResponse = {
     }
   } | null
 }
+
+export type ReportKind =
+  | 'notes_section'
+  | 'notes_individual'
+  | 'attendance_section'
+  | 'attendance_individual'
+
+export type ReportBlock = 'header' | 'summary' | 'roster' | 'details' | 'signatures' | 'footer'
+
+export type ReportConfig = {
+  title: string
+  subtitle: string
+  institution_name: string
+  accent_color: string
+  orientation: 'portrait' | 'landscape'
+  blocks: ReportBlock[]
+  show_gender: boolean
+  show_justifications: boolean
+}
+
+export type ReportSettings = {
+  institution_name: string
+  allowed_blocks: ReportBlock[]
+  required_blocks: ReportBlock[]
+  allowed_orientations: ('portrait' | 'landscape')[]
+  accent_color: string
+}
+
+export type ReportTemplate = {
+  id: number
+  name: string
+  kind: ReportKind
+  is_institutional: boolean
+  config: ReportConfig
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ReportPayload = {
+  kind: ReportKind
+  section?: { id: number; name: string; academic_year_name: string }
+  assignment?: { id: number; subject_name: string; section_name: string; academic_year_name: string }
+  periods?: { id: number; name: string; closed: boolean; complete: boolean }[]
+  assignments?: { id: number; subject_name: string }[]
+  students?: Record<string, any>[]
+  student?: Record<string, any>
+  summary?: Record<string, any>
+  sessions?: Record<string, any>[]
+  generated_at?: string
+  rule_version?: number
+}
+
+export type ReportDataResponse = {
+  report: ReportPayload
+  config: ReportConfig
+  template: ReportTemplate | null
+  templates: ReportTemplate[]
+}
+
+export type AttendanceJustification = {
+  id: number
+  session: number
+  enrollment: number
+  student_name: string
+  student_nie: string
+  status: 'pending' | 'uploaded' | 'validated'
+  status_label: string
+  note: string
+  file_name: string | null
+  uploaded_by_name: string | null
+  validated_by_name: string | null
+  created_at: string
+  updated_at: string
+}

@@ -2,7 +2,7 @@
 
 ## Implementado en E1–E6
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0012_deletionaudit.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0013_reportsettings_attendancejustification_and_more.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -32,6 +32,9 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `ContentProgress` | Nodo + asignación únicos (`PROTECT`); estado Pendiente/En desarrollo/Finalizado, inicio, finalización y próximo paso. Una fila por contenido seguido/sección. |
 | `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
 | `ContentBoardOrder` | Orden visual del tablero por nodo + asignación (único). Independiente de `ContentNode.position`; sin fila se usa el orden curricular como respaldo. |
+| `AttendanceJustification` | Jornada + matrícula únicas; archivo privado, nota, estado pendiente/cargado/validado, autor de carga y validación. |
+| `ReportSettings` | Configuración institucional: institución, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
+| `ReportTemplate` | Plantilla de reporte por propietario/tipo/nombre; configuración JSON, versión e indicador institucional. |
 | `DeletionAudit` | Entidad/ID/etiqueta, actor (`PROTECT`), fecha y referencias mínimas JSON; sobrevive al objeto borrado, consulta solo coordinación. Excluye tareas/nodos privados. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 

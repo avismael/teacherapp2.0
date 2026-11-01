@@ -273,12 +273,17 @@ class EnrollmentViewSet(BaseResourceViewSet):
         user = self.request.user
         queryset = Enrollment.objects.select_related("student", "section", "academic_year")
         if can_read_coordination_data(user):
-            return queryset
-        if is_teacher(user):
-            return queryset.filter(
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(
                 section_id__in=teacher_section_ids(user), status=Enrollment.STATUS_ACTIVE
             )
-        return queryset.none()
+        else:
+            return queryset.none()
+        section_id = self.request.query_params.get("section")
+        if section_id:
+            queryset = queryset.filter(section_id=section_id)
+        return queryset
 
 
 def period_weights_complete(evaluations):

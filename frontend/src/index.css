@@ -1347,3 +1347,43 @@
 .delete-dialog .alert { margin-block: 1rem; }
 .delete-trigger { border-color: #d8a09b; color: #912018; }
 .delete-confirm { background: #a2251c; color: white; }
+
+
+/* Centro de reportes y diseñador */
+.report-option-card { min-height: 0; }
+.report-option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.report-option-grid button { width: 100%; min-height: 42px; padding: .55rem .65rem; font-size: .72rem; line-height: 1.25; }
+.report-config { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.report-config-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.report-config-head h3 { font-size: 1.05rem; }
+.report-config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; align-items: end; margin-block: 1rem; }
+.report-config-grid .field { margin: 0; }
+.report-config-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.report-check { display: flex; align-items: center; gap: .45rem; min-height: 32px; color: var(--muted-foreground); font-size: .8rem; }
+.report-check input { width: 18px; height: 18px; }
+.report-preview { margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--background); overflow: hidden; }
+.report-preview header { display: grid; gap: .2rem; margin-bottom: 1rem; }
+.report-preview h3 { font-size: 1.2rem; }
+.report-preview .grade-table-wrap { overflow-x: auto; }
+.report-designer { margin-top: 1rem; padding: 1.25rem; border: 2px solid color-mix(in srgb, var(--primary) 35%, var(--border)); border-radius: 1rem; background: color-mix(in srgb, var(--primary) 4%, var(--card)); }
+.report-designer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; align-items: center; }
+.report-designer-grid .field { margin: 0; }
+.report-blocks { display: grid; gap: .25rem; margin-block: 1rem; padding: .75rem; border: 1px solid var(--border); border-radius: .75rem; }
+.report-blocks legend { padding-inline: .35rem; color: var(--muted-foreground); font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+@media (max-width: 600px) {
+  .report-option-grid { grid-template-columns: 1fr; }
+  .report-config, .report-designer, .report-preview { padding: 1rem; }
+}
+
+/* Justificantes de asistencia */
+.attendance-justification-row { grid-column: 1 / -1; }
+.justification-panel { display: grid; gap: .55rem; margin-top: .35rem; padding: .8rem .9rem; border: 1px dashed var(--border); border-radius: .75rem; background: color-mix(in srgb, var(--gold) 6%, var(--card)); }
+.justification-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .8rem; }
+.justification-meta { color: var(--muted-foreground); font-size: .72rem; line-height: 1.45; overflow-wrap: anywhere; }
+.justification-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.justification-form label { display: grid; gap: .25rem; flex: 1 1 220px; color: var(--muted-foreground); font-size: .72rem; font-weight: 650; }
+.justification-form input[type="file"] { padding: .4rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--card); font: inherit; font-size: .72rem; }
+.justification-form input:not([type="file"]) { min-height: 38px; padding: .4rem .55rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--card); font: inherit; font-size: .78rem; }
+@media (max-width: 600px) {
+  .justification-form button { width: 100%; }
+}

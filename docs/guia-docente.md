@@ -47,6 +47,8 @@ Detalles: [contrato CRUD seguro](api-crud.md).
 3. Para cada estudiante activo elija **Presente**, **Ausente**, **Permiso**, **Escape** o deje **Pendiente**. Pendiente no equivale a Ausente.
 4. El **panel de estadísticas** se actualiza en vivo con el total y el desglose **M/F** de cada estado (y «No especificado» si lo hay). Pulse una tarjeta para **copiar la lista** de ese estado, **Copiar resumen** para el detalle completo o **Copiar para WhatsApp** para un mensaje corto con conteos y ausentes. Si hay cambios sin guardar, el texto copiado lo indica.
 5. Revise el contador y pulse **Guardar asistencia**. El guardado es explícito: espere **«Asistencia guardada y confirmada por el servidor»**. El botón queda bloqueado mientras se envía.
+
+Si marca **Permiso**, puede adjuntar una imagen del justificante después de guardar la jornada y validarla. Sin documento queda como **permiso provisional**; los reportes lo marcan como información pendiente.
 6. Reabra la misma fecha y turno para comprobar lo persistido. La jornada es única para la sección, aunque exista más de una asignatura.
 7. Para corregir su historial, cambie los estados y pulse **Guardar corrección**. La pantalla muestra quién creó/actualizó, cuándo y la versión.
 
@@ -76,7 +78,11 @@ Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, 
 
 ## E5 — Reportar y cerrar
 
-Abra **Reportes** y elija el grupo para consultar el reporte de la asignación. Dentro de notas se conserva el acceso al **Reporte de la asignación** y al **Consolidado de la sección**. Revise pendientes, totales por período (con recuperación), nota final y estado; use **Imprimir** o **Exportar CSV**. Los pendientes se muestran como «Pendiente»; no se inventan totales.
+En **Reportes** cada grupo ofrece **Notas de la sección**, **Notas individuales**, **Asistencia de la sección** y **Asistencia individual**. Configure estudiante, fechas, turno y diseño; use **Vista previa** y descargue **PDF**, **Markdown** o **Excel**. Los pendientes se muestran como «Pendiente» y los permisos provisionales se identifican.
+
+**Diseñador:** cada docente puede crear plantillas personales desde las opciones que habilita Dirección. En **Plantillas de reportes**, Dirección define institución, color, bloques permitidos/obligatorios y orientaciones, y publica plantillas institucionales. Los docentes pueden duplicar una plantilla institucional y personalizarla dentro de esos límites.
+
+**Reportes institucionales:** Registro académico, Subdirección y Dirección abren **Reportes institucionales** para generar el consolidado de una sección con todas sus materias, además de notas y asistencia individuales.
 
 Para **cerrar**, el período debe tener al menos una evaluación, pesos que sumen 100% y ninguna nota pendiente. Pulse **Cerrar período** y confirme: mientras esté cerrado no se podrán modificar notas, rúbricas, recuperaciones ni importar CSV. Si necesita corregir, pulse **Reabrir período**, escriba el **motivo** (obligatorio) y confirme; queda registrado en el historial con su nombre y la fecha. No busque rutas alternativas de edición con el período cerrado.
 

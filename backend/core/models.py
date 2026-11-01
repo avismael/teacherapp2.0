@@ -686,3 +686,117 @@ class DeletionAudit(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+class AttendanceJustification(models.Model):
+    """Respaldo documental de un permiso, independiente del estado actual de la jornada."""
+
+    STATUS_PENDING = "pending"
+    STATUS_UPLOADED = "uploaded"
+    STATUS_VALIDATED = "validated"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pendiente de justificar"),
+        (STATUS_UPLOADED, "Pendiente de validación"),
+        (STATUS_VALIDATED, "Validado"),
+    ]
+
+    session = models.ForeignKey(
+        AttendanceSession, on_delete=models.CASCADE, related_name="justifications"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.PROTECT, related_name="attendance_justifications"
+    )
+    file = models.FileField(upload_to="attendance-justifications/%Y/%m/", blank=True)
+    note = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="uploaded_attendance_justifications",
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="validated_attendance_justifications",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["session__date", "session__shift", "enrollment__student__last_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "enrollment"], name="unique_attendance_justification"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "uploaded", "validated"]),
+                name="attendance_justification_status_valid",
+            ),
+        ]
+
+
+class ReportSettings(models.Model):
+    """Opciones institucionales que Dirección habilita para las plantillas docentes."""
+
+    institution_name = models.CharField(max_length=160, default="TeacherApp")
+    allowed_blocks = models.JSONField(default=list)
+    required_blocks = models.JSONField(default=list)
+    allowed_orientations = models.JSONField(default=list)
+    accent_color = models.CharField(max_length=20, default="#176b63")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="updated_report_settings",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "report settings"
+
+
+class ReportTemplate(models.Model):
+    KIND_CHOICES = [
+        ("notes_section", "Notas de la sección"),
+        ("notes_individual", "Notas individuales"),
+        ("attendance_section", "Asistencia de la sección"),
+        ("attendance_individual", "Asistencia individual"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="report_templates"
+    )
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=40, choices=KIND_CHOICES)
+    is_institutional = models.BooleanField(default=False)
+    config = models.JSONField(default=dict)
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "kind", "name"], name="unique_report_template_owner_kind_name"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    kind__in=[
+                        "notes_section",
+                        "notes_individual",
+                        "attendance_section",
+                        "attendance_individual",
+                    ]
+                ),
+                name="report_template_kind_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(version__gte=1), name="report_template_version_positive"
+            ),
+        ]

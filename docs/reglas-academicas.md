@@ -11,6 +11,14 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 - Cada corrección exige la versión vigente, incrementa la versión y registra actor, fecha y cambios. Una versión obsoleta produce conflicto explícito y no sobrescribe.
 - El POST inicial es idempotente si clave y contenido coinciden. Contenido distinto para la misma jornada produce conflicto.
 - No hay eliminación física de jornadas. Una matrícula retirada conserva su detalle histórico; solo las matrículas activas forman el roster corregible actual.
+
+## Reportes y justificantes de asistencia (aprobado)
+
+- **Asistencia %** = `Presente / (Presente + Ausente + Escape) × 100`, calculada por sección/fecha/turno sin duplicar la jornada entre materias.
+- Los permisos se excluyen del denominador. Un permiso puede ser **provisional** (sin documento), **pendiente de validación** (documento cargado) o **justificado** (validado). Los provisionales/pendientes marcan el resultado como preliminar.
+- El docente puede cargar y validar justificantes de estudiantes de sus secciones. Dirección/Subdirección y Registro académico también pueden hacerlo en su ámbito.
+- **Escape** significa que asistió y se retiró antes de terminar la jornada, o que no asistió al turno que le correspondía sin justificación. Se informa separado de Ausente.
+- Los reportes usan por defecto estudiantes activos y permiten incluir retirados con historial. Las notas mantienen las reglas E3/E4/E5; la asistencia no modifica calificaciones.
 - No se ha aprobado efecto alguno de estos estados sobre calificaciones, promoción o reportes.
 
 ## Notas E3 aprobada

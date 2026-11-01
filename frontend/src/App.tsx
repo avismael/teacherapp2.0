@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileText, GraduationCap, History, Layers,
-  LayoutDashboard, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
+  LayoutDashboard, LayoutTemplate, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
   PanelLeftClose, PanelLeftOpen, ShieldAlert, UserPlus, UserRound, Users, X,
   type LucideIcon,
 } from 'lucide-react'
@@ -19,6 +19,9 @@ import { ContentPlanner } from '@/components/content-planner'
 import { DashboardHome } from '@/components/dashboard-home'
 import { KanbanBoard } from '@/components/kanban-board'
 import { LoginPage } from '@/components/login-page'
+import { OfficeReportCenter } from '@/components/reports/office-report-center'
+import { ReportCenter } from '@/components/reports/report-center'
+import { ReportSettingsPage } from '@/components/reports/report-settings-page'
 import { TeacherHome } from '@/components/teacher-home'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
@@ -47,6 +50,8 @@ type View =
   | 'admin-assignments'
   | 'admin-teachers'
   | 'admin-audit'
+  | 'admin-report-templates'
+  | 'admin-reports'
 
 type NavGroup = 'teaching' | 'admin'
 
@@ -87,6 +92,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   const isTeacher = user.roles.includes('teacher')
   const isCoordination = user.roles.some(role => role === 'director' || role === 'subdirector')
   const isRegistrar = user.roles.includes('secretary')
+  const isDirector = user.roles.includes('director')
   const [view, setView] = useState<View>('dashboard')
   const [leaving, setLeaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -118,11 +124,13 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'admin-assignments', label: 'Asignaciones', short: 'Asignaciones', icon: ClipboardList, group: 'admin' },
     { view: 'admin-teachers', label: 'Docentes', short: 'Docentes', icon: Users, group: 'admin' },
     { view: 'admin-audit', label: 'Auditoría de eliminaciones', short: 'Auditoría', icon: History, group: 'admin' },
+    { view: 'admin-reports', label: 'Reportes institucionales', short: 'Reportes', icon: FileText, group: 'admin' },
+    { view: 'admin-report-templates', label: 'Plantillas de reportes', short: 'Plantillas', icon: LayoutTemplate, group: 'admin' },
   ]
   const adminItems = isCoordination
-    ? allAdminItems
+    ? (isDirector ? allAdminItems : allAdminItems.filter(item => item.view !== 'admin-report-templates'))
     : isRegistrar
-      ? allAdminItems.filter(item => item.view === 'admin-students' || item.view === 'admin-enrollments')
+      ? allAdminItems.filter(item => ['admin-students', 'admin-enrollments', 'admin-reports'].includes(item.view))
       : []
   const hasAdmin = adminItems.length > 0
   const allItems: NavItem[] = [
@@ -136,7 +144,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     : isCoordination
       ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-assignments')].filter((item): item is NavItem => Boolean(item))
       : isRegistrar
-        ? [find('dashboard'), find('admin-students'), find('admin-enrollments')].filter((item): item is NavItem => Boolean(item))
+        ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-reports')].filter((item): item is NavItem => Boolean(item))
         : [find('dashboard')].filter((item): item is NavItem => Boolean(item))
   const hiddenItems = allItems.filter(item => !quickItems.some(quick => quick.view === item.view))
   const moreIsActive = hiddenItems.some(item => item.view === view)
@@ -288,7 +296,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             ) : view === 'teacher-grades' ? (
               <TeacherHome key={view} userId={user.id} mode="grades" />
             ) : view === 'teacher-reports' ? (
-              <TeacherHome key={view} userId={user.id} mode="report" />
+              <ReportCenter userId={user.id} />
             ) : view === 'admin-years' ? (
               <AcademicYearsPage permissions={user.permissions} />
             ) : view === 'admin-sections' ? (
@@ -303,6 +311,10 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <AssignmentsPage permissions={user.permissions} />
             ) : view === 'admin-teachers' ? (
               <TeachersPage permissions={user.permissions} />
+            ) : view === 'admin-report-templates' ? (
+              <ReportSettingsPage />
+            ) : view === 'admin-reports' ? (
+              <OfficeReportCenter />
             ) : (
               <AuditPage />
             )}

@@ -90,6 +90,14 @@ Reglas aplicadas:
 - Registro académico solo consulta reportes.
 - El cierre solo procede con evaluación, pesos 100 y sin notas pendientes.
 
+## Reportes y justificantes implementados
+
+- **Docente:** genera reportes de sus asignaciones y carga/valida justificantes de sus secciones. No accede al consolidado de todas las materias de una sección.
+- **Registro académico y Subdirección:** generan reportes institucionales, incluido el consolidado por sección, y consultan/gestionan justificantes. No modifican la configuración de plantillas.
+- **Dirección:** además de generar reportes, es la única que configura opciones institucionales y publica plantillas institucionales.
+- Las plantillas personales docentes son privadas. Las plantillas institucionales son legibles por los roles autorizados.
+- Un justificante requiere una entrada de permiso; su archivo se sirve solo dentro del ámbito autorizado. Validar registra al usuario.
+
 ## Permisos E6 implementados
 
 Cada cuenta con rol académico solo consulta y modifica **su tablero**. No hay excepción de lectura para dirección/subdirección sobre tareas ajenas. El propietario procede de la sesión; listas, detalle y escrituras se filtran en servidor. Tarea ajena devuelve 404; sin rol 403 y anónimo 401. Archivo reversible y DELETE propio confirmado/versionado. No se conceden privilegios académicos mediante tareas.

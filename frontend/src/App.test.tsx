@@ -350,6 +350,10 @@ describe('Acceso E1', () => {
     for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Asignaciones', 'Docentes', 'Auditoría de eliminaciones']) {
       expect(within(sidebar).queryByRole('button', { name: label })).not.toBeInTheDocument()
     }
+    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
+    for (const label of ['Inicio', 'Estudiantes', 'Matrículas', 'Reportes']) {
+      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    }
     expect(screen.queryByRole('button', { name: 'Más' })).not.toBeInTheDocument()
   })
 
