@@ -7,10 +7,18 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 - Estados registrados: **Presente**, **Ausente**, **Permiso** y **Escape**. **Pendiente** significa ausencia de detalle y no es un quinto estado ni equivale a Ausente.
 - Existe una sola jornada por **sección + fecha + turno** (`morning`/mañana o `afternoon`/tarde). Se abre desde una asignación, pero la asignatura no duplica la jornada de la sección.
 - La fecha debe estar dentro de los límites de inicio/fin del año lectivo y no puede ser futura. Sin ambos límites no se abre asistencia.
-- Un docente puede crear desde una asignación propia y corregir todo el historial de las secciones que tiene asignadas. Dirección/subdirección pueden corregir; secretaría solo consulta.
+- Un docente puede crear desde una asignación propia y corregir todo el historial de las secciones que tiene asignadas. Dirección/subdirección pueden corregir; registro académico solo consulta.
 - Cada corrección exige la versión vigente, incrementa la versión y registra actor, fecha y cambios. Una versión obsoleta produce conflicto explícito y no sobrescribe.
 - El POST inicial es idempotente si clave y contenido coinciden. Contenido distinto para la misma jornada produce conflicto.
 - No hay eliminación física de jornadas. Una matrícula retirada conserva su detalle histórico; solo las matrículas activas forman el roster corregible actual.
+
+## Reportes y justificantes de asistencia (aprobado)
+
+- **Asistencia %** = `Presente / (Presente + Ausente + Escape) × 100`, calculada por sección/fecha/turno sin duplicar la jornada entre materias.
+- Los permisos se excluyen del denominador. Un permiso puede ser **provisional** (sin documento), **pendiente de validación** (documento cargado) o **justificado** (validado). Los provisionales/pendientes marcan el resultado como preliminar.
+- El docente puede cargar y validar justificantes de estudiantes de sus secciones. Dirección/Subdirección y Registro académico también pueden hacerlo en su ámbito.
+- **Escape** significa que asistió y se retiró antes de terminar la jornada, o que no asistió al turno que le correspondía sin justificación. Se informa separado de Ausente.
+- Los reportes usan por defecto estudiantes activos y permiten incluir retirados con historial. Las notas mantienen las reglas E3/E4/E5; la asistencia no modifica calificaciones.
 - No se ha aprobado efecto alguno de estos estados sobre calificaciones, promoción o reportes.
 
 ## Notas E3 aprobada

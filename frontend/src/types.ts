@@ -48,11 +48,15 @@ export type Subject = {
   name: string
 }
 
+export type Gender = 'male' | 'female' | 'unspecified'
+
 export type Student = {
   id: number
   nie: string
   first_name: string
   last_name: string
+  gender: Gender
+  gender_label: string
   full_name: string
 }
 
@@ -64,6 +68,7 @@ export type Enrollment = {
   academic_year: number
   student_name: string
   student_nie: string
+  student_gender: Gender
   section_name: string
 }
 
@@ -291,4 +296,180 @@ export type SectionReport = {
   section: SectionReportSummary
   assignments: SectionReportAssignment[]
   students: SectionReportStudent[]
+}
+
+export type DashboardCounts = {
+  present: number
+  absent: number
+  permission: number
+  escape: number
+  pending: number
+}
+
+export type GenderCount = { male: number; female: number; unspecified: number }
+export type GenderBreakdown = Record<
+  'present' | 'absent' | 'permission' | 'escape' | 'pending',
+  GenderCount
+>
+
+export type DashboardSectionAttendance = {
+  section: number
+  section_name: string
+  subjects?: string[]
+  assignment?: number
+  registered: boolean
+  complete: boolean
+  session: number | null
+  counts: DashboardCounts
+  by_gender: GenderBreakdown
+  total: number
+}
+
+export type DashboardContentSection = {
+  assignment: number
+  section_name: string
+  completed: number
+  total: number
+  in_progress: string[]
+}
+
+export type DashboardContent = {
+  plan: number
+  subject_name: string
+  grade: string
+  academic_year_name: string
+  sections: DashboardContentSection[]
+}
+
+export type DashboardGrading = {
+  period: number
+  period_name: string
+  subject_name: string
+  section_name: string
+  captured: number
+  total: number
+}
+
+export type DashboardOpenPeriod = DashboardGrading & { missing: number }
+
+export type DashboardResponse = {
+  date: string
+  shift: string
+  shift_label: string
+  teacher: {
+    attendance: DashboardSectionAttendance[]
+    contents: DashboardContent[]
+    grading: DashboardGrading[]
+    totals: { students: number; sections: number }
+    gender_totals: GenderBreakdown
+  } | null
+  coordination: {
+    totals: { students: number; sections: number; teachers: number; assignments: number }
+    gender_totals: GenderBreakdown
+    attendance: DashboardSectionAttendance[]
+    alerts: { section: number; section_name: string; reason: string }[]
+    periods: {
+      open: number
+      closed: number
+      pending_grades: number
+      open_periods: DashboardOpenPeriod[]
+    }
+  } | null
+}
+
+export type ReportKind =
+  | 'notes_section'
+  | 'notes_individual'
+  | 'attendance_section'
+  | 'attendance_individual'
+
+export type ReportElementType =
+  | 'header'
+  | 'logo'
+  | 'summary'
+  | 'roster'
+  | 'details'
+  | 'text'
+  | 'spacer'
+  | 'divider'
+  | 'page_break'
+  | 'signatures'
+  | 'footer'
+
+export type ReportElement = {
+  id: string
+  type: ReportElementType
+  content?: string
+  align?: 'left' | 'center' | 'right'
+  size?: number
+  height?: number
+  style?: 'solid' | 'dashed' | 'dotted'
+}
+
+export type ReportConfig = {
+  title: string
+  subtitle: string
+  institution_name: string
+  accent_color: string
+  orientation: 'portrait' | 'landscape'
+  blocks: ReportElement[]
+  show_gender: boolean
+  show_justifications: boolean
+}
+
+export type ReportSettings = {
+  institution_name: string
+  allowed_blocks: ReportElementType[]
+  required_blocks: ReportElementType[]
+  allowed_orientations: ('portrait' | 'landscape')[]
+  accent_color: string
+  logo_url?: string | null
+}
+
+export type ReportTemplate = {
+  id: number
+  name: string
+  kind: ReportKind
+  is_institutional: boolean
+  config: ReportConfig
+  version: number
+  created_at: string
+  updated_at: string
+}
+
+export type ReportPayload = {
+  kind: ReportKind
+  section?: { id: number; name: string; academic_year_name: string }
+  assignment?: { id: number; subject_name: string; section_name: string; academic_year_name: string }
+  periods?: { id: number; name: string; closed: boolean; complete: boolean }[]
+  assignments?: { id: number; subject_name: string }[]
+  students?: Record<string, any>[]
+  student?: Record<string, any>
+  summary?: Record<string, any>
+  sessions?: Record<string, any>[]
+  generated_at?: string
+  rule_version?: number
+}
+
+export type ReportDataResponse = {
+  report: ReportPayload
+  config: ReportConfig
+  template: ReportTemplate | null
+  templates: ReportTemplate[]
+}
+
+export type AttendanceJustification = {
+  id: number
+  session: number
+  enrollment: number
+  student_name: string
+  student_nie: string
+  status: 'pending' | 'uploaded' | 'validated'
+  status_label: string
+  note: string
+  file_name: string | null
+  uploaded_by_name: string | null
+  validated_by_name: string | null
+  created_at: string
+  updated_at: string
 }

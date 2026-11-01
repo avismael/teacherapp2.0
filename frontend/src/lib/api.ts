@@ -129,16 +129,38 @@ async function exportCsv(path: string, method: 'GET' | 'POST' = 'POST'): Promise
   return response.text()
 }
 
+async function download(path: string, filename: string): Promise<void> {
+  const response = await requestResponse(path, { headers: { Accept: '*/*' } })
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null)
+    if (response.status === 401) unauthorizedHandler?.()
+    throw parseError(response.status, data)
+  }
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
   patch: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  delete: <T = null>(path: string, body?: unknown) =>
+    request<T>(path, { method: 'DELETE', ...(body === undefined ? {} : { body: JSON.stringify(body) }) }),
   put: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
   upload: <T>(path: string, body: FormData) => request<T>(path, { method: 'POST', body }),
+  uploadPatch: <T>(path: string, body: FormData) => request<T>(path, { method: 'PATCH', body }),
   exportCsv,
+  download,
 }
 
 export function listPath(path: string) {

@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, BookOpen, CheckCircle2, ClipboardList, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, BookOpen, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { RecordActions } from '@/components/record-actions'
+import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api, listPath } from '@/lib/api'
+import { copyText } from '@/lib/clipboard'
 import type {
   AcademicYear,
   Assignment,
   AssignmentReport,
   AssignmentResults,
+  AttendanceJustification,
   AttendanceSession,
   AttendanceStatus,
   ClosureAuditEntry,
@@ -159,14 +164,19 @@ export function closurePendingGroups(cause: unknown): PendingGroup[] {
   return groups
 }
 
+export type TeacherMode = 'groups' | 'attendance' | 'grades' | 'report'
+
 type Selection =
-  | { assignment: Assignment; mode: 'attendance' | 'grades' | 'report' }
+  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster' }
   | null
 
-export function TeacherHome({ userId }: { userId: number }) {
+export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift }: {
+  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string
+}) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [selection, setSelection] = useState<Selection>(null)
+  const autoOpened = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -174,8 +184,15 @@ export function TeacherHome({ userId }: { userId: number }) {
     api
       .get<Paginated<Assignment>>(listPath('assignments/'))
       .then(page => {
-        if (active) {
-          setState({ kind: 'ready', data: page.results.filter(item => item.teacher === userId) })
+        if (!active) return
+        const list = page.results.filter(item => item.teacher === userId)
+        setState({ kind: 'ready', data: list })
+        if (!autoOpened.current && initialAssignmentId && mode !== 'groups') {
+          const target = list.find(item => item.id === initialAssignmentId)
+          if (target) {
+            autoOpened.current = true
+            setSelection({ assignment: target, mode })
+          }
         }
       })
       .catch(cause => {
@@ -184,26 +201,61 @@ export function TeacherHome({ userId }: { userId: number }) {
     return () => {
       active = false
     }
-  }, [attempt, userId])
+  }, [attempt, userId, initialAssignmentId, mode])
 
+  if (selection?.mode === 'roster') {
+    return <RosterView assignment={selection.assignment} onBack={() => setSelection(null)} />
+  }
   if (selection?.mode === 'attendance') {
-    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} />
+    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} backLabel="Volver a asistencia" />
   }
   if (selection?.mode === 'grades') {
-    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} />
+    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" />
   }
   if (selection?.mode === 'report') {
-    return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a mis grupos" onBack={() => setSelection(null)} />
+    return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a reportes" onBack={() => setSelection(null)} />
   }
+
+  const copy = mode === 'attendance'
+    ? {
+        kicker: 'Asistencia',
+        title: 'Asistencia',
+        description: 'Elige el grupo cuya jornada quieres registrar.',
+        action: 'Registrar asistencia',
+        icon: ClipboardCheck,
+      }
+    : mode === 'grades'
+      ? {
+          kicker: 'Notas',
+          title: 'Notas',
+          description: 'Elige el grupo cuyas calificaciones quieres gestionar.',
+          action: 'Abrir notas',
+          icon: NotebookPen,
+        }
+      : mode === 'report'
+        ? {
+            kicker: 'Reportes',
+            title: 'Reportes',
+            description: 'Elige el grupo cuyo reporte quieres consultar.',
+            action: 'Ver reporte',
+            icon: FileText,
+          }
+        : {
+            kicker: 'Tus grupos',
+            title: 'Asignaciones del año',
+            description: 'Consulta las secciones y materias que tienes asignadas.',
+            action: null,
+            icon: BookOpen,
+          }
 
   return (
     <section className="content-section" aria-labelledby="groups-heading">
       <div className="section-intro">
         <div>
-          <p className="section-kicker">Tus grupos</p>
-          <h2 id="groups-heading">Asignaciones del año</h2>
+          <p className="section-kicker">{copy.kicker}</p>
+          <h2 id="groups-heading">{copy.title}</h2>
         </div>
-        <p>Abre una asignación para registrar su asistencia o sus notas.</p>
+        <p>{copy.description}</p>
       </div>
 
       {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
@@ -219,33 +271,129 @@ export function TeacherHome({ userId }: { userId: number }) {
       )}
       {state.kind === 'ready' && state.data.length > 0 && (
         <ul className="assignment-grid">
-          {state.data.map(assignment => (
-            <li key={assignment.id}>
-              <div className="assignment-card">
-                <div className="assignment-card-main">
-                  <span className="assignment-icon"><BookOpen aria-hidden="true" size={21} /></span>
-                  <span className="assignment-body">
-                    <span className="assignment-title">{assignment.subject_name}</span>
-                    <span className="assignment-meta">{assignment.section_name}</span>
-                    <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
-                  </span>
-                </div>
-                <span className="assignment-actions">
-                  <Button variant="outline" onClick={() => setSelection({ assignment, mode: 'attendance' })}>
-                    <BookOpen aria-hidden="true" />Abrir asistencia
-                  </Button>
-                  <Button variant="outline" onClick={() => setSelection({ assignment, mode: 'grades' })}>
-                    <NotebookPen aria-hidden="true" />Abrir notas
-                  </Button>
-                  <Button className="assignment-report-action" variant="outline" onClick={() => setSelection({ assignment, mode: 'report' })}>
-                    <FileText aria-hidden="true" />Reporte
-                  </Button>
+          {state.data.map(assignment => {
+            const ActionIcon = copy.icon
+            const cardMain = (
+              <div className="assignment-card-main">
+                <span className="assignment-icon"><BookOpen aria-hidden="true" size={21} /></span>
+                <span className="assignment-body">
+                  <span className="assignment-title">{assignment.subject_name}</span>
+                  <span className="assignment-meta">{assignment.section_name}</span>
+                  <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
                 </span>
               </div>
-            </li>
-          ))}
+            )
+            return (
+              <li key={assignment.id}>
+                {mode === 'groups'
+                  ? <button
+                      type="button"
+                      className="assignment-card assignment-card-button"
+                      aria-label={`Ver nómina de ${assignment.subject_name}, ${assignment.section_name}`}
+                      onClick={() => setSelection({ assignment, mode: 'roster' })}
+                    >
+                      {cardMain}
+                    </button>
+                  : <div className="assignment-card">
+                      {cardMain}
+                      {copy.action && <span className="assignment-actions">
+                        <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
+                          <ActionIcon aria-hidden="true" />{copy.action}
+                        </Button>
+                      </span>}
+                    </div>}
+              </li>
+            )
+          })}
         </ul>
       )}
+    </section>
+  )
+}
+
+function RosterView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
+  const [state, setState] = useState<RequestState<Enrollment[]>>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    setState({ kind: 'loading' })
+    api.get<Paginated<Enrollment>>(listPath(`assignments/${assignment.id}/roster/`))
+      .then(page => { if (active) setState({ kind: 'ready', data: page.results }) })
+      .catch(cause => { if (active) setState({ kind: 'error', message: describeError(cause) }) })
+    return () => { active = false }
+  }, [assignment.id, attempt])
+
+  const counts = { female: 0, male: 0, unspecified: 0 }
+  if (state.kind === 'ready') {
+    for (const enrollment of state.data) {
+      const gender = enrollment.student_gender ?? 'unspecified'
+      counts[gender] += 1
+    }
+  }
+  const genderLabel = (gender: Enrollment['student_gender']) =>
+    gender === 'female' ? 'Femenino' : gender === 'male' ? 'Masculino' : 'No especificado'
+
+  return (
+    <section className="content-section" aria-labelledby="roster-heading">
+      <Button variant="ghost" className="back-button" onClick={onBack}>
+        <ArrowLeft aria-hidden="true" /> Volver a mis grupos
+      </Button>
+      <div className="section-intro">
+        <div>
+          <p className="section-kicker">Nómina de la sección</p>
+          <h2 id="roster-heading">{assignment.section_name}</h2>
+        </div>
+        <p>{assignment.academic_year_name} · {assignment.subject_name}</p>
+      </div>
+
+      {state.kind === 'loading' && <LoadingPanel message="Cargando la nómina de la sección…" />}
+      {state.kind === 'error' && (
+        <ErrorPanel message={state.message} onRetry={() => setAttempt(value => value + 1)} />
+      )}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>La sección no tiene estudiantes activos</h3>
+          <p>Registro académico o Dirección deben matricular a los estudiantes de esta sección.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <dl className="roster-summary" aria-label="Totales de la sección">
+          <div className="roster-stat is-total">
+            <dt>Total estudiantes</dt>
+            <dd>{state.data.length}</dd>
+          </div>
+          <div className="roster-stat">
+            <dt>Femenino</dt>
+            <dd>{counts.female}</dd>
+          </div>
+          <div className="roster-stat">
+            <dt>Masculino</dt>
+            <dd>{counts.male}</dd>
+          </div>
+          <div className="roster-stat">
+            <dt>No especificado</dt>
+            <dd>{counts.unspecified}</dd>
+          </div>
+        </dl>
+        <ul className="roster-list groups-roster">
+          {state.data.map((enrollment, index) => {
+            const gender = enrollment.student_gender ?? 'unspecified'
+            return <li key={enrollment.id}>
+              <span className="roster-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="roster-person">
+                <span className="roster-name">{enrollment.student_name}</span>
+                <span className="roster-nie">NIE {enrollment.student_nie}</span>
+              </span>
+              <Badge variant={gender === 'unspecified' ? 'development' : 'default'}>
+                {genderLabel(gender)}
+              </Badge>
+            </li>
+          })}
+        </ul>
+        <p className="panel-note">Solo se incluyen matrículas activas. Los conteos corresponden al género actual registrado por Registro académico.</p>
+      </>}
     </section>
   )
 }
@@ -270,7 +418,7 @@ function dateBounds(assignment: Assignment, year?: AcademicYear) {
   return { min, max }
 }
 
-function initialDate(assignment: Assignment) {
+function defaultAttendanceDate(assignment: Assignment) {
   const { min, max } = dateBounds(assignment)
   if (min && max < min) return min
   return max || todayIso()
@@ -307,18 +455,38 @@ function formatTimestamp(value: string) {
     : new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium', timeStyle: 'short' }).format(parsed)
 }
 
-function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
+function AttendanceView({ assignment, onBack, initialDate: preferredDate, initialShift: preferredShift, backLabel = 'Volver a mis grupos' }: {
+  assignment: Assignment; onBack: () => void; initialDate?: string; initialShift?: string; backLabel?: string
+}) {
   const [state, setState] = useState<RequestState<{ roster: Enrollment[]; year?: AcademicYear; session: AttendanceSession | null }>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [date, setDate] = useState(() => initialDate(assignment))
-  const [shift, setShift] = useState(SHIFT_OPTIONS[0].value)
+  const [date, setDate] = useState(() => preferredDate ?? defaultAttendanceDate(assignment))
+  const [shift, setShift] = useState(preferredShift ?? SHIFT_OPTIONS[0].value)
   const [draft, setDraft] = useState<Record<number, DraftStatus>>({})
   const [baseline, setBaseline] = useState<Record<number, DraftStatus>>({})
   const [saving, setSaving] = useState(false)
   const [saveResult, setSaveResult] = useState<'idle' | 'saved' | 'error' | 'conflict'>('idle')
   const [saveMessage, setSaveMessage] = useState('')
+  const [copyMessage, setCopyMessage] = useState('')
+  const [justifications, setJustifications] = useState<Record<number, AttendanceJustification>>({})
+  const copyTimer = useRef<number | null>(null)
   const saveLock = useRef(false)
   const dirty = !sameDraft(draft, baseline)
+
+  const loadJustifications = useCallback(async (sessionId: number) => {
+    try {
+      const rows = await api.get<AttendanceJustification[]>(
+        `attendance-justifications/?session=${sessionId}`,
+      )
+      setJustifications(Object.fromEntries(rows.map(row => [row.enrollment, row])))
+    } catch {
+      setJustifications({})
+    }
+  }, [])
+
+  useEffect(() => () => {
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -344,6 +512,8 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
             session,
           },
         })
+        if (session) void loadJustifications(session.id)
+        else setJustifications({})
       })
       .catch(cause => {
         if (active) setState({ kind: 'error', message: describeError(cause) })
@@ -351,7 +521,7 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
     return () => {
       active = false
     }
-  }, [assignment.academic_year, assignment.id, attempt, date, shift])
+  }, [assignment.academic_year, assignment.id, attempt, date, shift, loadJustifications])
 
   useEffect(() => {
     if (!dirty) return
@@ -413,6 +583,7 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
       setState({ kind: 'ready', data: { ...state.data, session } })
       setSaveResult('saved')
       setSaveMessage('Asistencia guardada y confirmada por el servidor.')
+      void loadJustifications(session.id)
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
         setSaveResult('conflict')
@@ -431,10 +602,100 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
     ? state.data.roster.filter(enrollment => draft[enrollment.id] == null).length
     : 0
 
+  type GenderKey = 'male' | 'female' | 'unspecified'
+  type CountBucket = { total: number } & Record<GenderKey, number>
+  const emptyBucket = (): CountBucket => ({ total: 0, male: 0, female: 0, unspecified: 0 })
+  const counts: Record<'present' | 'absent' | 'permission' | 'escape' | 'pending', CountBucket> = {
+    present: emptyBucket(), absent: emptyBucket(), permission: emptyBucket(),
+    escape: emptyBucket(), pending: emptyBucket(),
+  }
+  if (state.kind === 'ready') {
+    for (const enrollment of state.data.roster) {
+      const status = draft[enrollment.id] ?? 'pending'
+      const gender = (enrollment.student_gender ?? 'unspecified') as GenderKey
+      counts[status].total += 1
+      counts[status][gender] += 1
+    }
+  }
+  const shiftLabel = SHIFT_OPTIONS.find(option => option.value === shift)?.label ?? shift
+  const displayDate = date.split('-').reverse().join('/')
+  const countLabels: Record<string, string> = {
+    pending: 'Pendientes', present: 'Presentes', absent: 'Ausentes',
+    permission: 'Permisos', escape: 'Escapes',
+  }
+  const keyFor = (value: DraftStatus) => value ?? 'pending'
+  const bucketFor = (value: DraftStatus) => counts[keyFor(value) as keyof typeof counts]
+  const countFor = (value: DraftStatus) => bucketFor(value).total
+  const genderText = (bucket: CountBucket) =>
+    `M ${bucket.male} · F ${bucket.female}` +
+    (bucket.unspecified ? ` · No especificado ${bucket.unspecified}` : '')
+  const rosterTotal = state.kind === 'ready' ? state.data.roster.length : 0
+  function namesFor(value: DraftStatus) {
+    if (state.kind !== 'ready') return []
+    return state.data.roster
+      .filter(enrollment => (draft[enrollment.id] ?? null) === value)
+      .map(enrollment => enrollment.student_name)
+  }
+  const draftNote = dirty ? '\n(borrador con cambios sin guardar)' : ''
+  function listText(value: DraftStatus) {
+    const names = namesFor(value)
+    return names.length ? names.map(name => `- ${name}`).join('\n') : '- Sin estudiantes en este estado'
+  }
+  function statusCopy(value: DraftStatus) {
+    return [
+      `${assignment.subject_name} · ${assignment.section_name}`,
+      `${displayDate} · Turno ${shiftLabel}`,
+      `${countLabels[keyFor(value)]} (${countFor(value)}):`,
+      genderText(bucketFor(value)),
+      listText(value),
+    ].join('\n') + draftNote
+  }
+  function summaryCopy() {
+    const lines = [
+      'Resumen de asistencia',
+      `Materia: ${assignment.subject_name}`,
+      `Sección: ${assignment.section_name}`,
+      `Fecha: ${displayDate} · Turno: ${shiftLabel}`,
+      `Total: ${rosterTotal}`,
+    ]
+    for (const option of ATTENDANCE_OPTIONS) {
+      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)} (${genderText(bucketFor(option.value))})`)
+    }
+    lines.push('')
+    for (const option of ATTENDANCE_OPTIONS) {
+      lines.push(
+        `${countLabels[keyFor(option.value)]} (${countFor(option.value)}):`,
+        genderText(bucketFor(option.value)),
+        listText(option.value),
+        '',
+      )
+    }
+    return lines.join('\n').trimEnd() + draftNote
+  }
+  function whatsappCopy() {
+    const lines = [
+      `*Asistencia ${assignment.subject_name} · ${assignment.section_name}*`,
+      `${displayDate} · Turno ${shiftLabel}`,
+      `Total: ${rosterTotal}`,
+    ]
+    for (const option of ATTENDANCE_OPTIONS) {
+      lines.push(`${countLabels[keyFor(option.value)]}: ${countFor(option.value)} (${genderText(bucketFor(option.value))})`)
+    }
+    const absent = namesFor('absent')
+    lines.push('', `Ausentes: ${absent.length ? absent.join(', ') : 'ninguno'}`)
+    return lines.join('\n') + draftNote
+  }
+  async function copy(label: string, text: string) {
+    const ok = await copyText(text)
+    setCopyMessage(ok ? `Copiado: ${label}` : 'No se pudo copiar. Selecciona el texto manualmente.')
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+    copyTimer.current = window.setTimeout(() => setCopyMessage(''), 2500)
+  }
+
   return (
     <section className="content-section" aria-labelledby="attendance-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
-        <ArrowLeft aria-hidden="true" /> Volver a mis grupos
+        <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
       <div className="section-intro">
         <div>
@@ -485,11 +746,40 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
         <div className="empty-panel">
           <Users aria-hidden="true" size={30} />
           <h3>La nómina está vacía</h3>
-          <p>Secretaría debe matricular a los estudiantes en esta sección. Si falta alguien, solicita revisión sin crear duplicados.</p>
+          <p>Registro académico o Dirección deben matricular a los estudiantes en esta sección. Si falta alguien, solicita revisión sin crear duplicados.</p>
         </div>
       )}
       {state.kind === 'ready' && state.data.roster.length > 0 && (
         <>
+          <div className="attendance-stats" aria-label="Estadísticas de la jornada">
+            <div className="attendance-stat-grid">
+              {ATTENDANCE_OPTIONS.map(option => {
+                const key = keyFor(option.value)
+                return <button
+                  type="button"
+                  key={key}
+                  className={`attendance-stat attendance-stat-${key}`}
+                  onClick={() => void copy(countLabels[key], statusCopy(option.value))}
+                  aria-label={`Copiar lista: ${countLabels[key]}`}
+                >
+                  <span>{countLabels[key]}</span>
+                  <strong>{countFor(option.value)}</strong>
+                  <em className="attendance-stat-gender">{genderText(bucketFor(option.value))}</em>
+                  <small>Copiar lista</small>
+                </button>
+              })}
+            </div>
+            <div className="attendance-copy-actions">
+              <Button variant="outline" onClick={() => void copy('resumen', summaryCopy())}>
+                <Copy aria-hidden="true" />Copiar resumen
+              </Button>
+              <Button variant="outline" onClick={() => void copy('WhatsApp', whatsappCopy())}>
+                <MessageCircle aria-hidden="true" />Copiar para WhatsApp
+              </Button>
+              {dirty && <span className="attendance-dirty-note">Cambios sin guardar</span>}
+            </div>
+            {copyMessage && <p className="attendance-copy-feedback" role="status">{copyMessage}</p>}
+          </div>
           <div className="attendance-help">
             <strong>Pendiente no equivale a Ausente.</strong> Marca solo lo comprobado y guarda de forma explícita.
           </div>
@@ -527,16 +817,31 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
                     })}
                   </div>
                 </fieldset>
+                {draft[enrollment.id] === 'permission' && <div className="attendance-justification-row">
+                  {state.data.session
+                    ? <JustificationControl
+                        sessionId={state.data.session.id}
+                        enrollment={enrollment}
+                        justification={justifications[enrollment.id]}
+                        onChanged={() => void loadJustifications(state.data.session!.id)}
+                      />
+                    : <p className="panel-note">Guarda la asistencia para adjuntar el justificante del permiso.</p>}
+                </div>}
               </li>
             ))}
           </ol>
 
           {saveResult !== 'idle' && (
-            <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-              {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-              <div><strong>{saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-              {saveResult === 'conflict' && <Button variant="outline" onClick={reloadSession}><RefreshCw aria-hidden="true" />Recargar registro</Button>}
-            </div>
+            <Alert
+              variant={saveResult === 'saved' ? 'success' : saveResult === 'conflict' ? 'warning' : 'danger'}
+              title={saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}
+              className="alert-spaced"
+              action={saveResult === 'conflict'
+                ? <Button variant="outline" onClick={reloadSession}><RefreshCw aria-hidden="true" />Recargar registro</Button>
+                : undefined}
+            >
+              <p>{saveMessage}</p>
+            </Alert>
           )}
 
           <div className="attendance-actions">
@@ -561,6 +866,90 @@ function AttendanceView({ assignment, onBack }: { assignment: Assignment; onBack
       <p className="panel-note">Solo se muestran matrículas activas de tu asignación. Si detectas una discrepancia, repórtala a coordinación.</p>
     </section>
   )
+}
+
+function JustificationControl({ sessionId, enrollment, justification, onChanged }: {
+  sessionId: number
+  enrollment: Enrollment
+  justification?: AttendanceJustification
+  onChanged: () => void
+}) {
+  const [file, setFile] = useState<File | null>(null)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function upload(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!file) {
+      setError('Selecciona la imagen del justificante.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    const form = new FormData()
+    form.append('session', String(sessionId))
+    form.append('enrollment', String(enrollment.id))
+    form.append('file', file)
+    form.append('note', note)
+    try {
+      await api.upload<AttendanceJustification>('attendance-justifications/', form)
+      setFile(null)
+      setNote('')
+      onChanged()
+    } catch (cause) {
+      setError(describeError(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function validate() {
+    if (!justification) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.patch(`attendance-justifications/${justification.id}/`, { status: 'validated' })
+      onChanged()
+    } catch (cause) {
+      setError(describeError(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function download() {
+    if (!justification) return
+    void api.download(
+      `attendance-justifications/${justification.id}/file/`,
+      justification.file_name ?? 'justificante',
+    ).catch(cause => setError(describeError(cause)))
+  }
+
+  return <div className="justification-panel">
+    <div className="justification-head">
+      <strong>Justificante del permiso</strong>
+      <Badge variant={justification?.status === 'validated' ? 'success' : 'development'}>
+        {justification?.status_label ?? 'Permiso provisional'}
+      </Badge>
+    </div>
+    {justification ? <>
+      <p className="justification-meta">
+        {justification.file_name ?? 'Archivo adjunto'}
+        {justification.uploaded_by_name ? ` · Cargado por ${justification.uploaded_by_name}` : ''}
+        {justification.validated_by_name ? ` · Validado por ${justification.validated_by_name}` : ''}
+      </p>
+      <div className="kanban-controls">
+        <Button variant="outline" onClick={download} disabled={busy}>Ver archivo</Button>
+        {justification.status !== 'validated' && <Button onClick={() => void validate()} disabled={busy}>Validar</Button>}
+      </div>
+    </> : <form className="justification-form" onSubmit={upload}>
+      <label>Imagen del justificante<input type="file" accept="image/*" onChange={event => setFile(event.target.files?.[0] ?? null)} disabled={busy} /></label>
+      <input value={note} onChange={event => setNote(event.target.value)} placeholder="Motivo (opcional)" maxLength={2000} disabled={busy} />
+      <Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Adjuntar justificante'}</Button>
+    </form>}
+    {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
+  </div>
 }
 
 /* E3 — notas */
@@ -738,7 +1127,9 @@ function periodDates(period: Period) {
   return 'Sin fechas definidas'
 }
 
-function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
+function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }: {
+  assignment: Assignment; onBack: () => void; backLabel?: string
+}) {
   const [baseState, setBaseState] = useState<RequestState<{ periods: Period[]; roster: Enrollment[] }>>({ kind: 'loading' })
   const [resultsState, setResultsState] = useState<RequestState<AssignmentResults>>({ kind: 'loading' })
   const [detailState, setDetailState] = useState<RequestState<{ evaluations: Evaluation[]; grades: Grade[] }>>({ kind: 'ready', data: { evaluations: [], grades: [] } })
@@ -1070,7 +1461,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
   return (
     <section className="content-section" aria-labelledby="gradebook-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
-        <ArrowLeft aria-hidden="true" /> Volver a mis grupos
+        <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
       <div className="section-intro">
         <div>
@@ -1099,10 +1490,10 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
         <div className="empty-panel">
           <Users aria-hidden="true" size={30} />
           <h3>La nómina está vacía</h3>
-          <p>Secretaría debe matricular a los estudiantes en esta sección para poder ingresar notas.</p>
+          <p>Registro académico o Dirección deben matricular a los estudiantes en esta sección para poder ingresar notas.</p>
         </div>
       )}
-      {baseState.kind === 'ready' && baseState.data.roster.length > 0 && (
+      {baseState.kind === 'ready' && (
         <>
           <section className="gradebook-block" aria-labelledby="periods-heading">
             <div className="resource-heading">
@@ -1115,7 +1506,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
 
             {showPeriodForm && (
               <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createPeriod() }}>
-                {periodError && <div className="form-error" role="alert">{periodError}</div>}
+                {periodError && <Alert variant="danger" className="alert-form">{periodError}</Alert>}
                 <div className="field">
                   <label htmlFor="period-name">Nombre<span aria-hidden="true"> *</span></label>
                   <input id="period-name" value={periodName} onChange={event => setPeriodName(event.target.value)} autoComplete="off" />
@@ -1166,6 +1557,13 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                           {period.complete ? 'Completo' : 'Configuración incompleta'}
                         </Badge>
                       </button>
+                      <RecordActions label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
+                        { name: 'name', label: 'Nombre del período', value: period.name, required: true },
+                        { name: 'start_date', label: 'Inicio del período', value: period.start_date, type: 'date' },
+                        { name: 'end_date', label: 'Fin del período', value: period.end_date, type: 'date' },
+                      ]} onSaved={() => {
+                        setSelectedPeriodId(null); setAttempt(a => a + 1)
+                      }} />
                     </li>
                   )
                 })}
@@ -1195,7 +1593,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
 
               {showEvalForm && (
                 <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createEvaluation() }}>
-                  {evalError && <div className="form-error" role="alert">{evalError}</div>}
+                  {evalError && <Alert variant="danger" className="alert-form">{evalError}</Alert>}
                   <div className="gradebook-form-grid">
                     <div className="field">
                       <label htmlFor="eval-name">Nombre<span aria-hidden="true"> *</span></label>
@@ -1246,6 +1644,10 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                       <li key={evaluation.id} className="eval-row eval-row-actions">
                         <span className="eval-name">{evaluation.name}</span>
                         <Badge variant="default">{formatGrade(evaluation.weight)}%</Badge>
+                        <RecordActions label={`evaluación ${evaluation.name}`} endpoint={`evaluations/${evaluation.id}/`} disabled={saving || selectedPeriodClosed} beforeAction={confirmDiscard} fields={[
+                          { name: 'name', label: 'Nombre de la evaluación', value: evaluation.name, required: true },
+                          { name: 'weight', label: 'Peso (%)', value: evaluation.weight, type: 'number', required: true },
+                        ]} onSaved={() => setAttempt(a => a + 1)} />
                         <Button
                           variant="outline"
                           onClick={() => openRubric(evaluation)}
@@ -1315,11 +1717,16 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
                   </div>
 
                   {saveResult !== 'idle' && (
-                    <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-                      {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                      <div><strong>{saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-                      {saveResult === 'conflict' && <Button variant="outline" onClick={reloadAfterConflict}><RefreshCw aria-hidden="true" />Recargar período</Button>}
-                    </div>
+                    <Alert
+                      variant={saveResult === 'saved' ? 'success' : saveResult === 'conflict' ? 'warning' : 'danger'}
+                      title={saveResult === 'saved' ? 'Guardado' : saveResult === 'conflict' ? 'Necesitas recargar' : 'No se pudo guardar'}
+                      className="alert-spaced"
+                      action={saveResult === 'conflict'
+                        ? <Button variant="outline" onClick={reloadAfterConflict}><RefreshCw aria-hidden="true" />Recargar período</Button>
+                        : undefined}
+                    >
+                      <p>{saveMessage}</p>
+                    </Alert>
                   )}
 
                   <div className="attendance-actions gradebook-actions">
@@ -1603,22 +2010,22 @@ function PeriodClosurePanel({ period, onUpdated }: {
       </div>
 
       {result && (
-        <div className={`save-message is-${result.kind === 'saved' ? 'saved' : 'error'}`} role={result.kind === 'saved' ? 'status' : 'alert'}>
-          {result.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-          <div>
-            <strong>{result.kind === 'saved' ? 'Guardado' : result.kind === 'incomplete' ? 'Cierre incompleto' : 'No se pudo cerrar'}</strong>
-            <p>{result.message}</p>
-            {result.pending.length > 0 && (
-              <ul className="closure-pending-list">
-                {result.pending.map(group => (
-                  <li key={group.label}>
-                    <strong>{group.label}:</strong> {group.items.join('; ')}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+        <Alert
+          variant={result.kind === 'saved' ? 'success' : result.kind === 'incomplete' ? 'warning' : 'danger'}
+          title={result.kind === 'saved' ? 'Guardado' : result.kind === 'incomplete' ? 'Cierre incompleto' : 'No se pudo cerrar'}
+          className="alert-spaced"
+        >
+          <p>{result.message}</p>
+          {result.pending.length > 0 && (
+            <ul className="closure-pending-list">
+              {result.pending.map(group => (
+                <li key={group.label}>
+                  <strong>{group.label}:</strong> {group.items.join('; ')}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Alert>
       )}
 
       {audit.length > 0 && (
@@ -1752,7 +2159,7 @@ function ReopenDialog({ periodName, reason, error, submitting, onReasonChange, o
               disabled={submitting}
             />
           </div>
-          {error && <div className="form-error" id="reopen-error" role="alert">{error}</div>}
+          {error && <Alert variant="danger" id="reopen-error" className="alert-form">{error}</Alert>}
           <div className="modal-actions">
             <Button type="submit" disabled={submitting}>
               {submitting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Unlock aria-hidden="true" />}
@@ -1866,10 +2273,13 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
       </div>
 
       {exportMessage && (
-        <div className={`save-message is-${exportMessage.kind} print-hide`} role={exportMessage.kind === 'saved' ? 'status' : 'alert'}>
-          {exportMessage.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-          <div><strong>{exportMessage.kind === 'saved' ? 'Exportado' : 'No se pudo exportar'}</strong><p>{exportMessage.text}</p></div>
-        </div>
+        <Alert
+          variant={exportMessage.kind === 'saved' ? 'success' : 'danger'}
+          title={exportMessage.kind === 'saved' ? 'Exportado' : 'No se pudo exportar'}
+          className="alert-spaced print-hide"
+        >
+          <p>{exportMessage.text}</p>
+        </Alert>
       )}
 
       {state.kind === 'loading' && <LoadingPanel message="Generando el reporte…" />}
@@ -2127,7 +2537,7 @@ function triggerDownload(filename: string, text: string) {
 function useEscape(onClose: () => void) {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) onClose()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -2298,6 +2708,9 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
             <p className="section-kicker">Rúbrica</p>
             <h3>{evaluation.name}</h3>
             {rubric && <Badge variant="default">Versión {rubric.version}</Badge>}
+            {rubric && <ConfirmDelete label={`rúbrica de ${evaluation.name}`} disabled={saving || savingStudent !== null} onDelete={() => api.delete(`rubrics/${rubric.id}/`)} onDeleted={() => {
+              setDraft([]); draftInitialized.current = false; setAttempt(a => a + 1); onChanged()
+            }} />}
           </div>
           <Button variant="ghost" onClick={onClose} aria-label="Cerrar rúbrica"><X aria-hidden="true" /></Button>
         </div>
@@ -2364,10 +2777,13 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
             </div>
 
             {saveResult !== 'idle' && (
-              <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-                {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                <div><strong>{saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-              </div>
+              <Alert
+                variant={saveResult === 'saved' ? 'success' : 'danger'}
+                title={saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}
+                className="alert-spaced"
+              >
+                <p>{saveMessage}</p>
+              </Alert>
             )}
 
             <Button onClick={saveDefinition} disabled={saving}>
@@ -2444,10 +2860,13 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
                   )
                 })}
                 {gradingMessage && (
-                  <div className={`save-message is-${gradingMessage.kind}`} role={gradingMessage.kind === 'saved' ? 'status' : 'alert'}>
-                    {gradingMessage.kind === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-                    <div><strong>{gradingMessage.kind === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{gradingMessage.text}</p></div>
-                  </div>
+                  <Alert
+                    variant={gradingMessage.kind === 'saved' ? 'success' : 'danger'}
+                    title={gradingMessage.kind === 'saved' ? 'Guardado' : 'No se pudo guardar'}
+                    className="alert-spaced"
+                  >
+                    <p>{gradingMessage.text}</p>
+                  </Alert>
                 )}
               </>
             )}
@@ -2555,6 +2974,10 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
       {listState.kind === 'ready' && eligible.length === 0 && (
         <p className="record-empty">Nadie es elegible: no hay subtotales menores que 6.00 en este período.</p>
       )}
+      {listState.kind === 'ready' && recoveries.filter(row => !eligible.some(item => item.student.id === row.enrollment)).map(row => <div className="recovery-row" key={row.id}>
+        <div><strong>{row.student_name}</strong><p>Recuperación guardada: {formatGrade(row.value)}. Actualmente no es elegible; la original se conserva.</p></div>
+        <ConfirmDelete label={`recuperación de ${row.student_name}`} disabled={saving !== null || closed} onDelete={() => api.delete(`recoveries/${row.id}/`)} onDeleted={() => { setAttempt(a => a + 1); onChanged() }} />
+      </div>)}
       {listState.kind === 'ready' && eligible.length > 0 && (
         <>
           <ul className="recovery-list">
@@ -2596,15 +3019,22 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
                     {saving === student.id ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
                     {saving === student.id ? 'Guardando…' : 'Guardar'}
                   </Button>
+                  {recoveries.find(item => item.enrollment === student.id) && <ConfirmDelete label={`recuperación de ${student.student_name}`} disabled={saving !== null || closed} description="Se eliminará la recuperación. La nota original se conserva y el resultado se recalculará sin recuperación." onDelete={async () => {
+                    const existing = recoveries.find(item => item.enrollment === student.id)!
+                    await api.delete(`recoveries/${existing.id}/`)
+                  }} onDeleted={() => { setAttempt(a => a + 1); onChanged() }} />}
                 </li>
               )
             })}
           </ul>
           {saveResult !== 'idle' && (
-            <div className={`save-message is-${saveResult}`} role={saveResult === 'saved' ? 'status' : 'alert'}>
-              {saveResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-              <div><strong>{saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}</strong><p>{saveMessage}</p></div>
-            </div>
+            <Alert
+              variant={saveResult === 'saved' ? 'success' : 'danger'}
+              title={saveResult === 'saved' ? 'Guardado' : 'No se pudo guardar'}
+              className="alert-spaced"
+            >
+              <p>{saveMessage}</p>
+            </Alert>
           )}
         </>
       )}
@@ -2827,7 +3257,7 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
             {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
             {exporting ? 'Exportando…' : mode === 'grades' ? 'Exportar notas' : 'Exportar rúbrica'}
           </Button>
-          {exportError && <div className="form-error" role="alert">{exportError}</div>}
+          {exportError && <Alert variant="danger" className="alert-form">{exportError}</Alert>}
         </div>
 
         <div className="csv-import">
@@ -2835,13 +3265,13 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
             <Upload aria-hidden="true" />{closed ? 'Importación bloqueada' : 'Elegir archivo para importar'}
             <input id={`csv-file-${evaluation.id}-${mode}`} type="file" accept=".csv,text/csv" onChange={onFileChange} disabled={closed} />
           </label>
-          {fileError && <div className="form-error" role="alert">{fileError}</div>}
+          {fileError && <Alert variant="danger" className="alert-form">{fileError}</Alert>}
         </div>
 
         {fileText && mode === 'grades' && gradesPreview && (
           <div className="csv-preview">
             {!gradesPreview.headerOk && (
-              <div className="form-error" role="alert">El encabezado debe ser exactamente «NIE,nota» en UTF-8 con coma.</div>
+              <Alert variant="danger" className="alert-form">El encabezado debe ser exactamente «NIE,nota» en UTF-8 con coma.</Alert>
             )}
             <p className="csv-preview-summary" aria-live="polite">
               {gradesPreview.rows.length} fila{gradesPreview.rows.length === 1 ? '' : 's'} detectada{gradesPreview.rows.length === 1 ? '' : 's'}.
@@ -2867,7 +3297,7 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
         {fileText && mode === 'rubric' && rubricPreview && (
           <div className="csv-preview">
             {!rubricPreview.headerOk && (
-              <div className="form-error" role="alert">El encabezado debe ser «criterio,peso,nivel,puntos,descripcion» en UTF-8 con coma.</div>
+              <Alert variant="danger" className="alert-form">El encabezado debe ser «criterio,peso,nivel,puntos,descripcion» en UTF-8 con coma.</Alert>
             )}
             <p className="csv-preview-summary" aria-live="polite">
               {rubricPreview.criteria.length} criterio{rubricPreview.criteria.length === 1 ? '' : 's'}; pesos suman {formatGrade(rubricPreview.totalWeight)}%.
@@ -2898,20 +3328,20 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
         )}
 
         {confirmResult !== 'idle' && (
-          <div className={`save-message is-${confirmResult}`} role={confirmResult === 'saved' ? 'status' : 'alert'}>
-            {confirmResult === 'saved' ? <CheckCircle2 aria-hidden="true" /> : <AlertTriangle aria-hidden="true" />}
-            <div>
-              <strong>{confirmResult === 'saved' ? 'Importado' : 'No se importó'}</strong>
-              <p>{confirmMessage}</p>
-              {confirmErrors.length > 0 && (
-                <ul className="csv-error-list">
-                  {confirmErrors.map((item, index) => (
-                    <li key={index}>Fila {item.row}: {item.message}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
+          <Alert
+            variant={confirmResult === 'saved' ? 'success' : 'danger'}
+            title={confirmResult === 'saved' ? 'Importado' : 'No se importó'}
+            className="alert-spaced"
+          >
+            <p>{confirmMessage}</p>
+            {confirmErrors.length > 0 && (
+              <ul className="csv-error-list">
+                {confirmErrors.map((item, index) => (
+                  <li key={index}>Fila {item.row}: {item.message}</li>
+                ))}
+              </ul>
+            )}
+          </Alert>
         )}
       </div>
     </div>
@@ -2929,10 +3359,13 @@ function LoadingPanel({ message }: { message: string }) {
 
 function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="empty-panel" role="alert">
-      <h3>No pudimos cargar la información</h3>
+    <Alert
+      variant="danger"
+      title="No pudimos cargar la información"
+      className="alert-spaced"
+      action={<Button variant="outline" onClick={onRetry}><RefreshCw aria-hidden="true" />Reintentar</Button>}
+    >
       <p>{message}</p>
-      <Button variant="outline" onClick={onRetry}><RefreshCw aria-hidden="true" />Reintentar</Button>
-    </div>
+    </Alert>
   )
 }

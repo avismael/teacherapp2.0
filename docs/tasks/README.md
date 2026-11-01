@@ -5,10 +5,11 @@
 | [E0](E0.md) | Lista para prueba docente; técnica verificada | Infraestructura + frontend/backend |
 | [E1](E1.md) | Implementada/verificada técnicamente; uso pendiente | Backend + frontend |
 | [E2](E2.md) | Implementada/verificada técnicamente; uso docente pendiente | Backend + frontend |
-| [E3](E3.md) | Pendiente | Backend + frontend + referente académico |
-| [E4](E4.md) | Pendiente | Backend + frontend + referente académico |
-| [E5](E5.md) | Pendiente | Backend + frontend + coordinación académica |
-| [E6](E6.md) | Pendiente | Frontend + backend |
+| [E3](E3.md) | Implementada/verificada técnicamente; uso pendiente | Backend + frontend + referente académico |
+| [E4](E4.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + referente académico |
+| [E5](E5.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + coordinación académica |
+| [E6](E6.md) | Implementada/verificada técnicamente; aprobación pendiente en feat/e6 | Coordinador + docente referente |
+| [CRUD](CRUD.md) | Verificada técnicamente; aprobación pendiente en feat/crud | Coordinador |
 | [E7](E7.md) | Pendiente | Backend + frontend + referente de privacidad |
 | [E8](E8.md) | Pendiente | Coordinación + operaciones + docentes piloto |
 

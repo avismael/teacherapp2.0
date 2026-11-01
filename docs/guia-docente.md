@@ -1,6 +1,16 @@
 # Guía docente por entrega
 
-**E0–E5 están disponibles para prueba técnica en Docker; E6–E8 siguen pendientes.** E1–E5 aún necesitan aceptación de uso docente y prueba en dispositivo físico. Las secciones futuras describen uso previsto; no asuma que una opción futura ya está disponible.
+**E0–E6 están disponibles para prueba técnica en Docker; E7–E8 siguen pendientes.** E6 espera aprobación del entregable; la aceptación de uso del centro y prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
+
+## Inicio y navegación
+
+Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. Las opciones administrativas están agrupadas en **Administración académica**, cada una en su propio apartado.
+
+En móvil, la **barra inferior** muestra hasta cuatro accesos rápidos y **Más**. **Más** abre el resto de destinos con su estado activo; en escritorio todos están visibles en el panel lateral.
+
+**Inicio (docente):** muestra la asistencia de hoy con tarjetas de Presentes/Ausentes/Permisos/Escapes/Pendientes y su desglose **M/F**, además del total de estudiantes y secciones, el detalle por sección, los contenidos en desarrollo y las notas pendientes. Cambia la fecha o el turno para revisar otro momento. **Tomar asistencia** abre la jornada en esa fecha y turno.
+
+**Inicio (coordinación/registro académico):** totales del centro, una tabla de asistencia por sección con **Total y M/F por estado** (incluida una fila de Total general), alertas de secciones sin registro, un **resumen institucional** por estado con M/F y el botón **Copiar resumen institucional** para el reporte diario.
 
 ## E0 — Reconocer la aplicación
 
@@ -12,30 +22,43 @@ En el equipo de desarrollo, abra **http://localhost:5173**. Debe aparecer «Serv
 
 Entre con el usuario y la contraseña que le entregue coordinación. La pantalla de acceso no permite crear cuentas ni recuperar contraseñas; si no funciona, comuníquese con coordinación sin compartir su clave.
 
-**Docente:** después de entrar verá «Tus grupos» con sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
+**Docente:** después de entrar verá **Inicio**. **Mis grupos** muestra solo las tarjetas de tus asignaciones; pulse una tarjeta para abrir la nómina de la sección con el total de estudiantes y el conteo por género. Para registrar asistencia o notas abre **Asistencia** o **Notas** y elige el grupo. Solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
 
-**Secretaría:** en «Estudiantes y matrículas» registre NIE, nombres y apellidos; luego cree la matrícula eligiendo sección. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
+**Registro académico:** en **Estudiantes** registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); en **Matrículas** elija estudiante, sección y estado. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
 
-**Dirección/subdirección:** en «Catálogos» prepare años, secciones y materias; en «Asignaciones» vincule docente, materia y sección; en «Docentes» cree cuentas y active o desactive docentes. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
+**Dirección/subdirección:** en el panel lateral tienen **Años lectivos**, **Secciones**, **Materias**, **Estudiantes**, **Matrículas**, **Asignaciones**, **Docentes** y **Auditoría de eliminaciones**. Cada opción abre su propia vista; Registro académico solo ve Estudiantes y Matrículas. Una cuenta desactivada no puede iniciar sesión y no debe recibir nuevas asignaciones.
+
+La jerarquía aprobada es **Dirección → Subdirección → Registro académico → Docentes**. Docentes solo consultan su ámbito y reportan discrepancias.
 
 Si la pantalla indica que la cuenta no tiene rol académico, solicite a coordinación la asignación de rol; no use una cuenta técnica para tareas docentes.
 
+## Editar y dar de baja registros
+
+En cada apartado de **Administración académica**, **Editar** precarga los datos; **Guardar cambios** confirma PATCH y **Cancelar edición** descarta el formulario. Al editar docente, deje la nueva contraseña vacía para conservarla. Dirección, Subdirección y Registro académico pueden corregir los datos completos del estudiante, **Retirar/Reactivar matrícula** y crear una nueva para un traslado; coordinación puede **Desactivar/Activar docente**.
+
+**Eliminar** pide confirmación y solo funciona en registros sin dependencias. Si aparece un bloqueo, lea sus motivos y use retiro, desactivación o archivo según el caso. En Notas puede editar períodos y evaluaciones y eliminar solo los vacíos/abiertos; una rúbrica valorada conserva su historia. Eliminar recuperación conserva las notas originales. Tareas permiten eliminación definitiva; contenidos solo si no tienen hijos ni seguimiento en ninguna sección. Los programas completos y la asistencia no se eliminan. Dirección/subdirección consultan **Auditoría de eliminaciones**; tareas y contenidos privados no aparecen allí.
+
+Detalles: [contrato CRUD seguro](api-crud.md).
+
 ## E2 — Registrar asistencia
 
-1. En **Tus grupos**, abra una asignación. El sistema usa la sección de esa asignación para la jornada.
+1. Abra **Asistencia** y elija el grupo. El sistema usa la sección de esa asignación para la jornada.
 2. Elija fecha y turno. Solo se aceptan fechas no futuras dentro del año lectivo; si el calendario no tiene límites, solicite a coordinación que los complete.
 3. Para cada estudiante activo elija **Presente**, **Ausente**, **Permiso**, **Escape** o deje **Pendiente**. Pendiente no equivale a Ausente.
-4. Revise el contador y pulse **Guardar asistencia**. El guardado es explícito: espere **«Asistencia guardada y confirmada por el servidor»**. El botón queda bloqueado mientras se envía.
-5. Reabra la misma fecha y turno para comprobar lo persistido. La jornada es única para la sección, aunque exista más de una asignatura.
-6. Para corregir su historial, cambie los estados y pulse **Guardar corrección**. La pantalla muestra quién creó/actualizó, cuándo y la versión.
+4. El **panel de estadísticas** se actualiza en vivo con el total y el desglose **M/F** de cada estado (y «No especificado» si lo hay). Pulse una tarjeta para **copiar la lista** de ese estado, **Copiar resumen** para el detalle completo o **Copiar para WhatsApp** para un mensaje corto con conteos y ausentes. Si hay cambios sin guardar, el texto copiado lo indica.
+5. Revise el contador y pulse **Guardar asistencia**. El guardado es explícito: espere **«Asistencia guardada y confirmada por el servidor»**. El botón queda bloqueado mientras se envía.
+
+Si marca **Permiso**, puede adjuntar una imagen del justificante después de guardar la jornada y validarla. Sin documento queda como **permiso provisional**; los reportes lo marcan como información pendiente.
+6. Reabra la misma fecha y turno para comprobar lo persistido. La jornada es única para la sección, aunque exista más de una asignatura.
+7. Para corregir su historial, cambie los estados y pulse **Guardar corrección**. La pantalla muestra quién creó/actualizó, cuándo y la versión.
 
 Si aparece **«No se pudo guardar»**, no suponga que se guardó: restablezca la conexión y reintente. Si aparece **«Necesitas recargar»**, otra pestaña o persona guardó primero; pulse **Recargar registro**, revise la versión actual y repita solo los cambios necesarios. El sistema no sobrescribe automáticamente el cambio ajeno.
 
-No existe eliminación de jornadas. Dirección/subdirección pueden corregir y secretaría puede consultar, pero no crear ni corregir. Si falta alguien o aparece una matrícula incorrecta, informe a coordinación/secretaría; no cree duplicados ni use otra sección. La asistencia no altera notas en E2.
+No existe eliminación de jornadas. Dirección/subdirección pueden corregir y registro académico puede consultar, pero no crear ni corregir. Si falta alguien o aparece una matrícula incorrecta, informe a coordinación/registro académico; no cree duplicados ni use otra sección. La asistencia no altera notas en E2.
 
 ## E3 — Registrar notas
 
-1. En **Tus grupos**, abra una asignatura con **Abrir notas**.
+1. Abra **Notas** y elija el grupo cuyas calificaciones quiere gestionar.
 2. Cree un **período** (nombre y fechas opcionales) y, dentro de él, **evaluaciones** con su **peso**. La suma de pesos debe llegar a 100% para publicar totales; hasta entonces el período aparece como «Configuración incompleta».
 3. En la cuadrícula, escriba la nota de cada estudiante en cada evaluación (escala 0.00–10.00, 2 decimales). Deje la celda **vacía** para que quede **Pendiente**: pendiente no equivale a 0.00, y escribir 0.00 sí es una nota real de cero.
 4. Revise y pulse **Guardar notas**. Espere la confirmación del servidor; el botón queda bloqueado mientras se envía y no se repite el envío por error.
@@ -55,13 +78,29 @@ Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, 
 
 ## E5 — Reportar y cerrar
 
-En **Tus grupos** puede abrir **Reporte** de una asignación o, dentro de notas, el **Reporte de la asignación** y el **Consolidado de la sección**. Revise pendientes, totales por período (con recuperación), nota final y estado; use **Imprimir** o **Exportar CSV**. Los pendientes se muestran como «Pendiente»; no se inventan totales.
+En **Reportes** cada grupo ofrece **Notas de la sección**, **Notas individuales**, **Asistencia de la sección** y **Asistencia individual**. Configure estudiante, fechas, turno y diseño; use **Vista previa** y descargue **PDF**, **Markdown** o **Excel**. Los pendientes se muestran como «Pendiente» y los permisos provisionales se identifican.
+
+**Diseñador visual:** arrastra elementos desde la biblioteca al lienzo, reordena, edita propiedades y guarda plantillas personales. Los elementos disponibles incluyen encabezado, logotipo, resumen, nómina, detalle, texto libre, espacio, separador, salto de página, firmas y pie. También puede añadir, subir, bajar, duplicar y eliminar con botones accesibles. En **Plantillas de reportes**, Dirección define institución, color, logotipo, bloques permitidos/obligatorios y orientaciones, y publica plantillas institucionales. Los docentes pueden duplicar una plantilla institucional y personalizarla dentro de esos límites.
+
+**Reportes institucionales:** Registro académico, Subdirección y Dirección abren **Reportes institucionales** para generar el consolidado de una sección con todas sus materias, además de notas y asistencia individuales.
 
 Para **cerrar**, el período debe tener al menos una evaluación, pesos que sumen 100% y ninguna nota pendiente. Pulse **Cerrar período** y confirme: mientras esté cerrado no se podrán modificar notas, rúbricas, recuperaciones ni importar CSV. Si necesita corregir, pulse **Reabrir período**, escriba el **motivo** (obligatorio) y confirme; queda registrado en el historial con su nombre y la fecha. No busque rutas alternativas de edición con el período cerrado.
 
-## E6 — Organizar tareas
+## E6 — Seguir el desarrollo de contenidos
 
-Cree una tarea en su tablero y muévala con el menú de estado o teclado; arrastrar es opcional. Recargue para confirmar persistencia si hay dudas. El tablero organiza trabajo, no cambia notas ni asistencia.
+1. Abra **Contenidos** y elija el programa de la materia (por ejemplo, «Matemática · 1° · 2026»). Si aún no existe, pulse **Preparar programa**: se crea uno solo por materia, grado y año, e incluye automáticamente **todas tus secciones** de ese contexto. No se crea un programa por sección ni se eligen secciones a mano.
+2. En **Editar estructura del programa**, añada **unidades**, luego **temas** dentro de cada unidad y, si lo necesita, **subtemas** dentro de los temas. Use **Editar contenido** y **Subir/Bajar** para ajustar textos y orden del programa. Los contenidos se comparten con todas las secciones: no hay que volver a escribirlos.
+3. Elija una **sección** en las fichas de arriba (muestran su avance, por ejemplo 1/2). En **Programa** verá la secuencia completa; en **Avance por sección**, los temas sin subtemas y subtemas se distribuyen en **Pendiente**, **En desarrollo** y **Finalizado**. Finalizado significa que terminó de desarrollar ese contenido, no una evaluación del dominio del grupo.
+4. Cambie el estado de un tema sin hijos o de un subtema. Cada sección guarda su propio avance. **Arrastre la tarjeta** por su asa (los puntos a la izquierda) a otra columna, o suéltela sobre otra tarjeta para ubicarla en ese lugar. También puede usar el selector de estado y los botones: arrastrar no es obligatorio. Con teclado, enfoque el asa, pulse **Espacio**, mueva con las **flechas** y suelte con **Espacio**. El estado de temas con hijos y de unidades se calcula automáticamente: todas sus hojas finalizadas → Finalizado; alguna iniciada/finalizada → En desarrollo; ninguna iniciada → Pendiente.
+5. El arrastre reordena el **tablero**, no el programa: **Programa** conserva la secuencia curricular. Use **Subir/Bajar** en el mapa si necesita cambiar el orden del programa.
+6. Pulse **Seguimiento** para registrar una anotación y el próximo paso. Se conservan inicio, finalización, autor, fecha e historial de cambios. Retomar un contenido conserva la historia y limpia su fecha final actual.
+7. Abra **Comparar secciones** para ver en qué punto está cada sección sobre el mismo programa. Finalizar en A no cambia B.
+
+**Archivo:** archivar una unidad o tema oculta sus descendientes del programa/avance activo, sin borrar historia. En **Ver contenidos archivados**, restaure primero el superior; un hijo archivado individualmente mantiene ese estado. Un tema ya seguido no se puede convertir en padre ocultando su avance: consérvelo y cree otro tema para ampliar la planificación.
+
+**Guardado:** espere la confirmación del servidor. Mientras se guarda, la tarjeta se muestra de forma provisional; si falla la red, vuelve a su último estado confirmado y puede reintentar. Ante conflicto, **Recargar planificación** permite revisar lo guardado por otra sesión; conserva su borrador local mientras siga en la pantalla. Las planificaciones son privadas y solo permiten seguimiento de asignaciones propias vinculadas. No cambian notas, asistencia ni cierres.
+
+**Tareas personales:** abre **Tareas personales** para tu tablero privado. Arrastra una tarjeta por su asa entre Pendiente, En curso y Hecho, o dentro de una columna para reordenarla; también puedes usar el selector de estado y los botones Subir/Bajar. Con teclado: asa + Espacio + flechas + Espacio. Archivar y restaurar conservan el contenido y no convierten la tarea en contenido curricular.
 
 ## E7 — Registrar seguimiento
 

@@ -58,13 +58,30 @@ class Section(models.Model):
 
 
 class Student(models.Model):
+    GENDER_MALE = "male"
+    GENDER_FEMALE = "female"
+    GENDER_UNSPECIFIED = "unspecified"
+    GENDER_CHOICES = [
+        (GENDER_MALE, "Masculino"),
+        (GENDER_FEMALE, "Femenino"),
+        (GENDER_UNSPECIFIED, "No especificado"),
+    ]
+
     nie = models.CharField(max_length=20, unique=True)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
+    # «unspecified» solo existe para datos heredados; las altas exigen M/F.
+    gender = models.CharField(max_length=20, choices=GENDER_CHOICES, default=GENDER_UNSPECIFIED)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["last_name", "first_name"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(gender__in=["male", "female", "unspecified"]),
+                name="student_gender_valid",
+            )
+        ]
 
     @property
     def full_name(self):
@@ -529,3 +546,258 @@ class Recovery(models.Model):
 
     def __str__(self):
         return f"{self.enrollment.student} · {self.period} = {self.value}"
+
+
+class KanbanBoard(models.Model):
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="kanban_board"
+    )
+    version = models.PositiveIntegerField(default=0)
+
+
+class KanbanTask(models.Model):
+    STATUS_CHOICES = [("pending", "Pendiente"), ("in_progress", "En curso"), ("done", "Hecho")]
+    board = models.ForeignKey(KanbanBoard, on_delete=models.CASCADE, related_name="tasks")
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    position = models.PositiveIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "in_progress", "done"]),
+                name="kanban_task_status_valid",
+            )
+        ]
+
+
+class ContentPlan(models.Model):
+    """Un único programa por docente, materia, grado y año.
+
+    Todas sus secciones comparten contenidos y conservan avance independiente;
+    el contexto se deriva de sus asignaciones, no de vínculos manuales.
+    """
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT)
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT)
+    grade = models.CharField(max_length=30)
+    title = models.CharField(max_length=160)
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["subject__name", "academic_year__name", "grade", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "subject", "academic_year", "grade"],
+                name="unique_owner_content_plan_context",
+            )
+        ]
+
+
+class ContentNode(models.Model):
+    KIND_CHOICES = [("unit", "Unidad"), ("topic", "Tema"), ("subtopic", "Subtema")]
+    plan = models.ForeignKey(ContentPlan, on_delete=models.PROTECT, related_name="nodes")
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES)
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    position = models.PositiveIntegerField(default=0)
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind__in=["unit", "topic", "subtopic"]),
+                name="content_node_kind_valid",
+            )
+        ]
+
+
+class ContentProgress(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Pendiente"),
+        ("in_progress", "En desarrollo"),
+        ("completed", "Finalizado"),
+    ]
+    node = models.ForeignKey(ContentNode, on_delete=models.PROTECT, related_name="progress")
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    started_on = models.DateField(null=True, blank=True)
+    finished_on = models.DateField(null=True, blank=True)
+    next_step = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["node", "assignment"], name="unique_content_progress_section"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "in_progress", "completed"]),
+                name="content_progress_status_valid",
+            ),
+        ]
+
+
+class ContentFollowUp(models.Model):
+    progress = models.ForeignKey(ContentProgress, on_delete=models.PROTECT, related_name="history")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    from_status = models.CharField(max_length=20)
+    to_status = models.CharField(max_length=20)
+    note = models.TextField(blank=True)
+    next_step = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+
+class ContentBoardOrder(models.Model):
+    """Orden visual del tablero, independiente del orden curricular del nodo."""
+
+    node = models.ForeignKey(ContentNode, on_delete=models.PROTECT, related_name="board_orders")
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["node", "assignment"], name="unique_content_board_order"
+            )
+        ]
+
+
+class DeletionAudit(models.Model):
+    """Referencia mínima que sobrevive al objeto eliminado; nunca copia credenciales."""
+
+    entity = models.CharField(max_length=80)
+    object_id = models.PositiveBigIntegerField()
+    label = models.CharField(max_length=160)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    snapshot = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class AttendanceJustification(models.Model):
+    """Respaldo documental de un permiso, independiente del estado actual de la jornada."""
+
+    STATUS_PENDING = "pending"
+    STATUS_UPLOADED = "uploaded"
+    STATUS_VALIDATED = "validated"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pendiente de justificar"),
+        (STATUS_UPLOADED, "Pendiente de validación"),
+        (STATUS_VALIDATED, "Validado"),
+    ]
+
+    session = models.ForeignKey(
+        AttendanceSession, on_delete=models.CASCADE, related_name="justifications"
+    )
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.PROTECT, related_name="attendance_justifications"
+    )
+    file = models.FileField(upload_to="attendance-justifications/%Y/%m/", blank=True)
+    note = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="uploaded_attendance_justifications",
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="validated_attendance_justifications",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["session__date", "session__shift", "enrollment__student__last_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "enrollment"], name="unique_attendance_justification"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["pending", "uploaded", "validated"]),
+                name="attendance_justification_status_valid",
+            ),
+        ]
+
+
+class ReportSettings(models.Model):
+    """Opciones institucionales que Dirección habilita para las plantillas docentes."""
+
+    institution_name = models.CharField(max_length=160, default="TeacherApp")
+    allowed_blocks = models.JSONField(default=list)
+    required_blocks = models.JSONField(default=list)
+    allowed_orientations = models.JSONField(default=list)
+    accent_color = models.CharField(max_length=20, default="#176b63")
+    logo = models.ImageField(upload_to="report-assets/", blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="updated_report_settings",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "report settings"
+
+
+class ReportTemplate(models.Model):
+    KIND_CHOICES = [
+        ("notes_section", "Notas de la sección"),
+        ("notes_individual", "Notas individuales"),
+        ("attendance_section", "Asistencia de la sección"),
+        ("attendance_individual", "Asistencia individual"),
+    ]
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="report_templates"
+    )
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=40, choices=KIND_CHOICES)
+    is_institutional = models.BooleanField(default=False)
+    config = models.JSONField(default=dict)
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "kind", "name"], name="unique_report_template_owner_kind_name"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    kind__in=[
+                        "notes_section",
+                        "notes_individual",
+                        "attendance_section",
+                        "attendance_individual",
+                    ]
+                ),
+                name="report_template_kind_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(version__gte=1), name="report_template_version_positive"
+            ),
+        ]

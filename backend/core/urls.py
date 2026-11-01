@@ -2,8 +2,23 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from core import api, views
+from core.curriculum import ContentPlanViewSet
+from core.dashboard import DashboardView
+from core.deletion import DeletionAuditViewSet
+from core.kanban import KanbanViewSet
+from core.report_views import (
+    AttendanceJustificationViewSet,
+    ReportDataView,
+    ReportExportView,
+    ReportSettingsLogoView,
+    ReportSettingsView,
+    ReportTemplateViewSet,
+)
 
 router = DefaultRouter()
+router.register("deletion-audit", DeletionAuditViewSet, basename="deletion-audit")
+router.register("kanban-tasks", KanbanViewSet, basename="kanban-task")
+router.register("content-plans", ContentPlanViewSet, basename="content-plan")
 router.register("academic-years", api.AcademicYearViewSet, basename="academic-year")
 router.register("sections", api.SectionViewSet, basename="section")
 router.register("subjects", api.SubjectViewSet, basename="subject")
@@ -18,11 +33,20 @@ router.register("grades", api.GradeViewSet, basename="grade")
 router.register("rubrics", api.RubricViewSet, basename="rubric")
 router.register("rubric-evaluations", api.RubricEvaluationViewSet, basename="rubric-evaluation")
 router.register("recoveries", api.RecoveryViewSet, basename="recovery")
+router.register(
+    "attendance-justifications", AttendanceJustificationViewSet, basename="attendance-justification"
+)
+router.register("report-templates", ReportTemplateViewSet, basename="report-template")
 
 urlpatterns = [
     path("health/", views.health, name="health"),
     path("ready/", views.ready, name="ready"),
     path("overview/", views.overview, name="overview"),
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path("reports/", ReportDataView.as_view(), name="report-data"),
+    path("reports/export/", ReportExportView.as_view(), name="report-export"),
+    path("report-settings/", ReportSettingsView.as_view(), name="report-settings"),
+    path("report-settings/logo/", ReportSettingsLogoView.as_view(), name="report-settings-logo"),
     path("auth/csrf/", api.CsrfView.as_view(), name="auth-csrf"),
     path("auth/session/", api.SessionView.as_view(), name="auth-session"),
     path("auth/login/", api.LoginView.as_view(), name="auth-login"),

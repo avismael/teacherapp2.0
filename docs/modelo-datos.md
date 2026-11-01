@@ -1,15 +1,15 @@
 # Modelo de datos
 
-## Implementado en E1, E2, E3, E4 y E5
+## Implementado en E1–E6
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0005_period_closed_period_closed_at_period_closed_by_and_more.py`. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas. `core.0002` a `core.0005` están aplicadas en desarrollo.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0013_reportsettings_attendancejustification_and_more.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
 | `AcademicYear` | `name` único, `start_date` y `end_date` opcionales; `clean()` rechaza fechas invertidas; `created_at`. Para abrir asistencia ambos límites son obligatorios. |
 | `Subject` | `name` único; `created_at`. |
 | `Section` | `academic_year` (`PROTECT`), `grade`, `name`; único por año/grado/nombre; `created_at`. |
-| `Student` | `nie` textual único (conserva ceros), `first_name`, `last_name`, `full_name`; `created_at`. |
+| `Student` | `nie` textual único (conserva ceros), `first_name`, `last_name`, `gender` (`male`/`female`/`unspecified`), `full_name`; `created_at`. Las altas exigen M/F; `unspecified` queda solo para datos heredados. |
 | `Enrollment` | `student`, `section`, `academic_year` derivado de la sección y no editable, `status` (`active`/`withdrawn`), `created_at`. Único estudiante/sección; una sola matrícula activa por estudiante/año; estado validado por `CheckConstraint`. |
 | `Assignment` | `teacher`, `subject`, `section`, `academic_year` derivado, `created_at`; único docente/materia/sección. Solo usuarios activos con rol `teacher` pueden recibir asignaciones. |
 | `AttendanceSession` | `assignment` (`PROTECT`), `section` derivada de la asignación (`PROTECT`), `date`, `shift` (`morning`/`afternoon`), `version >= 1`, `created_by` (`PROTECT`), timestamps. Única por sección/fecha/turno. |
@@ -25,13 +25,26 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `RubricEvaluation` | `evaluation`, `enrollment`, `rubric_version`, `snapshot` JSON (criterios/niveles utilizados), `score`. Única por evaluación/matrícula; conserva la versión histórica. |
 | `Recovery` | `period`, `enrollment`, `value` Decimal 2 cifras (0–6, topado al guardar). Única por período/matrícula. |
 | `ClosureAudit` | `period`, acción `closed`/`reopened`, actor, `reason` (motivo de reapertura) y fecha. Historial de cierre/reapertura. |
+| `KanbanBoard` | Propietario OneToOne y versión optimista (comienza en 0). Todas las operaciones se restringen al propietario, incluida coordinación. |
+| `KanbanTask` | Tablero, título (160), descripción, estado validado (`pending`/`in_progress`/`done`), posición, archivo reversible y timestamps. Orden persistente por columna/archivo. |
+| `ContentPlan` | Propietario, materia, año, grado, título y versión (inicial 1). **Único por propietario/materia/año/grado**; las secciones se derivan de sus asignaciones, no de vínculos manuales. `0009` unifica programas duplicados previos. |
+| `ContentNode` | Plan, padre opcional (`PROTECT`), nivel validado Unidad/Tema/Subtema, título, descripción, posición entre hermanos y archivo. Identidad/padre/nivel estables tras creación por API. |
+| `ContentProgress` | Nodo + asignación únicos (`PROTECT`); estado Pendiente/En desarrollo/Finalizado, inicio, finalización y próximo paso. Una fila por contenido seguido/sección. |
+| `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
+| `ContentBoardOrder` | Orden visual del tablero por nodo + asignación (único). Independiente de `ContentNode.position`; sin fila se usa el orden curricular como respaldo. |
+| `AttendanceJustification` | Jornada + matrícula únicas; archivo privado, nota, estado pendiente/cargado/validado, autor de carga y validación. |
+| `ReportSettings` | Configuración institucional: institución, logotipo privado, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
+| `ReportTemplate` | Plantilla de reporte por propietario/tipo/nombre; configuración JSON, versión e indicador institucional. |
+| `DeletionAudit` | Entidad/ID/etiqueta, actor (`PROTECT`), fecha y referencias mínimas JSON; sobrevive al objeto borrado, consulta solo coordinación. Excluye tareas/nodos privados. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |
 
 Reglas de integridad:
 
+- E6 curricular: jerarquía y compatibilidad docente/materia/grado/año validadas en servidor. Solo hojas activas de tipo tema/subtema reciben progreso manual; padres resumen hojas activas. El archivo de antecesor no borra el archivo individual de descendientes ni el historial. Versión de plan y bloqueo del propietario serializan escrituras; no se convierten temas con seguimiento en padres.
+
 - Claves foráneas con `PROTECT`: no se borra historia académica al eliminar un año, sección, materia, usuario o matrícula relacionados.
 - El año de matrícula y asignación siempre procede de la sección; el cliente no puede imponerlo.
-- El traslado se representa retirando la matrícula anterior (`status=withdrawn`) y creando una nueva; la anterior se conserva. La API admite el cambio de estado por PATCH; la interfaz de traslado todavía no está expuesta.
+- El traslado se representa retirando la matrícula anterior (`status=withdrawn`) y creando una nueva; la anterior se conserva. La interfaz ofrece Retirar/Reactivar y alta de matrícula. Con historial, no se permite mover su identidad por PATCH.
 - Los docentes solo consultan sus asignaciones, matrículas activas y asistencia de secciones asignadas. Los listados se filtran en backend.
 - El NIE es el identificador funcional del estudiante; no se convierte a entero ni se reutiliza.
 - La jornada se comparte entre asignaciones de la misma sección: su clave es sección/fecha/turno, aunque se abra desde una asignación.
@@ -43,7 +56,7 @@ Reglas de cálculo E3:
 - La nota pendiente se representa sin fila `Grade` (`value: null` en serialización) y no equivale a cero; escribir `0.00` sí es una nota real.
 - La suma de pesos de las evaluaciones de un período no puede superar 100%; un período publica totales solo cuando sus pesos suman exactamente 100 y todas sus evaluaciones tienen nota.
 - El cálculo usa aritmética decimal (`Decimal`/`ROUND_HALF_UP`) y redondea únicamente el total final a 2 decimales; los subtotales conservan precisión completa. La regla se identifica por `GradingRule.version`.
-- No hay DELETE de períodos, evaluaciones ni notas en E3. Las cascadas `Period` → `Evaluation` → `Grade` son integridad interna; la corrección de notas se hace por `grades/bulk/` con la versión optimista del período.
+- [CRUD](api-crud.md) permite DELETE solo de períodos/evaluaciones vacíos y abiertos; las cascadas `Period` → `Evaluation` → `Grade` no autorizan perder historia. La corrección de notas se hace por `grades/bulk/` con la versión optimista del período, sin DELETE individual.
 
 Reglas E4:
 
@@ -66,12 +79,11 @@ Los nombres son conceptuales y no están implementados.
 | Entidad | Relaciones y restricciones previstas |
 |---|---|
 | Centro | Único inicialmente; configuración institucional sin asumir multitenencia. |
-| Tablero / tarea | Propietario, estado y orden; vínculos académicos opcionales y autorizados. |
 | Anecdótico / entrada de diario | Autor, ámbito, fecha, contenido y visibilidad restringida. |
 | Importación / auditoría | Fuente, resumen, incidencias, ejecutor y cambios relevantes; sin duplicar expedientes en logs. |
 
 ## Integridad e historial
 
-Claves foráneas y restricciones de base de datos respaldan la validación de API. No borrar en cascada historia académica por eliminar un usuario, una matrícula o una evaluación utilizada; definir archivo/inactivación por dominio. En E2/E3 la API no ofrece DELETE y las relaciones históricas relevantes usan `PROTECT`; esto no establece borrado lógico universal para otros módulos.
+Claves foráneas y restricciones de base de datos respaldan la validación de API. No borrar en cascada historia académica por eliminar un usuario, una matrícula o una evaluación utilizada; usar retiro/desactivación/archivo según dominio. Asistencia no ofrece DELETE. El borrado seguro de [CRUD](api-crud.md) inspecciona dependencias y registra auditoría transaccional, incluso cuando la relación interna es CASCADE; esto no establece borrado lógico universal.
 
 Registrar creación/actualización y autor en operaciones relevantes. Separar datos personales de agregados públicos. Las bajas, retención y anonimización deben acordarse antes del piloto. Los índices futuros se derivarán de consultas reales por año, sección, asignación, matrícula y fecha.

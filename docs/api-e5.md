@@ -1,5 +1,7 @@
 # Contrato E5 — reportes y cierres
 
+El centro de reportes ampliado (cuatro tipos, exportaciones PDF/Markdown/Excel, justificantes y diseñador) está en [API reportes](api-reportes.md).
+
 Contrato implementado sobre la sesión/CSRF y convenciones de [API E1](api-e1.md)–[E4](api-e4.md). Base `/api/`, barra final obligatoria, cookies same-origin y `X-CSRFToken` en escrituras. Campos JSON en inglés; interfaz y errores en español. Reglas aprobadas en [reglas-academicas.md](reglas-academicas.md#reportes-y-cierres-e5-aprobada).
 
 ## Cierre (por período de una materia)
@@ -74,7 +76,7 @@ La lectura (GET/reportes) sigue permitida. Crear un período nuevo en el mismo a
 
 - Docente: cierra/reabre los períodos de sus asignaciones y consulta sus reportes.
 - Dirección/subdirección: cierran/reabren y consultan todo.
-- Secretaría: solo consulta (escrituras → 403).
+- Registro académico: solo consulta (escrituras → 403).
 - Recurso ajeno → 404. Anónimo/CSRF siguen E1.
 
 E5 no define reapertura masiva ni consecuencias histórico-legales fuera del docente; queda como decisión pendiente.

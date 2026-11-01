@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -21,6 +21,40 @@ const teacherSession = {
     },
   },
 }
+const directorSession = {
+  ...teacherSession,
+  csrfToken: 'csrf-director',
+  user: {
+    ...teacherSession.user,
+    id: 2,
+    username: 'direccion',
+    full_name: 'Dirección Demo',
+    roles: ['director'],
+    permissions: {
+      manage_catalogs: true,
+      manage_enrollments: true,
+      manage_assignments: true,
+      manage_teachers: true,
+    },
+  },
+}
+const registrarSession = {
+  ...teacherSession,
+  csrfToken: 'csrf-registrar',
+  user: {
+    ...teacherSession.user,
+    id: 5,
+    username: 'secretaria',
+    full_name: 'Registro Académico Demo',
+    roles: ['secretary'],
+    permissions: {
+      manage_catalogs: false,
+      manage_enrollments: true,
+      manage_assignments: false,
+      manage_teachers: false,
+    },
+  },
+}
 const assignment = {
   id: 1,
   teacher: 4,
@@ -32,6 +66,13 @@ const assignment = {
   grade: '1°',
   academic_year: 1,
   academic_year_name: '2026',
+}
+const dashboard = {
+  date: '2026-10-30',
+  shift: 'morning',
+  shift_label: 'Mañana',
+  teacher: { attendance: [], contents: [], grading: [] },
+  coordination: null,
 }
 const roster = {
   count: 1,
@@ -75,6 +116,7 @@ describe('Acceso E1', () => {
         const url = String(input)
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
         if (url.includes('/roster/')) return json(roster)
         if (url.includes('/api/academic-years/')) return json({ count: 1, next: null, previous: null, results: [{ id: 1, name: '2026', start_date: '2026-01-01', end_date: '2026-12-31' }] })
         if (url.includes('/api/attendance-sessions/')) return json({ count: 0, next: null, previous: null, results: [] })
@@ -92,11 +134,16 @@ describe('Acceso E1', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
+    expect(await screen.findByRole('heading', { name: 'Resumen del día' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Módulos' })
+    await user.click(within(nav).getByRole('button', { name: 'Mis grupos' }))
     expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
     expect(screen.getByText('Matemática')).toBeInTheDocument()
     expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Abrir asistencia/ }))
+    await user.click(within(nav).getByRole('button', { name: 'Asistencia' }))
+    await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
     expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()
@@ -137,6 +184,7 @@ describe('Acceso E1', () => {
         const url = String(input)
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
         if (url.includes('/api/assignments/')) {
           return json({ count: 0, next: null, previous: null, results: [] })
         }
@@ -150,6 +198,8 @@ describe('Acceso E1', () => {
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
+    const nav = screen.getByRole('navigation', { name: 'Módulos' })
+    await user.click(within(nav).getByRole('button', { name: 'Mis grupos' }))
     expect(await screen.findByRole('heading', { name: 'Aún no tienes asignaciones' })).toBeInTheDocument()
     expect(screen.getByText(/Solicita a coordinación/)).toBeInTheDocument()
   })
@@ -193,6 +243,185 @@ describe('Acceso E1', () => {
     ).toBeInTheDocument()
   })
 
+  it('muestra la etiqueta Registro académico para el rol secretary', async () => {
+    const secretarySession = {
+      ...teacherSession,
+      csrfToken: 'csrf-secretary',
+      user: {
+        ...teacherSession.user,
+        id: 5,
+        username: 'secretaria',
+        full_name: 'Registro Académico Demo',
+        roles: ['secretary'],
+        permissions: {
+          ...teacherSession.user.permissions,
+          manage_enrollments: true,
+        },
+      },
+    }
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(secretarySession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'secretaria')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
+    expect(within(sidebar).getByText('Registro académico')).toBeInTheDocument()
+  })
+
+  it('dirección recorre las opciones administrativas separadas y el menú Más', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(directorSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
+        if (url.includes('/api/academic-years/')) {
+          return json({ count: 1, next: null, previous: null, results: [{ id: 1, name: '2026', start_date: '2026-01-01', end_date: '2026-12-31' }] })
+        }
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'direccion')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
+    for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Estudiantes', 'Matrículas', 'Asignaciones', 'Docentes', 'Auditoría de eliminaciones']) {
+      expect(within(sidebar).getByRole('button', { name: label })).toBeInTheDocument()
+    }
+    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
+    expect(within(mobile).getAllByRole('button')).toHaveLength(5)
+    for (const label of ['Inicio', 'Estudiantes', 'Matrículas', 'Asignaciones', 'Más']) {
+      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    }
+
+    await user.click(within(mobile).getByRole('button', { name: 'Más' }))
+    const more = screen.getByRole('dialog')
+    for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Docentes', 'Auditoría de eliminaciones']) {
+      expect(within(more).getByRole('button', { name: label })).toBeInTheDocument()
+    }
+    await user.click(within(more).getByRole('button', { name: 'Años lectivos' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Años lectivos' })).toBeInTheDocument()
+  })
+
+  it('registro académico solo ve estudiantes y matrículas', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(registrarSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'secretaria')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
+    expect(within(sidebar).getByRole('button', { name: 'Estudiantes' })).toBeInTheDocument()
+    expect(within(sidebar).getByRole('button', { name: 'Matrículas' })).toBeInTheDocument()
+    for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Asignaciones', 'Docentes', 'Auditoría de eliminaciones']) {
+      expect(within(sidebar).queryByRole('button', { name: label })).not.toBeInTheDocument()
+    }
+    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
+    for (const label of ['Inicio', 'Estudiantes', 'Matrículas', 'Reportes']) {
+      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    }
+    expect(screen.queryByRole('button', { name: 'Más' })).not.toBeInTheDocument()
+  })
+
+  it('docente no ve opciones de administración', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'docente.a')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
+    expect(within(sidebar).queryByRole('button', { name: 'Años lectivos' })).not.toBeInTheDocument()
+    expect(within(sidebar).queryByRole('button', { name: 'Estudiantes' })).not.toBeInTheDocument()
+    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
+    for (const label of ['Inicio', 'Grupos', 'Asistencia', 'Notas', 'Más']) {
+      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    }
+  })
+
+  it('multirrol combina docencia y administración en 4 accesos + Más', async () => {
+    const multiRoleSession = {
+      ...directorSession,
+      user: { ...directorSession.user, roles: ['teacher', 'director'] },
+    }
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/auth/session/')) return json(anonymous)
+        if (url.endsWith('/api/auth/login/')) return json(multiRoleSession)
+        if (url.includes('/api/dashboard/')) return json(dashboard)
+        throw new Error(`Solicitud inesperada: ${url}`)
+      }),
+    )
+
+    renderApp()
+    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await user.type(screen.getByLabelText('Usuario'), 'direccion')
+    await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
+    for (const label of ['Inicio', 'Grupos', 'Asistencia', 'Notas', 'Más']) {
+      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    }
+    await user.click(within(mobile).getByRole('button', { name: 'Más' }))
+    const more = screen.getByRole('dialog')
+    expect(within(more).getByRole('button', { name: 'Contenidos' })).toBeInTheDocument()
+    expect(within(more).getByRole('button', { name: 'Tareas personales' })).toBeInTheDocument()
+    expect(within(more).getByRole('button', { name: 'Reportes' })).toBeInTheDocument()
+    expect(within(more).getByRole('button', { name: 'Matrículas' })).toBeInTheDocument()
+  })
+
   it('vuelve al acceso cuando la sesión expira durante una consulta', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(
@@ -201,6 +430,9 @@ describe('Acceso E1', () => {
         const url = String(input)
         if (url.endsWith('/api/auth/session/')) return json(anonymous)
         if (url.endsWith('/api/auth/login/')) return json(teacherSession)
+        if (url.includes('/api/dashboard/')) {
+          return json({ detail: 'No autenticado.', code: 'not_authenticated' }, 401)
+        }
         if (url.includes('/api/assignments/')) {
           return json({ detail: 'No autenticado.', code: 'not_authenticated' }, 401)
         }

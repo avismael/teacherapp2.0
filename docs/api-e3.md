@@ -24,7 +24,7 @@ El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se pr
 | `GET /<id>/` | — | detalle |
 | `PATCH /<id>/` | `name?, start_date?, end_date?` | 200 |
 
-`weight_total` = suma de pesos de sus evaluaciones; `complete` = `weight_total == 100.00`. No existe DELETE (configuración aditiva; cambios destructivos se coordinan aparte).
+`weight_total` = suma de pesos de sus evaluaciones; `complete` = `weight_total == 100.00`. [CRUD](api-crud.md) añade DELETE de período abierto sin registros ni cierres (204; dependencias 409).
 
 ### `evaluations/`
 
@@ -34,7 +34,7 @@ El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se pr
 | `POST` | `{period, name, weight}` | 201 |
 | `PATCH /<id>/` | `name?, weight?` | 200 |
 
-`weight` es Decimal 2 cifras, `0 < weight <= 100`. Crear/editar no puede dejar la suma del período por encima de 100 (error de campo `weight`). No hay DELETE.
+`weight` es Decimal 2 cifras, `0 < weight <= 100`. Crear/editar no puede dejar la suma del período por encima de 100 (error de campo `weight`). [CRUD](api-crud.md) añade DELETE de evaluación sin notas/valoraciones en período abierto, e impide trasladarla de período.
 
 ### `grades/`
 
@@ -70,7 +70,7 @@ El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se pr
 
 - Docente: gestiona períodos, evaluaciones y notas solo de sus asignaciones; consulta sus resultados.
 - Dirección/subdirección: gestionan y consultan todo.
-- Secretaría: solo consulta.
+- Registro académico: solo consulta.
 - Recurso fuera del ámbito docente devuelve 404 para no revelar existencia; anónimo/CSRF siguen E1.
 
 Los totales y la regla son información autorizada de interfaz; no copiar payloads completos a logs/evidencias. E3 no define publicación oficial ni cierres (E5).

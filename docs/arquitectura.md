@@ -19,7 +19,7 @@ Navegador → frontend React/Vite → API Django/DRF → PostgreSQL
 
 ## Entornos
 
-`compose.yaml` define base; `compose.dev.yaml` añade montajes/recarga; `compose.prod.yaml` define imágenes y ejecución de producción sin servidor de desarrollo. Secretos desde entorno, volumen persistente para PostgreSQL y almacenamiento de archivos solo si hay una necesidad aprobada.
+`compose.yaml` define base; `compose.dev.yaml` añade montajes/recarga; `compose.prod.yaml` define imágenes y ejecución de producción sin servidor de desarrollo. Secretos desde entorno, volumen persistente para PostgreSQL y `MEDIA_ROOT` privado para justificantes; el backend genera PDF/XLSX con ReportLab/OpenPyXL y no publica los archivos por URL estática.
 
 Mantener la lógica académica independiente de componentes visuales y del formato CSV. Toda operación sobre un recurso verifica el ámbito docente, incluso cuando el identificador existe. Migraciones de datos, importaciones y cierres deben ser repetibles o rechazar repetición de forma explícita.
 

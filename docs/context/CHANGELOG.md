@@ -1,5 +1,44 @@
 # Registro de incrementos
 
+## 2026-10-31 — Diseñador visual, logotipo y carga diferida
+
+- Editor visual de plantillas con arrastre, bloques gráficos y propiedades.
+- Logotipo institucional privado, incluido en PDF/Excel y referenciado en Markdown.
+- Carga diferida de reportes: bundle principal 496.31 kB.
+- 215 pruebas backend y 79 frontend PASS.
+
+## 2026-10-31 — Reportes académicos y diseñador
+
+- Centro de reportes docente/oficina con notas y asistencia, de sección e individuales.
+- Justificantes de permiso con imagen, estado provisional/pendiente/validado y validación docente.
+- Porcentaje de asistencia aprobado y resultados preliminares cuando falta justificación.
+- Exportaciones PDF, Markdown y Excel; plantillas institucionales de Dirección y personales docentes.
+- 213 pruebas backend y 79 frontend PASS; sin cambios de esquema pendientes.
+
+## 2026-10-31 — Navegación docente por módulos
+
+- Mis grupos muestra solo tarjetas; Asistencia, Notas y Reportes tienen apartados propios con selector de grupo.
+- Menú docente con Mis grupos, Asistencia, Notas, Reportes, Contenidos y Tareas personales.
+- Barra móvil docente con Inicio, Grupos, Asistencia, Notas y Más.
+- Dashboard conserva la entrada directa a Asistencia.
+- Las tarjetas de Mis grupos abren la nómina de la sección con total y conteo por género.
+- 77 pruebas frontend y build PASS; sin cambios de API ni migraciones.
+
+## 2026-10-31 — Navegación administrativa separada
+
+- Panel lateral con grupo **Administración académica** y una vista independiente para Años lectivos, Secciones, Materias, Estudiantes, Matrículas, Asignaciones, Docentes y Auditoría.
+- Registro académico ve solo Estudiantes y Matrículas; docentes no ven administración.
+- Barra móvil con cuatro accesos rápidos + **Más**; hoja accesible con el resto de destinos.
+- Dashboard sin enlace administrativo; cada vista carga solo sus datos.
+- 75 pruebas frontend y build PASS; sin cambios de API ni migraciones.
+
+## 2026-10-31 — Jerarquía institucional y matrícula
+
+- ADR 0003: Dirección → Subdirección → Registro académico → Docentes.
+- Dirección y Subdirección reciben CRUD completo de estudiantes y matrículas; Registro académico conserva el mismo alcance y docentes solo consultan.
+- Etiqueta visible `Secretaría` → `Registro académico`; se mantienen el grupo `secretary` y el usuario demo `secretaria`.
+- Sin migración; se actualizan permisos de sesión, textos, pruebas, contratos, guía y evidencia.
+
 ## Inicio del proyecto
 
 - Plan documental, tareas y aceptación E0–E8 creados.

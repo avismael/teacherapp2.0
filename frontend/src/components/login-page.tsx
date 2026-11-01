@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { GraduationCap, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
+import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
@@ -13,7 +14,7 @@ export function LoginPage() {
   const [pending, setPending] = useState(false)
   const usernameId = useId()
   const passwordId = useId()
-  const errorRef = useRef<HTMLParagraphElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (error) errorRef.current?.focus()
@@ -58,14 +59,14 @@ export function LoginPage() {
         <div className="auth-intro">
           <Badge variant="development">Etapa E1 · Acceso institucional</Badge>
           <h1 id="login-heading">Entra a tu espacio docente</h1>
-          <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o secretaría.</p>
+          <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o Registro académico.</p>
         </div>
 
         <div className="auth-card" id="acceso">
           {notice && (
-            <p className="form-notice" role="status">
+            <Alert variant="info" className="alert-form">
               {notice}
-            </p>
+            </Alert>
           )}
           <form onSubmit={handleSubmit} noValidate>
             <div className="field">
@@ -97,9 +98,9 @@ export function LoginPage() {
               />
             </div>
             {error && (
-              <p className="form-error" role="alert" ref={errorRef} tabIndex={-1}>
+              <Alert ref={errorRef} variant="danger" className="alert-form" tabIndex={-1}>
                 {error}
-              </p>
+              </Alert>
             )}
             <Button type="submit" className="auth-submit" disabled={pending}>
               {pending ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <LogIn aria-hidden="true" />}

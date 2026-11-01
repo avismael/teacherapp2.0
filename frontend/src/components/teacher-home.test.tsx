@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TeacherHome, applyRecovery, computeRubricScore, parseCsv } from './teacher-home'
@@ -21,8 +21,8 @@ const roster = {
   next: null,
   previous: null,
   results: [
-    { id: 21, student: 1, section: 3, status: 'active', academic_year: 1, student_name: 'Ana Martínez', student_nie: '9001', section_name: '1° A' },
-    { id: 22, student: 2, section: 3, status: 'active', academic_year: 1, student_name: 'Luis Pérez', student_nie: '9002', section_name: '1° A' },
+    { id: 21, student: 1, section: 3, status: 'active', academic_year: 1, student_name: 'Ana Martínez', student_nie: '9001', student_gender: 'female', section_name: '1° A' },
+    { id: 22, student: 2, section: 3, status: 'active', academic_year: 1, student_name: 'Luis Pérez', student_nie: '9002', student_gender: 'male', section_name: '1° A' },
   ],
 }
 
@@ -44,9 +44,9 @@ function mockBase(
 }
 
 async function openAttendance() {
-  render(<TeacherHome userId={4} />)
+  render(<TeacherHome userId={4} mode="attendance" />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: /Abrir asistencia/ }))
+  await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
   await screen.findByText('Ana Martínez')
   return user
 }
@@ -57,6 +57,37 @@ afterEach(() => {
 })
 
 describe('Asistencia E2', () => {
+  it('muestra solo las tarjetas de grupo en Mis grupos', async () => {
+    vi.stubGlobal('fetch', mockBase(async () => json({})))
+    render(<TeacherHome userId={4} mode="groups" />)
+    expect(await screen.findByText('Matemática')).toBeInTheDocument()
+    expect(screen.getByText('1° A (2026)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver nómina de Matemática, 1° A (2026)' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir notas/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ver reporte/ })).not.toBeInTheDocument()
+  })
+
+  it('abre la nómina de la sección con totales por género', async () => {
+    vi.stubGlobal('fetch', mockBase(async () => json({})))
+    const user = userEvent.setup()
+    render(<TeacherHome userId={4} mode="groups" />)
+    await user.click(await screen.findByRole('button', { name: 'Ver nómina de Matemática, 1° A (2026)' }))
+
+    expect(await screen.findByRole('heading', { name: '1° A (2026)' })).toBeInTheDocument()
+    const summary = screen.getByLabelText('Totales de la sección')
+    expect(within(summary).getByText('2')).toBeInTheDocument()
+    expect(within(summary).getAllByText('1')).toHaveLength(2)
+    expect(within(summary).getByText('0')).toBeInTheDocument()
+    const roster = screen.getByRole('list')
+    expect(within(roster).getByText('Ana Martínez')).toBeInTheDocument()
+    expect(within(roster).getByText('Luis Pérez')).toBeInTheDocument()
+    expect(within(roster).getByText('Femenino')).toBeInTheDocument()
+    expect(within(roster).getByText('Masculino')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Volver a mis grupos' }))
+    expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
+  })
+
   it('guarda estados marcados y conserva estudiantes pendientes', async () => {
     let payload: Record<string, unknown> | undefined
     vi.stubGlobal('fetch', mockBase(async (_input, init) => {
@@ -197,10 +228,10 @@ function mockGradebook(
 }
 
 async function openGrades() {
-  render(<TeacherHome userId={4} />)
+  render(<TeacherHome userId={4} mode="grades" />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
-  await user.click(await screen.findByRole('button', { name: /Trimestre 1/ }))
+  await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
   await screen.findByLabelText('Nota de Ana Martínez en Examen 1')
   return user
 }
@@ -656,8 +687,8 @@ describe('E5 — reportes', () => {
       return json({})
     }))
     const user = userEvent.setup()
-    render(<TeacherHome userId={4} />)
-    await user.click(await screen.findByRole('button', { name: 'Reporte' }))
+    render(<TeacherHome userId={4} mode="report" />)
+    await user.click(await screen.findByRole('button', { name: 'Ver reporte' }))
 
     expect(await screen.findByRole('heading', { name: 'Matemática · 1° A (2026)' })).toBeInTheDocument()
     expect(screen.getByText('Sin pendientes')).toBeInTheDocument()
@@ -694,5 +725,48 @@ describe('E5 — reportes', () => {
     await user.click(screen.getByRole('button', { name: 'Exportar CSV' }))
     expect(await screen.findByRole('status')).toHaveTextContent('CSV del reporte generado')
     expect(exportUrl).toContain('/api/sections/3/report/export/')
+  })
+})
+
+describe('Estadísticas y copiar en asistencia', () => {
+  it('resume la jornada y copia resumen, lista por estado y WhatsApp', async () => {
+    vi.stubGlobal('fetch', mockBase(async () => json({})))
+    const user = await openAttendance()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    await user.click(screen.getAllByRole('radio', { name: /^Presente$/ })[0])
+    await user.click(screen.getAllByRole('radio', { name: /^Ausente$/ })[1])
+
+    expect(screen.getByRole('button', { name: 'Copiar lista: Presentes' })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Copiar lista: Ausentes' })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: 'Copiar lista: Pendientes' })).toHaveTextContent('0')
+    expect(screen.getAllByText('Cambios sin guardar').length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('button', { name: 'Copiar resumen' }))
+    const summary = String(writeText.mock.calls.at(-1)?.[0])
+    expect(summary).toContain('Resumen de asistencia')
+    expect(summary).toContain('Materia: Matemática')
+    expect(summary).toContain('Presentes: 1 (M 0 · F 1)')
+    expect(summary).toContain('Ausentes: 1 (M 1 · F 0)')
+    expect(summary).toContain('- Luis Pérez')
+    expect(summary).toContain('(borrador con cambios sin guardar)')
+
+    await user.click(screen.getByRole('button', { name: 'Copiar para WhatsApp' }))
+    const whatsapp = String(writeText.mock.calls.at(-1)?.[0])
+    expect(whatsapp).toContain('*Asistencia Matemática · 1° A (2026)*')
+    expect(whatsapp).toContain('Total: 2')
+    expect(whatsapp).toContain('Ausentes: 1 (M 1 · F 0)')
+    expect(whatsapp).toContain('Ausentes: Luis Pérez')
+
+    await user.click(screen.getByRole('button', { name: 'Copiar lista: Ausentes' }))
+    const absent = String(writeText.mock.calls.at(-1)?.[0])
+    expect(absent).toContain('Ausentes (1):')
+    expect(absent).toContain('M 1 · F 0')
+    expect(absent).toContain('- Luis Pérez')
+    expect(await screen.findByText('Copiado: Ausentes')).toBeInTheDocument()
   })
 })

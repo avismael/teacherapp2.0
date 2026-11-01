@@ -20,7 +20,7 @@ Una rúbrica pertenece a una `Evaluation` (de E3). Es versionada: editar la defi
 | `POST` | `{evaluation, criteria:[{name, weight, levels:[{name, description?, points}]}]}` | 201, versión 1 |
 | `PUT /<id>/` | igual que POST (reemplaza) | 200, versión incrementada |
 
-Validación: pesos de criterios suman 100.00; `0 < weight <= 100`; `0 <= points <= 10` con ≤2 decimales; al menos un criterio y cada criterio con al menos un nivel. `name` único por rúbrica. No hay DELETE.
+Validación: pesos de criterios suman 100.00; `0 < weight <= 100`; `0 <= points <= 10` con ≤2 decimales; al menos un criterio y cada criterio con al menos un nivel. `name` único por rúbrica. [CRUD](api-crud.md) añade DELETE de rúbrica sin valoraciones, con período abierto.
 
 ### `rubric-evaluations/`
 
@@ -40,6 +40,7 @@ Validación: pesos de criterios suman 100.00; `0 < weight <= 100`; `0 <= points 
 | `GET ?period=X` | — | lista `{id, period, enrollment, value, student_name, student_nie, updated_at}` |
 | `POST` | `{period, enrollment, value}` | 200/201; tope a 6.0, único por período/matrícula |
 | `PATCH /<id>/` | `{value}` | 200; nuevo intento (ilimitado) conserva el último valor |
+| `DELETE /<id>/` | — | 204 en período abierto; elimina recuperación, conserva la nota original y registra auditoría; no cambia período/matrícula |
 
 Elegibilidad: el período debe estar completo (pesos 100) y su subtotal ser menor que 6.0 para esa matrícula; si no, 400 con código `recovery_not_eligible`. `value` 0–10 con 2 decimales, topado a 6.0. Los resultados (`assignments/<id>/results/`) aplican la recuperación al período antes del promedio final.
 
@@ -74,7 +75,7 @@ Mitigación de fórmulas en exportación: toda celda que empiece por `=`, `+`, `
 
 - Docente: gestiona rúbricas, recuperación y CSV solo de sus asignaciones; consulta sus resultados.
 - Dirección/subdirección: gestionan y consultan todo.
-- Secretaría: solo consulta.
+- Registro académico: solo consulta.
 - Recurso ajeno devuelve 404; anónimo/CSRF siguen E1. Los errores de importación no revelan datos ajenos.
 
 E4 no define publicación oficial ni cierres (E5).
