@@ -2,14 +2,13 @@ import { useCallback } from 'react'
 import type {
   AcademicYear,
   Assignment,
-  Enrollment,
   Permissions,
   Section,
   Student,
   Subject,
   Teacher,
 } from '@/types'
-import { DeletionAuditPanel, EnrollmentStatus, StudentGenderEditor, TeacherToggle } from './panels'
+import { DeletionAuditPanel, StudentGenderEditor, TeacherToggle } from './panels'
 import { AdminError, AdminLoading, AdminPage, loadResource, ResourcePanel, useLoader } from './shared'
 
 export function AcademicYearsPage({ permissions }: { permissions: Permissions }) {
@@ -167,76 +166,6 @@ export function StudentsPage({ permissions }: { permissions: Permissions }) {
             : undefined}
         />
       </div>}
-    </AdminPage>
-  )
-}
-
-export function EnrollmentsPage({ permissions }: { permissions: Permissions }) {
-  const load = useCallback(async () => {
-    const [enrollments, students, sections] = await Promise.all([
-      loadResource<Enrollment>('enrollments/'),
-      loadResource<Student>('students/'),
-      loadResource<Section>('sections/'),
-    ])
-    return {
-      enrollments: enrollments.results,
-      students: students.results,
-      sections: sections.results,
-    }
-  }, [])
-  const { state, reload } = useLoader(load)
-  return (
-    <AdminPage
-      kicker="Administración académica"
-      title="Matrículas"
-      description="Una matrícula activa por estudiante y año. Conserva el historial al retirar."
-    >
-      {state.kind === 'loading' && <AdminLoading message="Cargando matrículas…" />}
-      {state.kind === 'error' && <AdminError message={state.message} onRetry={reload} />}
-      {state.kind === 'ready' && (() => {
-        const studentOptions = state.data.students.map(item => ({
-          value: String(item.id),
-          label: `${item.full_name} · ${item.nie}`,
-        }))
-        const sectionOptions = state.data.sections.map(item => ({
-          value: String(item.id),
-          label: `${item.grade} ${item.name} · ${item.academic_year_name}`,
-        }))
-        return <div className="resource-grid">
-          <ResourcePanel
-            title="Matrículas"
-            description="Inscribe al estudiante en una sección o retira su matrícula conservando el historial."
-            endpoint="enrollments/"
-            fields={[
-              { name: 'student', label: 'Estudiante', type: 'select', required: true, options: studentOptions, valueType: 'number' },
-              { name: 'section', label: 'Sección', type: 'select', required: true, options: sectionOptions, valueType: 'number' },
-              {
-                name: 'status',
-                label: 'Estado',
-                type: 'select',
-                required: true,
-                options: [
-                  { value: 'active', label: 'Activa' },
-                  { value: 'withdrawn', label: 'Retirada' },
-                ],
-              },
-            ]}
-            items={state.data.enrollments}
-            renderPrimary={item => item.student_name}
-            renderMeta={item => [`NIE ${item.student_nie}`, item.section_name, item.status === 'active' ? 'Activa' : 'Retirada']}
-            action={permissions.manage_enrollments
-              ? item => <EnrollmentStatus enrollment={item} onSaved={reload} />
-              : undefined}
-            canCreate={permissions.manage_enrollments && studentOptions.length > 0 && sectionOptions.length > 0}
-            canEdit={permissions.manage_enrollments}
-            onSaved={reload}
-            emptyText="Aún no hay matrículas."
-            hint={studentOptions.length === 0 || sectionOptions.length === 0
-              ? 'Necesitas al menos un estudiante y una sección.'
-              : undefined}
-          />
-        </div>
-      })()}
     </AdminPage>
   )
 }

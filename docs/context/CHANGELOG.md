@@ -1,5 +1,14 @@
 # Registro de incrementos
 
+## 2026-11-01 — Matrícula ágil
+
+- Matrícula rápida con búsqueda remota por NIE/nombre y selección de sección.
+- Traslado atómico dentro del mismo año con conservación de historial.
+- Listado paginado con filtros por año, sección y estado.
+- Prueba de búsqueda con 320 estudiantes; 220 pruebas backend y 81 frontend PASS; bundle principal 479.78 kB.
+
+# Registro de incrementos
+
 ## 2026-11-01 — Reinicio de datos demo
 
 - `seed_demo --reset` añade reinicio destructivo solo en DEBUG.

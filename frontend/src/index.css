@@ -1437,3 +1437,47 @@
   .report-palette { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .report-palette h4, .report-palette p { grid-column: 1 / -1; }
 }
+
+/* Matrícula rápida */
+.quick-enrollment { margin-bottom: 1.25rem; }
+.student-search, .section-search { position: relative; display: grid; gap: .35rem; margin-block: .75rem; }
+.student-search > label { font-size: .75rem; font-weight: 700; }
+.student-search-input { display: flex; align-items: center; gap: .45rem; min-height: 46px; padding: .35rem .7rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--background); }
+.student-search-input:focus-within { border-color: var(--ring); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 18%, transparent); }
+.student-search-input input { flex: 1; min-width: 0; min-height: 36px; border: 0; outline: 0; background: transparent; font: inherit; font-size: .85rem; }
+.student-search-input svg { color: var(--muted-foreground); flex-shrink: 0; }
+.student-search-results { list-style: none; margin: 0; padding: .25rem; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: .6rem; background: var(--card); display: grid; gap: .15rem; }
+.student-search-results:empty { display: none; }
+.student-search-results button { width: 100%; display: grid; gap: .1rem; padding: .55rem .65rem; border: 0; border-radius: .4rem; background: transparent; text-align: start; font: inherit; cursor: pointer; }
+.student-search-results button:hover, .student-search-results button:focus-visible { background: var(--muted); outline: 0; }
+.student-search-results strong { font-size: .8rem; }
+.student-search-results span { color: var(--muted-foreground); font-size: .7rem; }
+.student-search-empty { color: var(--muted-foreground); font-size: .75rem; line-height: 1.5; }
+.student-selected { display: flex; align-items: center; gap: .7rem; margin-block: .75rem; padding: .7rem .8rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--background); }
+.student-selected > div { display: grid; gap: .1rem; flex: 1; min-width: 0; }
+.student-selected strong { font-size: .85rem; }
+.student-selected span { color: var(--muted-foreground); font-size: .72rem; }
+.student-avatar { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); font-size: .72rem; font-weight: 750; }
+.quick-enrollment-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin-block: .75rem; padding: .8rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--muted); }
+.quick-enrollment-summary > div { display: grid; gap: .1rem; }
+.quick-enrollment-summary span { color: var(--muted-foreground); font-size: .65rem; text-transform: uppercase; font-weight: 700; }
+.quick-enrollment-summary strong { font-size: .82rem; }
+.quick-enrollment-summary small { color: var(--muted-foreground); font-size: .7rem; }
+.enrollment-filters { display: grid; grid-template-columns: minmax(160px, 1.4fr) repeat(3, minmax(120px, .7fr)); gap: .6rem; margin-block: .8rem 1rem; }
+.enrollment-filters .field { margin: 0; }
+.enrollment-record { align-items: flex-start; }
+.enrollment-record .kanban-controls { flex-wrap: wrap; justify-content: flex-end; }
+.transfer-control { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: .4rem; padding: .55rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--background); }
+.transfer-control label { width: 100%; color: var(--muted-foreground); font-size: .7rem; font-weight: 700; }
+.transfer-control select { min-height: 36px; padding: .3rem .45rem; border: 1px solid var(--border); border-radius: .4rem; background: var(--card); font: inherit; font-size: .75rem; }
+.transfer-control button { min-height: 36px; }
+.enrollment-pagination { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1rem; font-size: .75rem; color: var(--muted-foreground); }
+@media (max-width: 760px) {
+  .enrollment-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .enrollment-record { flex-direction: column; }
+  .enrollment-record .kanban-controls { width: 100%; justify-content: flex-start; }
+  .enrollment-pagination button { flex: 1; }
+}
+@media (max-width: 420px) {
+  .enrollment-filters { grid-template-columns: 1fr; }
+}

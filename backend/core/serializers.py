@@ -371,6 +371,10 @@ class AttendanceAuditSerializer(serializers.ModelSerializer):
         return obj.actor.get_full_name() or obj.actor.get_username()
 
 
+class EnrollmentTransferSerializer(serializers.Serializer):
+    section = serializers.PrimaryKeyRelatedField(queryset=Section.objects.all())
+
+
 class AttendanceSessionSerializer(serializers.ModelSerializer):
     section_name = serializers.CharField(source="section.__str__", read_only=True)
     assignment_subject = serializers.CharField(source="assignment.subject.name", read_only=True)
