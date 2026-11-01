@@ -1,5 +1,11 @@
 # Registro de incrementos
 
+## 2026-11-01 — Integración a main
+
+- Merge `c9fe5eb` integra E6, navegación/dashboard, CRUD, permisos de matrícula, navegación administrativa/docente, nómina de grupo y reportes/diseñador visual.
+- Verificación en `main`: 215 pruebas backend PostgreSQL, 79 frontend, TypeScript/build y documentación.
+- Sin push al remoto.
+
 ## 2026-10-31 — Diseñador visual, logotipo y carga diferida
 
 - Editor visual de plantillas con arrastre, bloques gráficos y propiedades.
