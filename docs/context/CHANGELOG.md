@@ -4,7 +4,7 @@
 
 - Merge `10352c2` integra `feat/matricula-agil` (`69fd26c`) y `feat/ui-busqueda-modales` (`4234c3b`).
 - Verificación en `main`: 221 pruebas backend PostgreSQL, 90 frontend, TypeScript/build (479.84 kB), Ruff y documentación.
-- Commits documentales `c0ff0db` (estado, changelog y grafo) y `ddcb9ec` (hashes documentales). Árbol limpio; sin push al remoto.
+- Commits documentales `c0ff0db` (estado, changelog y grafo), `ddcb9ec` (hashes documentales) y `cd1bab4` (estado vigente). Árbol limpio; sin push al remoto.
 
 ## 2026-11-01 — Formularios buscables y modales
 
