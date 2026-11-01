@@ -21,6 +21,8 @@ Listas GET → `{count,next,previous,results}`. `?page=`, `?page_size=100` máxi
 | `subjects/` | `name` | `id` |
 | `students/` | `nie,first_name,last_name,gender` (M/F obligatorio al crear) | `id,gender,gender_label` |
 | `enrollments/` | `student,section,status` (active/withdrawn) | `id,academic_year,student_name,student_nie,section_name` |
+
+`enrollments/` admite filtros `student`, `section`, `academic_year` y `status`; la lista sigue paginada. `POST enrollments/<id>/transfer/` con `{section}` traslada dentro del mismo año: retira la matrícula origen y crea o reactiva la destino en una transacción. Conserva historial, rechaza mismo destino/otro año/destino activo y mantiene los permisos de matrícula.
 | `assignments/` | `teacher,subject,section` | `id,teacher_name,subject_name,section_name,grade,academic_year,academic_year_name` |
 | `teachers/` | `username,first_name,last_name,password` al crear; `is_active` en cambios | `id,full_name,is_active`; nunca password |
 

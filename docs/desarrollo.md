@@ -22,7 +22,7 @@ npm --prefix frontend run build
 npm --prefix frontend run test
 ```
 
-`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (12 pruebas). Las 19 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1 con base de pruebas; no sustituyen la integración PostgreSQL.
+`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (90 pruebas). Las 221 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1–E6 con base de pruebas; no sustituyen la integración PostgreSQL.
 
 Las pruebas de integración E0/E1 sí comprobaron PostgreSQL real, persistencia y HTTP mediante Compose. Checks en servicios ya iniciados:
 

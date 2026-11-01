@@ -5,16 +5,6 @@ import {
   PanelLeftClose, PanelLeftOpen, ShieldAlert, UserPlus, UserRound, Users, X,
   type LucideIcon,
 } from 'lucide-react'
-import {
-  AcademicYearsPage,
-  AssignmentsPage,
-  AuditPage,
-  EnrollmentsPage,
-  SectionsPage,
-  StudentsPage,
-  SubjectsPage,
-  TeachersPage,
-} from '@/components/admin/pages'
 import { ContentPlanner } from '@/components/content-planner'
 import { DashboardHome } from '@/components/dashboard-home'
 import { KanbanBoard } from '@/components/kanban-board'
@@ -64,6 +54,15 @@ const SIDEBAR_KEY = 'teacherapp.sidebar.collapsed'
 const ReportCenter = lazy(() => import('@/components/reports/report-center').then(module => ({ default: module.ReportCenter })))
 const OfficeReportCenter = lazy(() => import('@/components/reports/office-report-center').then(module => ({ default: module.OfficeReportCenter })))
 const ReportSettingsPage = lazy(() => import('@/components/reports/report-settings-page').then(module => ({ default: module.ReportSettingsPage })))
+const adminPages = () => import('@/components/admin/pages')
+const AcademicYearsPage = lazy(() => adminPages().then(module => ({ default: module.AcademicYearsPage })))
+const SectionsPage = lazy(() => adminPages().then(module => ({ default: module.SectionsPage })))
+const SubjectsPage = lazy(() => adminPages().then(module => ({ default: module.SubjectsPage })))
+const StudentsPage = lazy(() => adminPages().then(module => ({ default: module.StudentsPage })))
+const AssignmentsPage = lazy(() => adminPages().then(module => ({ default: module.AssignmentsPage })))
+const TeachersPage = lazy(() => adminPages().then(module => ({ default: module.TeachersPage })))
+const AuditPage = lazy(() => adminPages().then(module => ({ default: module.AuditPage })))
+const EnrollmentsPage = lazy(() => import('@/components/admin/enrollment-panel').then(module => ({ default: module.EnrollmentsPage })))
 
 export default function App() {
   const { status } = useAuth()

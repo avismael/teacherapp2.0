@@ -502,3 +502,132 @@ class EnrollmentAdministrationTests(E1Base):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 403)
+
+
+class EnrollmentTransferTests(E1Base):
+    def transfer(self, enrollment, section, user=None):
+        self.client.force_login(user or self.director)
+        return self.client.post(
+            reverse("enrollment-transfer", args=[enrollment.pk]),
+            data=json.dumps({"section": section.pk}),
+            content_type="application/json",
+        )
+
+    def test_transfer_is_atomic_and_preserves_history(self):
+        response = self.transfer(self.enroll_a, self.section_b)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["previous"]["status"], "withdrawn")
+        self.assertEqual(response.json()["enrollment"]["status"], "active")
+        self.assertEqual(response.json()["enrollment"]["section"], self.section_b.pk)
+        self.enroll_a.refresh_from_db()
+        self.assertEqual(self.enroll_a.status, "withdrawn")
+        self.assertTrue(
+            Enrollment.objects.filter(
+                student=self.student_a, section=self.section_b, status="active"
+            ).exists()
+        )
+
+    def test_transfer_reactivates_existing_withdrawn_destination(self):
+        Enrollment.objects.create(
+            student=self.student_a,
+            section=self.section_b,
+            status=Enrollment.STATUS_WITHDRAWN,
+        )
+        response = self.transfer(self.enroll_a, self.section_b)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["enrollment"]["status"], "active")
+        self.assertEqual(
+            Enrollment.objects.filter(student=self.student_a, section=self.section_b).count(), 1
+        )
+
+    def test_transfer_rejects_same_section_cross_year_inactive_and_teacher(self):
+        response = self.transfer(self.enroll_a, self.section_a)
+        self.assertEqual(response.status_code, 400)
+        other_year = AcademicYear.objects.create(name="2027")
+        other_section = Section.objects.create(academic_year=other_year, grade="1°", name="A")
+        response = self.transfer(self.enroll_a, other_section)
+        self.assertEqual(response.status_code, 400)
+        self.enroll_a.status = Enrollment.STATUS_WITHDRAWN
+        self.enroll_a.save(update_fields=["status"])
+        response = self.transfer(self.enroll_a, self.section_b)
+        self.assertEqual(response.status_code, 400)
+        response = self.transfer(self.enroll_a, self.section_b, self.teacher_a)
+        self.assertEqual(response.status_code, 403)
+
+    def test_secretary_can_transfer_and_filters_are_scoped(self):
+        response = self.transfer(self.enroll_a, self.section_b, self.secretary)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.client.force_login(self.secretary)
+        response = self.client.get(
+            reverse("enrollment-list"),
+            {"student": self.student_a.pk, "academic_year": self.year.pk, "status": "active"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [item["section"] for item in response.json()["results"]], [self.section_b.pk]
+        )
+
+
+class EnrollmentVolumeSearchTests(E1Base):
+    def test_large_roster_search_is_filtered_in_server(self):
+        Student.objects.bulk_create(
+            [
+                Student(
+                    nie=f"99{index:07d}",
+                    first_name=f"Estudiante {index}",
+                    last_name="Volumen",
+                    gender=Student.GENDER_FEMALE if index % 2 else Student.GENDER_MALE,
+                )
+                for index in range(320)
+            ]
+        )
+        self.login("secretaria")
+        response = self.client.get(
+            reverse("student-list"), {"search": "990000123", "page_size": 100}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["count"], 1, response.content)
+        self.assertEqual(response.json()["results"][0]["nie"], "990000123")
+
+    def test_large_enrollment_search_is_filtered_in_server_and_scoped(self):
+        students = Student.objects.bulk_create(
+            [
+                Student(
+                    nie=f"98{index:07d}",
+                    first_name=f"Estudiante {index}",
+                    last_name="Matrícula",
+                    gender=Student.GENDER_FEMALE if index % 2 else Student.GENDER_MALE,
+                )
+                for index in range(320)
+            ]
+        )
+        Enrollment.objects.bulk_create(
+            [
+                Enrollment(student=student, section=self.section_a, academic_year=self.year)
+                for student in students
+            ]
+        )
+        outside = Student.objects.create(nie="970000001", first_name="Fuera", last_name="DeSección")
+        Enrollment.objects.create(student=outside, section=self.section_b)
+
+        self.login("secretaria")
+        response = self.client.get(
+            reverse("enrollment-list"),
+            {
+                "search": "980000123",
+                "page_size": 20,
+                "section": self.section_a.pk,
+                "status": "active",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["count"], 1, response.content)
+        self.assertEqual(response.json()["results"][0]["student_nie"], "980000123")
+
+        self.login("docente.a")
+        response = self.client.get(
+            reverse("enrollment-list"),
+            {"search": "970000001", "page_size": 20, "status": "active"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["count"], 0, response.content)

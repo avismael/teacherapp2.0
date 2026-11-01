@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button'
 import { ApiError, api, listPath } from '@/lib/api'
 import type {
   Assignment,
-  Enrollment,
   Paginated,
   ReportDataResponse,
   ReportKind,
@@ -15,6 +14,7 @@ import type {
   ReportTemplate,
 } from '@/types'
 import { ReportTemplateDesigner } from './report-designer'
+import { RosterStudentCombobox } from './roster-student-combobox'
 
 type Action = { assignment: Assignment; kind: ReportKind }
 type Filters = {
@@ -82,7 +82,7 @@ export function ReportCenter({ userId }: { userId: number }) {
   const [attempt, setAttempt] = useState(0)
   const [active, setActive] = useState<Action | null>(null)
   const [filters, setFilters] = useState<Filters>(defaultFilters)
-  const [roster, setRoster] = useState<Enrollment[]>([])
+  const [selectedStudent, setSelectedStudent] = useState<{ value: string; label: string; detail?: string } | null>(null)
   const [settings, setSettings] = useState<ReportSettings | null>(null)
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [loadingOptions, setLoadingOptions] = useState(false)
@@ -115,14 +115,10 @@ export function ReportCenter({ userId }: { userId: number }) {
     Promise.all([
       api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
       api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`),
-      active.kind.endsWith('individual')
-        ? api.get<Paginated<Enrollment>>(listPath(`assignments/${active.assignment.id}/roster/`))
-        : Promise.resolve(null),
-    ]).then(([options, templateRows, rosterPage]) => {
+    ]).then(([options, templateRows]) => {
       if (!activeRequest) return
       setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
       setTemplates(templateRows)
-      setRoster(rosterPage?.results ?? [])
     }).catch(cause => {
       if (activeRequest) setError(errorText(cause))
     }).finally(() => {
@@ -134,6 +130,7 @@ export function ReportCenter({ userId }: { userId: number }) {
   function openReport(assignment: Assignment, kind: ReportKind) {
     setActive({ assignment, kind })
     setFilters(defaultFilters())
+    setSelectedStudent(null)
     setDesignerOpen(false)
     setError('')
   }
@@ -141,7 +138,7 @@ export function ReportCenter({ userId }: { userId: number }) {
   function closeReport() {
     setActive(null)
     setPreview({ kind: 'idle' })
-    setRoster([])
+    setSelectedStudent(null)
     setTemplates([])
     setDesignerOpen(false)
   }
@@ -255,13 +252,17 @@ export function ReportCenter({ userId }: { userId: number }) {
         {loadingOptions && <p role="status">Cargando opciones del reporte…</p>}
         {!loadingOptions && <>
           <div className="report-config-grid">
-            {active.kind.endsWith('individual') && <div className="field">
-              <label htmlFor="report-student">Estudiante</label>
-              <select id="report-student" value={filters.student} onChange={event => updateFilters({ student: event.target.value })}>
-                <option value="">Selecciona…</option>
-                {roster.map(item => <option key={item.id} value={item.id}>{item.student_name} · {item.student_nie}</option>)}
-              </select>
-            </div>}
+            {active.kind.endsWith('individual') && <RosterStudentCombobox
+              id="report-student"
+              sectionId={active.assignment.section}
+              value={filters.student}
+              selectedOption={selectedStudent}
+              onChange={(value, option) => {
+                setSelectedStudent(option)
+                updateFilters({ student: value })
+              }}
+              autoFocus
+            />}
             {active.kind.startsWith('attendance') && <>
               <div className="field"><label htmlFor="report-from">Desde</label><input id="report-from" type="date" value={filters.dateFrom} onChange={event => updateFilters({ dateFrom: event.target.value })} /></div>
               <div className="field"><label htmlFor="report-to">Hasta</label><input id="report-to" type="date" value={filters.dateTo} onChange={event => updateFilters({ dateTo: event.target.value })} /></div>

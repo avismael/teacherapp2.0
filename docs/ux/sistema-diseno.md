@@ -12,7 +12,7 @@ Objetivo: una herramienta docente legible y rápida, con densidad moderada y len
 
 ## Componentes y patrones
 
-Usar Button, Input, Label, Select, Dialog, AlertDialog, Table, Tabs, Badge y mensajes de estado accesibles donde corresponda. Cada formulario relaciona etiqueta, ayuda y error; el error no depende solo del color. No usar notificaciones efímeras como única evidencia de un fallo.
+Usar Button, Input, Label, Select, SearchCombobox, Dialog, AlertDialog, Table, Tabs, Badge y mensajes de estado accesibles donde corresponda. Las listas de más de ocho opciones usan combobox con búsqueda; las listas grandes se consultan en servidor. Los formularios administrativos de alta y edición se abren en modal; en móvil ocupan toda la pantalla. Matrícula rápida es la excepción visible por ser un flujo operativo. Cada formulario relaciona etiqueta, ayuda y error; el error no depende solo del color. No usar notificaciones efímeras como única evidencia de un fallo.
 
 Las tablas de asistencia/notas mantienen identificadores de estudiante y cabeceras entendibles. En móvil, limitar desplazamiento al área tabular y ofrecer contexto persistente; no comprimir toda la página ni ocultar acciones esenciales. Acciones destructivas llevan texto explícito.
 

@@ -46,15 +46,16 @@ describe('Centro de reportes', () => {
   beforeEach(() => vi.restoreAllMocks())
 
   it('muestra las cuatro opciones y previsualiza asistencia individual', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url.includes('/api/assignments/?page_size=100')) return json({ count: 1, next: null, previous: null, results: [assignment] })
       if (url.includes('/api/report-settings/')) return json({ settings, blocks: {} })
       if (url.includes('/api/report-templates/')) return json([])
-      if (url.includes('/roster/')) return json({ count: 1, next: null, previous: null, results: [student] })
+      if (url.includes('/api/enrollments/?')) return json({ count: 1, next: null, previous: null, results: [student] })
       if (url.includes('/api/reports/?')) return json({ report, config, template: null, templates: [] })
       throw new Error(`Solicitud inesperada: ${url}`)
-    }))
+    })
+    vi.stubGlobal('fetch', fetch)
     const user = userEvent.setup()
     render(<ReportCenter userId={4} />)
 
@@ -63,14 +64,15 @@ describe('Centro de reportes', () => {
     expect(screen.getByRole('button', { name: 'Asistencia de la sección' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Asistencia individual' }))
     await screen.findByLabelText('Estudiante')
-    await user.selectOptions(screen.getByLabelText('Estudiante'), '21')
+    await user.type(screen.getByRole('combobox', { name: 'Estudiante' }), '9001')
+    expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Vista previa' }))
 
-    await waitFor(() => expect(screen.getByText('Ana Martínez')).toBeInTheDocument())
-    expect(screen.getByText('100%')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('100%')).toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Markdown' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Excel' })).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/roster/'))).toBe(false)
   })
 
   it('abre el diseñador con opciones institucionales', async () => {

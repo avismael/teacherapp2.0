@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { AdminError, AdminLoading, AdminPage } from '@/components/admin/shared'
 import { api, listPath } from '@/lib/api'
 import type {
-  Enrollment,
   Paginated,
   ReportDataResponse,
   ReportKind,
@@ -14,6 +13,7 @@ import type {
   Section,
 } from '@/types'
 import { ReportPreview } from './report-center'
+import { RosterStudentCombobox } from './roster-student-combobox'
 
 type OfficeAction = { section: Section; kind: ReportKind }
 type Filters = {
@@ -61,7 +61,7 @@ export function OfficeReportCenter() {
   const [attempt, setAttempt] = useState(0)
   const [active, setActive] = useState<OfficeAction | null>(null)
   const [filters, setFilters] = useState<Filters>(emptyFilters)
-  const [students, setStudents] = useState<Enrollment[]>([])
+  const [selectedStudent, setSelectedStudent] = useState<{ value: string; label: string; detail?: string } | null>(null)
   const [settings, setSettings] = useState<ReportSettings | null>(null)
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [optionsLoading, setOptionsLoading] = useState(false)
@@ -91,14 +91,10 @@ export function OfficeReportCenter() {
     Promise.all([
       api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
       api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`),
-      active.kind.endsWith('individual')
-        ? api.get<Paginated<Enrollment>>(`enrollments/?page_size=100&section=${active.section.id}`)
-        : Promise.resolve(null),
-    ]).then(([options, rows, page]) => {
+    ]).then(([options, rows]) => {
       if (!alive) return
       setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
       setTemplates(rows)
-      setStudents((page?.results ?? []).filter(item => item.status === 'active'))
     }).catch(cause => { if (alive) setPreviewError(cause instanceof Error ? cause.message : 'No pudimos cargar las opciones.') })
       .finally(() => { if (alive) setOptionsLoading(false) })
     return () => { alive = false }
@@ -107,6 +103,7 @@ export function OfficeReportCenter() {
   function open(section: Section, kind: ReportKind) {
     setActive({ section, kind })
     setFilters(emptyFilters())
+    setSelectedStudent(null)
     setMessage('')
     setPreview(null)
   }
@@ -190,13 +187,17 @@ export function OfficeReportCenter() {
         {optionsLoading && <p role="status">Cargando opciones…</p>}
         {!optionsLoading && settings && <>
           <div className="report-config-grid">
-            {active.kind.endsWith('individual') && <div className="field">
-              <label htmlFor="office-student">Estudiante</label>
-              <select id="office-student" value={filters.student} onChange={event => update({ student: event.target.value })}>
-                <option value="">Selecciona…</option>
-                {students.map(item => <option key={item.id} value={item.id}>{item.student_name} · {item.student_nie}</option>)}
-              </select>
-            </div>}
+            {active.kind.endsWith('individual') && <RosterStudentCombobox
+              id="office-student"
+              sectionId={active.section.id}
+              value={filters.student}
+              selectedOption={selectedStudent}
+              onChange={(value, option) => {
+                setSelectedStudent(option)
+                update({ student: value })
+              }}
+              autoFocus
+            />}
             {active.kind.startsWith('attendance') && <>
               <div className="field"><label htmlFor="office-from">Desde</label><input id="office-from" type="date" value={filters.dateFrom} onChange={event => update({ dateFrom: event.target.value })} /></div>
               <div className="field"><label htmlFor="office-to">Hasta</label><input id="office-to" type="date" value={filters.dateTo} onChange={event => update({ dateTo: event.target.value })} /></div>

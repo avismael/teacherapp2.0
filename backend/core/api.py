@@ -69,6 +69,7 @@ from core.serializers import (
     AttendanceSessionCreateSerializer,
     AttendanceSessionSerializer,
     EnrollmentSerializer,
+    EnrollmentTransferSerializer,
     EvaluationSerializer,
     GradeBulkSerializer,
     GradeSerializer,
@@ -280,10 +281,93 @@ class EnrollmentViewSet(BaseResourceViewSet):
             )
         else:
             return queryset.none()
-        section_id = self.request.query_params.get("section")
-        if section_id:
-            queryset = queryset.filter(section_id=section_id)
+        for parameter, field in (
+            ("section", "section_id"),
+            ("student", "student_id"),
+            ("academic_year", "academic_year_id"),
+            ("status", "status"),
+        ):
+            value = self.request.query_params.get(parameter)
+            if value:
+                queryset = queryset.filter(**{field: value})
         return queryset
+
+    @action(detail=True, methods=["post"])
+    def transfer(self, request, pk=None):
+        serializer = EnrollmentTransferSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        target = serializer.validated_data["section"]
+        visible = self.get_object()
+        if visible.status != Enrollment.STATUS_ACTIVE:
+            return Response(
+                {"detail": "Solo se traslada una matrícula activa."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if target.pk == visible.section_id:
+            return Response(
+                {"detail": "El estudiante ya está matriculado en esa sección."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if target.academic_year_id != visible.academic_year_id:
+            return Response(
+                {"detail": "El traslado debe ser dentro del mismo año lectivo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        with transaction.atomic():
+            student = get_object_or_404(Student.objects.select_for_update(), pk=visible.student_id)
+            source = get_object_or_404(
+                Enrollment.objects.select_for_update().select_related(
+                    "student", "section", "academic_year"
+                ),
+                pk=visible.pk,
+            )
+            if source.status != Enrollment.STATUS_ACTIVE:
+                return Response(
+                    {"detail": "La matrícula cambió durante el traslado. Recarga."},
+                    status=409,
+                )
+            active_other = (
+                Enrollment.objects.select_for_update()
+                .filter(
+                    student=student,
+                    academic_year_id=source.academic_year_id,
+                    status=Enrollment.STATUS_ACTIVE,
+                )
+                .exclude(pk=source.pk)
+                .exists()
+            )
+            if active_other:
+                return Response(
+                    {"detail": "El estudiante tiene otra matrícula activa en este año."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            target_enrollment = (
+                Enrollment.objects.select_for_update()
+                .filter(student=student, section=target)
+                .first()
+            )
+            if target_enrollment and target_enrollment.status == Enrollment.STATUS_ACTIVE:
+                return Response(
+                    {"detail": "El estudiante ya está matriculado en esa sección."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            source.status = Enrollment.STATUS_WITHDRAWN
+            source.save(update_fields=["status"])
+            if target_enrollment:
+                target_enrollment.status = Enrollment.STATUS_ACTIVE
+                target_enrollment.save(update_fields=["status"])
+            else:
+                target_enrollment = Enrollment.objects.create(
+                    student=student, section=target, status=Enrollment.STATUS_ACTIVE
+                )
+        source = self.get_queryset().get(pk=source.pk)
+        target_enrollment = self.get_queryset().get(pk=target_enrollment.pk)
+        return Response(
+            {
+                "previous": self.get_serializer(source).data,
+                "enrollment": self.get_serializer(target_enrollment).data,
+            }
+        )
 
 
 def period_weights_complete(evaluations):

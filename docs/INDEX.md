@@ -13,6 +13,8 @@
 9. [Navegación administrativa](acceptance/navegacion-admin.md): vistas separadas y barra móvil con accesos rápidos + Más; verificado técnicamente.
 10. [Navegación docente](acceptance/docente-navegacion.md): grupos, asistencia, notas y reportes en apartados propios; verificado técnicamente.
 11. [Reportes académicos](acceptance/reportes.md): notas/asistencia, justificantes, exportaciones y diseñador; verificado técnicamente.
+12. [Matrícula ágil](acceptance/matricula-agil.md): búsqueda por NIE, traslado atómico y listado paginado; verificado técnicamente.
+13. [Formularios buscables y modales](acceptance/formularios-ui.md): combobox accesible, modales administrativos y búsqueda de matrícula en reportes; verificado técnicamente.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 
