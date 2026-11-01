@@ -11,6 +11,7 @@
 7. [Rediseño de avisos](acceptance/ui-alerts.md): componente de alertas accesible y adaptable; verificado técnicamente.
 8. [Jerarquía y matrícula](acceptance/permisos-matricula.md): dirección, subdirección y registro académico con permiso completo; verificado técnicamente.
 9. [Navegación administrativa](acceptance/navegacion-admin.md): vistas separadas y barra móvil con accesos rápidos + Más; verificado técnicamente.
+10. [Navegación docente](acceptance/docente-navegacion.md): grupos, asistencia, notas y reportes en apartados propios; verificado técnicamente.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

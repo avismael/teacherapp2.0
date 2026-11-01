@@ -4,18 +4,18 @@ Diseño previsto en español, con contexto de año/sección/materia visible. Mos
 
 ## Estructura de navegación
 
-- **Escritorio:** panel lateral plegable con Inicio; Docencia (Mis grupos, Contenidos, Tareas personales); y Administración académica (Años lectivos, Secciones, Materias, Estudiantes, Matrículas, Asignaciones, Docentes y Auditoría de eliminaciones) según permisos. Cada opción abre una vista independiente y el estado plegado se recuerda.
+- **Escritorio:** panel lateral plegable con Inicio; Docencia (Mis grupos, Asistencia, Notas, Reportes, Contenidos, Tareas personales); y Administración académica (Años lectivos, Secciones, Materias, Estudiantes, Matrículas, Asignaciones, Docentes y Auditoría de eliminaciones) según permisos. Cada opción abre una vista independiente y el estado plegado se recuerda.
 - **Móvil:** barra inferior con hasta cuatro accesos rápidos y **Más**, iconos y etiqueta corta, área táctil mínima de 44 px y respeto al área segura; máximo cinco destinos. **Más** lista los destinos ocultos, agrupados y con estado activo.
 - **Inicio:** resumen accionable del día (asistencia, contenidos, notas y, para coordinación, totales y alertas).
 
 | Entrega | Recorrido usable | Estado alternativo obligatorio |
 |---|---|---|
 | E0 | Abrir inicio → reconocer TeacherApp y estado → consultar ayuda. | API no disponible con reintento; sin simular conexión exitosa. |
-| E1 | Iniciar sesión → ver asignaciones → abrir sección y matrícula; coordinación crea estructura. | Sin asignaciones, acceso inválido/expirado y recurso no autorizado. |
-| E2 | Elegir asignación/fecha → registrar asistencia → guardar → reabrir registro. | Pendientes sin marcar, doble envío y fallo conservando edición local mientras la pantalla siga abierta. |
-| E3 | Elegir período/evaluación → ingresar notas → guardar → revisar cálculo explicado. | Regla no configurada, nota inválida y resultado pendiente. |
+| E1 | Iniciar sesión → ver tarjetas de grupos → consultar nómina desde Asistencia/Notas; coordinación crea estructura. | Sin asignaciones, acceso inválido/expirado y recurso no autorizado. |
+| E2 | Asistencia → elegir grupo/fecha → registrar → guardar → reabrir registro. | Pendientes sin marcar, doble envío y fallo conservando edición local mientras la pantalla siga abierta. |
+| E3 | Notas → elegir grupo/período/evaluación → ingresar notas → guardar → revisar cálculo explicado. | Regla no configurada, nota inválida y resultado pendiente. |
 | E4 | Crear rúbrica/aplicar valoración; registrar recuperación; importar CSV → previsualizar → confirmar. | Errores por fila y repetición de importación. |
-| E5 | Seleccionar reporte → contrastar → cerrar → consultar versión cerrada. | Cierre bloqueado por pendientes; reapertura con permiso y motivo. |
+| E5 | Reportes o Notas → seleccionar reporte → contrastar → cerrar → consultar versión cerrada. | Cierre bloqueado por pendientes; reapertura con permiso y motivo. |
 | E6 | Contenidos → programa único de materia/grado/año (secciones automáticas) → Unidad/Tema/Subtema → elegir sección → programa/tablero/comparativo → arrastrar tarjeta. Tareas personales: arrastrar entre Pendiente/En curso/Hecho y ordenar. | Padres derivados, orden curricular estable, archivo reversible; vacío/carga/reintento y conflicto 409 sin sobrescritura; borrador conservado; alternativa por selector/teclado y arrastre táctil. |
 | E7 | Elegir ámbito autorizado → redactar entrada → guardar → consultar historial. | Visibilidad explícita y acceso denegado a entrada ajena. |
 | E8 | Revisar datos migrados → ejecutar jornada piloto → reportar incidencia → validar adopción. | Discrepancia visible, soporte y reversión acordada. |

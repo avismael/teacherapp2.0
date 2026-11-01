@@ -44,9 +44,9 @@ function mockBase(
 }
 
 async function openAttendance() {
-  render(<TeacherHome userId={4} />)
+  render(<TeacherHome userId={4} mode="attendance" />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: /Abrir asistencia/ }))
+  await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
   await screen.findByText('Ana Martínez')
   return user
 }
@@ -57,6 +57,16 @@ afterEach(() => {
 })
 
 describe('Asistencia E2', () => {
+  it('muestra solo las tarjetas de grupo en Mis grupos', async () => {
+    vi.stubGlobal('fetch', mockBase(async () => json({})))
+    render(<TeacherHome userId={4} mode="groups" />)
+    expect(await screen.findByText('Matemática')).toBeInTheDocument()
+    expect(screen.getByText('1° A (2026)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir notas/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ver reporte/ })).not.toBeInTheDocument()
+  })
+
   it('guarda estados marcados y conserva estudiantes pendientes', async () => {
     let payload: Record<string, unknown> | undefined
     vi.stubGlobal('fetch', mockBase(async (_input, init) => {
@@ -197,7 +207,7 @@ function mockGradebook(
 }
 
 async function openGrades() {
-  render(<TeacherHome userId={4} />)
+  render(<TeacherHome userId={4} mode="grades" />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
   await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
@@ -656,8 +666,8 @@ describe('E5 — reportes', () => {
       return json({})
     }))
     const user = userEvent.setup()
-    render(<TeacherHome userId={4} />)
-    await user.click(await screen.findByRole('button', { name: 'Reporte' }))
+    render(<TeacherHome userId={4} mode="report" />)
+    await user.click(await screen.findByRole('button', { name: 'Ver reporte' }))
 
     expect(await screen.findByRole('heading', { name: 'Matemática · 1° A (2026)' })).toBeInTheDocument()
     expect(screen.getByText('Sin pendientes')).toBeInTheDocument()

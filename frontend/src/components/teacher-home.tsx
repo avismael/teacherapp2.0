@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -163,12 +163,14 @@ export function closurePendingGroups(cause: unknown): PendingGroup[] {
   return groups
 }
 
+export type TeacherMode = 'groups' | 'attendance' | 'grades' | 'report'
+
 type Selection =
-  | { assignment: Assignment; mode: 'attendance' | 'grades' | 'report' }
+  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> }
   | null
 
-export function TeacherHome({ userId, initialAssignmentId, initialDate, initialShift }: {
-  userId: number; initialAssignmentId?: number; initialDate?: string; initialShift?: string
+export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift }: {
+  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string
 }) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -184,11 +186,11 @@ export function TeacherHome({ userId, initialAssignmentId, initialDate, initialS
         if (!active) return
         const list = page.results.filter(item => item.teacher === userId)
         setState({ kind: 'ready', data: list })
-        if (!autoOpened.current && initialAssignmentId) {
+        if (!autoOpened.current && initialAssignmentId && mode !== 'groups') {
           const target = list.find(item => item.id === initialAssignmentId)
           if (target) {
             autoOpened.current = true
-            setSelection({ assignment: target, mode: 'attendance' })
+            setSelection({ assignment: target, mode })
           }
         }
       })
@@ -198,26 +200,58 @@ export function TeacherHome({ userId, initialAssignmentId, initialDate, initialS
     return () => {
       active = false
     }
-  }, [attempt, userId, initialAssignmentId])
+  }, [attempt, userId, initialAssignmentId, mode])
 
   if (selection?.mode === 'attendance') {
-    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} />
+    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} backLabel="Volver a asistencia" />
   }
   if (selection?.mode === 'grades') {
-    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} />
+    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" />
   }
   if (selection?.mode === 'report') {
-    return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a mis grupos" onBack={() => setSelection(null)} />
+    return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a reportes" onBack={() => setSelection(null)} />
   }
+
+  const copy = mode === 'attendance'
+    ? {
+        kicker: 'Asistencia',
+        title: 'Asistencia',
+        description: 'Elige el grupo cuya jornada quieres registrar.',
+        action: 'Registrar asistencia',
+        icon: ClipboardCheck,
+      }
+    : mode === 'grades'
+      ? {
+          kicker: 'Notas',
+          title: 'Notas',
+          description: 'Elige el grupo cuyas calificaciones quieres gestionar.',
+          action: 'Abrir notas',
+          icon: NotebookPen,
+        }
+      : mode === 'report'
+        ? {
+            kicker: 'Reportes',
+            title: 'Reportes',
+            description: 'Elige el grupo cuyo reporte quieres consultar.',
+            action: 'Ver reporte',
+            icon: FileText,
+          }
+        : {
+            kicker: 'Tus grupos',
+            title: 'Asignaciones del año',
+            description: 'Consulta las secciones y materias que tienes asignadas.',
+            action: null,
+            icon: BookOpen,
+          }
 
   return (
     <section className="content-section" aria-labelledby="groups-heading">
       <div className="section-intro">
         <div>
-          <p className="section-kicker">Tus grupos</p>
-          <h2 id="groups-heading">Asignaciones del año</h2>
+          <p className="section-kicker">{copy.kicker}</p>
+          <h2 id="groups-heading">{copy.title}</h2>
         </div>
-        <p>Abre una asignación para registrar su asistencia o sus notas.</p>
+        <p>{copy.description}</p>
       </div>
 
       {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
@@ -233,31 +267,28 @@ export function TeacherHome({ userId, initialAssignmentId, initialDate, initialS
       )}
       {state.kind === 'ready' && state.data.length > 0 && (
         <ul className="assignment-grid">
-          {state.data.map(assignment => (
-            <li key={assignment.id}>
-              <div className="assignment-card">
-                <div className="assignment-card-main">
-                  <span className="assignment-icon"><BookOpen aria-hidden="true" size={21} /></span>
-                  <span className="assignment-body">
-                    <span className="assignment-title">{assignment.subject_name}</span>
-                    <span className="assignment-meta">{assignment.section_name}</span>
-                    <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
-                  </span>
+          {state.data.map(assignment => {
+            const ActionIcon = copy.icon
+            return (
+              <li key={assignment.id}>
+                <div className="assignment-card">
+                  <div className="assignment-card-main">
+                    <span className="assignment-icon"><BookOpen aria-hidden="true" size={21} /></span>
+                    <span className="assignment-body">
+                      <span className="assignment-title">{assignment.subject_name}</span>
+                      <span className="assignment-meta">{assignment.section_name}</span>
+                      <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
+                    </span>
+                  </div>
+                  {copy.action && mode !== 'groups' && <span className="assignment-actions">
+                    <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
+                      <ActionIcon aria-hidden="true" />{copy.action}
+                    </Button>
+                  </span>}
                 </div>
-                <span className="assignment-actions">
-                  <Button variant="outline" onClick={() => setSelection({ assignment, mode: 'attendance' })}>
-                    <BookOpen aria-hidden="true" />Abrir asistencia
-                  </Button>
-                  <Button variant="outline" onClick={() => setSelection({ assignment, mode: 'grades' })}>
-                    <NotebookPen aria-hidden="true" />Abrir notas
-                  </Button>
-                  <Button className="assignment-report-action" variant="outline" onClick={() => setSelection({ assignment, mode: 'report' })}>
-                    <FileText aria-hidden="true" />Reporte
-                  </Button>
-                </span>
-              </div>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
@@ -321,8 +352,8 @@ function formatTimestamp(value: string) {
     : new Intl.DateTimeFormat('es-SV', { dateStyle: 'medium', timeStyle: 'short' }).format(parsed)
 }
 
-function AttendanceView({ assignment, onBack, initialDate: preferredDate, initialShift: preferredShift }: {
-  assignment: Assignment; onBack: () => void; initialDate?: string; initialShift?: string
+function AttendanceView({ assignment, onBack, initialDate: preferredDate, initialShift: preferredShift, backLabel = 'Volver a mis grupos' }: {
+  assignment: Assignment; onBack: () => void; initialDate?: string; initialShift?: string; backLabel?: string
 }) {
   const [state, setState] = useState<RequestState<{ roster: Enrollment[]; year?: AcademicYear; session: AttendanceSession | null }>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -546,7 +577,7 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
   return (
     <section className="content-section" aria-labelledby="attendance-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
-        <ArrowLeft aria-hidden="true" /> Volver a mis grupos
+        <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
       <div className="section-intro">
         <div>
@@ -884,7 +915,9 @@ function periodDates(period: Period) {
   return 'Sin fechas definidas'
 }
 
-function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
+function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }: {
+  assignment: Assignment; onBack: () => void; backLabel?: string
+}) {
   const [baseState, setBaseState] = useState<RequestState<{ periods: Period[]; roster: Enrollment[] }>>({ kind: 'loading' })
   const [resultsState, setResultsState] = useState<RequestState<AssignmentResults>>({ kind: 'loading' })
   const [detailState, setDetailState] = useState<RequestState<{ evaluations: Evaluation[]; grades: Grade[] }>>({ kind: 'ready', data: { evaluations: [], grades: [] } })
@@ -1216,7 +1249,7 @@ function GradebookView({ assignment, onBack }: { assignment: Assignment; onBack:
   return (
     <section className="content-section" aria-labelledby="gradebook-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
-        <ArrowLeft aria-hidden="true" /> Volver a mis grupos
+        <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
       <div className="section-intro">
         <div>

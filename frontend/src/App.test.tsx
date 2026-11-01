@@ -140,8 +140,10 @@ describe('Acceso E1', () => {
     expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
     expect(screen.getByText('Matemática')).toBeInTheDocument()
     expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Abrir asistencia/ }))
+    await user.click(within(nav).getByRole('button', { name: 'Asistencia' }))
+    await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
     expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()
@@ -374,7 +376,10 @@ describe('Acceso E1', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
     expect(within(sidebar).queryByRole('button', { name: 'Años lectivos' })).not.toBeInTheDocument()
     expect(within(sidebar).queryByRole('button', { name: 'Estudiantes' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Más' })).not.toBeInTheDocument()
+    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
+    for (const label of ['Inicio', 'Grupos', 'Asistencia', 'Notas', 'Más']) {
+      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    }
   })
 
   it('multirrol combina docencia y administración en 4 accesos + Más', async () => {
@@ -402,12 +407,14 @@ describe('Acceso E1', () => {
 
     await screen.findByRole('heading', { name: 'Resumen del día' })
     const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
-    for (const label of ['Inicio', 'Grupos', 'Contenidos', 'Estudiantes', 'Más']) {
+    for (const label of ['Inicio', 'Grupos', 'Asistencia', 'Notas', 'Más']) {
       expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
     }
     await user.click(within(mobile).getByRole('button', { name: 'Más' }))
     const more = screen.getByRole('dialog')
+    expect(within(more).getByRole('button', { name: 'Contenidos' })).toBeInTheDocument()
     expect(within(more).getByRole('button', { name: 'Tareas personales' })).toBeInTheDocument()
+    expect(within(more).getByRole('button', { name: 'Reportes' })).toBeInTheDocument()
     expect(within(more).getByRole('button', { name: 'Matrículas' })).toBeInTheDocument()
   })
 

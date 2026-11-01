@@ -22,7 +22,7 @@ En el equipo de desarrollo, abra **http://localhost:5173**. Debe aparecer «Serv
 
 Entre con el usuario y la contraseña que le entregue coordinación. La pantalla de acceso no permite crear cuentas ni recuperar contraseñas; si no funciona, comuníquese con coordinación sin compartir su clave.
 
-**Docente:** después de entrar verá **Inicio**; abre **Mis grupos** para ver sus asignaciones. Elija una para consultar la nómina activa; solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
+**Docente:** después de entrar verá **Inicio**. **Mis grupos** muestra solo las tarjetas de tus asignaciones; para consultar la nómina activa abre **Asistencia** o **Notas** y elige el grupo. Solo aparecen estudiantes matriculados en esa sección. Si falta una sección o estudiante, solicite revisión a coordinación: no cree duplicados. Cierre sesión en equipos compartidos. Si la sesión expira, la aplicación vuelve al acceso con un aviso.
 
 **Registro académico:** en **Estudiantes** registre NIE, nombres, apellidos y **género** (Femenino/Masculino, obligatorio); en **Matrículas** elija estudiante, sección y estado. Si un estudiante antiguo aparece como **No especificado**, use **Guardar** en su editor de género para corregirlo. El NIE no se puede repetir y un estudiante solo puede tener una matrícula activa por año. Si el sistema rechaza un duplicado, revise el registro existente antes de intentar otra alta.
 
@@ -42,7 +42,7 @@ Detalles: [contrato CRUD seguro](api-crud.md).
 
 ## E2 — Registrar asistencia
 
-1. En **Tus grupos**, abra una asignación. El sistema usa la sección de esa asignación para la jornada.
+1. Abra **Asistencia** y elija el grupo. El sistema usa la sección de esa asignación para la jornada.
 2. Elija fecha y turno. Solo se aceptan fechas no futuras dentro del año lectivo; si el calendario no tiene límites, solicite a coordinación que los complete.
 3. Para cada estudiante activo elija **Presente**, **Ausente**, **Permiso**, **Escape** o deje **Pendiente**. Pendiente no equivale a Ausente.
 4. El **panel de estadísticas** se actualiza en vivo con el total y el desglose **M/F** de cada estado (y «No especificado» si lo hay). Pulse una tarjeta para **copiar la lista** de ese estado, **Copiar resumen** para el detalle completo o **Copiar para WhatsApp** para un mensaje corto con conteos y ausentes. Si hay cambios sin guardar, el texto copiado lo indica.
@@ -56,7 +56,7 @@ No existe eliminación de jornadas. Dirección/subdirección pueden corregir y r
 
 ## E3 — Registrar notas
 
-1. En **Tus grupos**, abra una asignatura con **Abrir notas**.
+1. Abra **Notas** y elija el grupo cuyas calificaciones quiere gestionar.
 2. Cree un **período** (nombre y fechas opcionales) y, dentro de él, **evaluaciones** con su **peso**. La suma de pesos debe llegar a 100% para publicar totales; hasta entonces el período aparece como «Configuración incompleta».
 3. En la cuadrícula, escriba la nota de cada estudiante en cada evaluación (escala 0.00–10.00, 2 decimales). Deje la celda **vacía** para que quede **Pendiente**: pendiente no equivale a 0.00, y escribir 0.00 sí es una nota real de cero.
 4. Revise y pulse **Guardar notas**. Espere la confirmación del servidor; el botón queda bloqueado mientras se envía y no se repite el envío por error.
@@ -76,7 +76,7 @@ Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, 
 
 ## E5 — Reportar y cerrar
 
-En **Tus grupos** puede abrir **Reporte** de una asignación o, dentro de notas, el **Reporte de la asignación** y el **Consolidado de la sección**. Revise pendientes, totales por período (con recuperación), nota final y estado; use **Imprimir** o **Exportar CSV**. Los pendientes se muestran como «Pendiente»; no se inventan totales.
+Abra **Reportes** y elija el grupo para consultar el reporte de la asignación. Dentro de notas se conserva el acceso al **Reporte de la asignación** y al **Consolidado de la sección**. Revise pendientes, totales por período (con recuperación), nota final y estado; use **Imprimir** o **Exportar CSV**. Los pendientes se muestran como «Pendiente»; no se inventan totales.
 
 Para **cerrar**, el período debe tener al menos una evaluación, pesos que sumen 100% y ninguna nota pendiente. Pulse **Cerrar período** y confirme: mientras esté cerrado no se podrán modificar notas, rúbricas, recuperaciones ni importar CSV. Si necesita corregir, pulse **Reabrir período**, escriba el **motivo** (obligatorio) y confirme; queda registrado en el historial con su nombre y la fecha. No busque rutas alternativas de edición con el período cerrado.
 

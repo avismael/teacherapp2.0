@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, CalendarDays, ClipboardList, GraduationCap, History, Layers, LayoutDashboard,
-  ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen,
-  ShieldAlert, UserPlus, UserRound, Users, X, type LucideIcon,
+  BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileText, GraduationCap, History, Layers,
+  LayoutDashboard, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
+  PanelLeftClose, PanelLeftOpen, ShieldAlert, UserPlus, UserRound, Users, X,
+  type LucideIcon,
 } from 'lucide-react'
 import {
   AcademicYearsPage,
@@ -33,6 +34,9 @@ const ROLE_LABELS: Record<Role, string> = {
 type View =
   | 'dashboard'
   | 'groups'
+  | 'teacher-attendance'
+  | 'teacher-grades'
+  | 'teacher-reports'
   | 'contents'
   | 'tasks'
   | 'admin-years'
@@ -98,6 +102,9 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
 
   const teachingItems: NavItem[] = isTeacher ? [
     { view: 'groups', label: 'Mis grupos', short: 'Grupos', icon: Users, group: 'teaching' },
+    { view: 'teacher-attendance', label: 'Asistencia', short: 'Asistencia', icon: ClipboardCheck, group: 'teaching' },
+    { view: 'teacher-grades', label: 'Notas', short: 'Notas', icon: NotebookPen, group: 'teaching' },
+    { view: 'teacher-reports', label: 'Reportes', short: 'Reportes', icon: FileText, group: 'teaching' },
     { view: 'contents', label: 'Contenidos', short: 'Contenidos', icon: BookOpen, group: 'teaching' },
     { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
   ] : []
@@ -124,15 +131,13 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     ...adminItems,
   ]
   const find = (candidate: View) => allItems.find(item => item.view === candidate)
-  const quickItems: NavItem[] = isTeacher && hasAdmin
-    ? [find('dashboard'), find('groups'), find('contents'), find('admin-students')].filter((item): item is NavItem => Boolean(item))
-    : isTeacher
-      ? [find('dashboard'), find('groups'), find('contents'), find('tasks')].filter((item): item is NavItem => Boolean(item))
-      : isCoordination
-        ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-assignments')].filter((item): item is NavItem => Boolean(item))
-        : isRegistrar
-          ? [find('dashboard'), find('admin-students'), find('admin-enrollments')].filter((item): item is NavItem => Boolean(item))
-          : [find('dashboard')].filter((item): item is NavItem => Boolean(item))
+  const quickItems: NavItem[] = isTeacher
+    ? [find('dashboard'), find('groups'), find('teacher-attendance'), find('teacher-grades')].filter((item): item is NavItem => Boolean(item))
+    : isCoordination
+      ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-assignments')].filter((item): item is NavItem => Boolean(item))
+      : isRegistrar
+        ? [find('dashboard'), find('admin-students'), find('admin-enrollments')].filter((item): item is NavItem => Boolean(item))
+        : [find('dashboard')].filter((item): item is NavItem => Boolean(item))
   const hiddenItems = allItems.filter(item => !quickItems.some(quick => quick.view === item.view))
   const moreIsActive = hiddenItems.some(item => item.view === view)
 
@@ -187,7 +192,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   function openAttendance(assignment: number, date: string, shift: string) {
     if (!canLeave()) return
     setAttendanceTarget({ assignment, date, shift })
-    setView('groups')
+    setView('teacher-attendance')
   }
 
   async function handleLogout() {
@@ -270,12 +275,20 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             ) : view === 'tasks' ? (
               <KanbanBoard key={user.id} onDirtyChange={setDirty} />
             ) : view === 'groups' ? (
+              <TeacherHome key={view} userId={user.id} mode="groups" />
+            ) : view === 'teacher-attendance' ? (
               <TeacherHome
+                key={view}
                 userId={user.id}
+                mode="attendance"
                 initialAssignmentId={attendanceTarget?.assignment}
                 initialDate={attendanceTarget?.date}
                 initialShift={attendanceTarget?.shift}
               />
+            ) : view === 'teacher-grades' ? (
+              <TeacherHome key={view} userId={user.id} mode="grades" />
+            ) : view === 'teacher-reports' ? (
+              <TeacherHome key={view} userId={user.id} mode="report" />
             ) : view === 'admin-years' ? (
               <AcademicYearsPage permissions={user.permissions} />
             ) : view === 'admin-sections' ? (

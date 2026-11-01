@@ -1,5 +1,13 @@
 # Registro de incrementos
 
+## 2026-10-31 — Navegación docente por módulos
+
+- Mis grupos muestra solo tarjetas; Asistencia, Notas y Reportes tienen apartados propios con selector de grupo.
+- Menú docente con Mis grupos, Asistencia, Notas, Reportes, Contenidos y Tareas personales.
+- Barra móvil docente con Inicio, Grupos, Asistencia, Notas y Más.
+- Dashboard conserva la entrada directa a Asistencia.
+- 76 pruebas frontend y build PASS; sin cambios de API ni migraciones.
+
 ## 2026-10-31 — Navegación administrativa separada
 
 - Panel lateral con grupo **Administración académica** y una vista independiente para Años lectivos, Secciones, Materias, Estudiantes, Matrículas, Asignaciones, Docentes y Auditoría.
