@@ -44,7 +44,7 @@ Con el stack dev levantado y migrado:
 docker compose -f compose.yaml -f compose.dev.yaml exec -T backend python manage.py seed_demo
 ```
 
-La semilla exige `DEBUG=true`, es no destructiva y usa la contraseña demo por defecto `demo2026` (fija temporal, solo desarrollo); `--password` o `DEMO_PASSWORD` la sobrescriben. Crea los usuarios `direccion`, `subdireccion`, `secretaria` (etiqueta visible Registro académico), `docente.a`, `docente.b` e `inactivo`, con roles y datos sintéticos para probar los recorridos. No ejecutarla en producción.
+La semilla exige `DEBUG=true`, es no destructiva por defecto y usa la contraseña demo por defecto `demo2026` (fija temporal, solo desarrollo); `--password` o `DEMO_PASSWORD` la sobrescriben. `seed_demo --reset` vacía la base de desarrollo antes de recrear los datos. Crea los usuarios `direccion`, `subdireccion`, `secretaria` (etiqueta visible Registro académico), `docente.a`, `docente.b` e `inactivo`, con roles y datos sintéticos para probar los recorridos. No ejecutarla en producción.
 
 Para abrir desde un teléfono en la misma red:
 

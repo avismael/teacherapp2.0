@@ -1,5 +1,13 @@
 # Registro de incrementos
 
+## 2026-11-01 — Reinicio de datos demo
+
+- `seed_demo --reset` añade reinicio destructivo solo en DEBUG.
+- Semilla ampliada a 3 secciones, 13 estudiantes, notas, asistencia, justificante, contenidos, tareas, logotipo y plantillas de reportes.
+- Verificado en Chromium.
+
+# Registro de incrementos
+
 ## 2026-11-01 — Integración a main
 
 - Merge `c9fe5eb` integra E6, navegación/dashboard, CRUD, permisos de matrícula, navegación administrativa/docente, nómina de grupo y reportes/diseñador visual.

@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "backend/core/management/commands/seed_demo.py": {
-    "mtime": 1793541699.8855462,
-    "seen": 1793541713.3056507,
-    "ast_hash": "c7c9dc13bef89ca9aea2a5f8d7ea021f",
+    "mtime": 1793542635.7664845,
+    "seen": 1793542739.6037192,
+    "ast_hash": "08ad37e8739bb5b3eb5f58eb94ffdaf4",
     "semantic_hash": ""
   },
   "backend/core/migrations/0001_initial.py": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "docs/context/CHANGELOG.md": {
-    "mtime": 1793541699.8985465,
-    "seen": 1793541713.3062475,
-    "ast_hash": "2f13e9b0147d8eed0e090a8a63a61dba",
+    "mtime": 1793542496.6403267,
+    "seen": 1793542739.6041963,
+    "ast_hash": "1a134c818c47bc3fcf2f1a1f69c1d7a5",
     "semantic_hash": ""
   },
   "docs/decisions/0001-stack.md": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "docs/desarrollo.md": {
-    "mtime": 1793541699.9015465,
-    "seen": 1793541713.3062713,
-    "ast_hash": "eef846e424bd96b693d5b957154910e4",
+    "mtime": 1793542496.6387281,
+    "seen": 1793542739.604218,
+    "ast_hash": "931eb5b2e4e64e480f5bc46443821ac5",
     "semantic_hash": ""
   },
   "docs/despliegue.md": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "docs/demo.md": {
-    "mtime": 1793541699.8995464,
-    "seen": 1793541713.3062658,
-    "ast_hash": "742838b86d94fdea305086080e3a0f3c",
+    "mtime": 1793542496.6382122,
+    "seen": 1793542739.604213,
+    "ast_hash": "4007b09965a048cce5a5b544dc891eb9",
     "semantic_hash": ""
   },
   "backend/core/grading.py": {
