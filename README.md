@@ -2,7 +2,7 @@
 
 Gestión docente para bachillerato en El Salvador. Se parte de un solo centro educativo y de docentes que hoy mantienen copias distintas del MVP. La nueva aplicación debe ofrecer una base compartida, permisos claros y entregas utilizables desde el arranque.
 
-**Estado:** `main` en `10352c2` (2026-11-01) integra E0–E6, matrícula ágil y formularios administrativos buscables en modal. Verificación final: 221 pruebas backend PostgreSQL, 90 frontend, TypeScript/build y documentación. E7–E8 pendientes. La aceptación de uso del centro, Dokploy/HTTPS real, CI remota y prueba en dispositivo físico siguen pendientes. Ver [estado vigente](docs/context/STATE.md), [evidencia de matrícula](docs/acceptance/matricula-agil.md), [evidencia de formularios](docs/acceptance/formularios-ui.md) y [guía docente](docs/guia-docente.md).
+**Estado:** `main` en `ddcb9ec` (2026-11-01); el código integrado en `10352c2` incluye E0–E6, matrícula ágil y formularios administrativos buscables en modal. Verificación final: 221 pruebas backend PostgreSQL, 90 frontend, TypeScript/build y documentación. E7–E8 pendientes. La aceptación de uso del centro, Dokploy/HTTPS real, CI remota y prueba en dispositivo físico siguen pendientes. Ver [estado vigente](docs/context/STATE.md), [evidencia de matrícula](docs/acceptance/matricula-agil.md), [evidencia de formularios](docs/acceptance/formularios-ui.md) y [guía docente](docs/guia-docente.md).
 
 ## Stack y arranque
 
