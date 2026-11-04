@@ -6,7 +6,7 @@
 - Anecdótico y diario reflexivo en apartados separados; PDF identificado para expediente y seudonimizado para análisis.
 - Validación de la versión revisada antes de generar cada PDF.
 - 245 pruebas backend PostgreSQL y 109 frontend PASS; build 480.41 kB.
-- Sin merge ni push; retención formal y aceptación de uso pendientes.
+- Integrada en `main` con merge `5dacfe0`; sin push. Retención formal y aceptación de uso pendientes.
 
 ## 2026-11-01 — Integración final de ramas en main
 

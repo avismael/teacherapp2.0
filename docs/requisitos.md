@@ -1,6 +1,6 @@
 # Requisitos
 
-Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada, E1–E6 están integradas en `main` y E7 está verificada en `feat/e7-diario` pendiente de merge y retención. La aceptación de uso del centro sigue pendiente; E8 no implementada. La integración de código de `main` es `10352c2` (2026-11-01).
+Objetivos sujetos a aceptación docente; E0 tiene verificación técnica completada, E1–E6 están integradas en `main` y E7 está integrada en `main` y pendiente de retención/uso. La aceptación de uso del centro sigue pendiente; E8 no implementada. La integración de código de `main` es `10352c2` (2026-11-01).
 
 | ID | Entrega | Capacidad y resultado esperado |
 |---|---|---|
