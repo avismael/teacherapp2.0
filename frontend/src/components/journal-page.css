@@ -11,16 +11,15 @@
 .journal-entry { min-width: 0; border: 1px solid var(--border); border-radius: 12px; padding: clamp(16px, 3vw, 28px); background: var(--card); overflow-wrap: anywhere; }
 .journal-entry header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .journal-entry h3, .journal-entry h4 { margin-block: 8px; }
-.journal-entry h3, .journal-entry h4, .journal-portfolio > h3, .journal-preview > h4 { font-size: 1.05rem; font-weight: 650; }
-.journal-portfolio > p { max-width: 80ch; line-height: 1.6; margin-top: 8px; }
+.journal-entry h3, .journal-entry h4 { font-size: 1.05rem; font-weight: 650; }
+
 .journal-entry-text { max-width: 75ch; line-height: 1.65; }
 .journal-entry-text p { margin-block: 12px; }
 .journal-version { font-size: .875rem; color: var(--muted-foreground); }
 .journal-badge { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; border-radius: 99px; font-size: .875rem; font-weight: 600; }
 .journal-badge-diary { color: var(--primary); background: var(--muted); border: 1px solid var(--primary); }
 .journal-badge-anecdotal { color: var(--foreground); background: var(--muted); border: 1px solid var(--border); }
-.journal-portfolio { border-top: 1px solid var(--border); padding-top: 28px; margin-top: 32px; }
+
 .journal-ack { display: flex; align-items: flex-start; gap: 12px; padding-block: 16px; line-height: 1.5; }
 .journal-ack input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; }
-.journal-preview { display: grid; gap: 16px; margin-top: 24px; }
 @media (max-width: 640px) { .journal-actions > button { flex: 1 1 auto; min-height: 44px; } }

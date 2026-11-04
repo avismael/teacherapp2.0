@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { Assignment, JournalEntry, Paginated, PortfolioEntry } from '@/types'
+import type { Assignment, JournalEntry, Paginated } from '@/types'
 
 export const privacyNotice = 'La identidad oculta no garantiza anonimato. El texto libre puede contener nombres, detalles o contexto identificable. Revisa el contenido antes de compartirlo.'
 export const identityLabel = 'Identidad oculta (seudonimizada)'
@@ -17,7 +17,7 @@ export async function allPages<T>(resource: string): Promise<T[]> {
   }
   return rows
 }
-export function EntryText({ entry }: { entry: JournalEntry | PortfolioEntry }) {
+export function EntryText({ entry }: { entry: JournalEntry }) {
   return <div className="journal-entry-text">
     <p className="whitespace-pre-wrap break-words">{entry.content}</p>
     {entry.measure && <div><strong>Medidas o acciones</strong><p className="whitespace-pre-wrap break-words">{entry.measure}</p></div>}

@@ -9,11 +9,12 @@ import { assignmentLabel, EntryText, message } from './journal-shared'
 
 type Plan = { id: number; subject: number; academic_year: number; grade: string }
 type Node = { id: number; title: string; effective_archived: boolean; archived: boolean }
-export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyChange }: {
-  entry: JournalEntry | null; assignments: Assignment[]; onClose: () => void
+export type JournalMode = 'anecdotal' | 'reflection'
+export function JournalEditor({ mode, entry, assignments, onClose, onSaved, onDirtyChange }: {
+  mode: JournalMode; entry: JournalEntry | null; assignments: Assignment[]; onClose: () => void
   onSaved: () => void; onDirtyChange?: (dirty: boolean) => void
 }) {
-  const initial = useRef({ entry_type: entry?.entry_type ?? 'diary', assignment: entry ? String(entry.assignment) : '',
+  const initial = useRef({ entry_type: entry?.entry_type ?? (mode === 'anecdotal' ? 'anecdotal' : 'diary'), assignment: entry ? String(entry.assignment) : '',
     student: entry?.student ? String(entry.student) : '', content_node: entry?.content_node ? String(entry.content_node) : '',
     entry_date: entry?.entry_date ?? new Date().toLocaleDateString('en-CA'), content: entry?.content ?? '',
     measure: entry?.measure ?? '', follow_up: entry?.follow_up ?? '' })
@@ -33,6 +34,7 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
   const errorRef = useRef<HTMLDivElement>(null)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial.current)
   const assignment = assignments.find(row => String(row.id) === draft.assignment)
+  const isAnecdotal = mode === 'anecdotal'
   useEffect(() => {
     onDirtyChange?.(dirty)
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
@@ -43,7 +45,7 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
   useEffect(() => {
     let active = true
     setNodes([])
-    if (entry || !assignment) { setNodeStatus(''); return }
+    if (entry || !assignment || isAnecdotal) { setNodeStatus(''); return }
     setNodeStatus('Cargando contenidos opcionales…')
     api.get<Plan[]>('content-plans/').then(async plans => {
       const plan = plans.find(p => p.subject === assignment.subject && p.academic_year === assignment.academic_year && p.grade === assignment.grade)
@@ -51,7 +53,7 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
       if (active) { setNodes(detail?.nodes.filter(n => !n.effective_archived && !n.archived) ?? []); setNodeStatus(detail ? '' : 'Sin programa compatible. Puedes guardar sin contenido relacionado.') }
     }).catch(() => { if (active) setNodeStatus('No se pudieron cargar los contenidos opcionales. Puedes guardar sin vincularlos o reintentar.') })
     return () => { active = false }
-  }, [assignment, entry, nodeAttempt])
+  }, [assignment, entry, isAnecdotal, nodeAttempt])
   const loadStudents = useCallback(async (search: string) => {
     if (!assignment) return []
     const params = new URLSearchParams({ section: String(assignment.section), status: 'active', search, page_size: '20' })
@@ -64,7 +66,7 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
     if (lock.current) return
     const invalid: Record<string, string[]> = {}
     if (!draft.assignment) invalid.assignment = ['Selecciona una asignación.']
-    if (draft.entry_type === 'anecdotal' && !draft.student) invalid.student = ['Selecciona un estudiante.']
+    if (isAnecdotal && !draft.student) invalid.student = ['Selecciona un estudiante.']
     if (!draft.entry_date) invalid.entry_date = ['Indica la fecha.']
     if (!draft.content.trim()) invalid.content = ['Escribe el contenido de la entrada.']
     setFields(invalid)
@@ -74,7 +76,7 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
     try {
       if (entry) await api.patch(`journal-entries/${entry.id}/`, { ...editable, version: entry.version })
       else await api.post('journal-entries/', { ...editable, entry_type: draft.entry_type, assignment: Number(draft.assignment),
-        student: draft.entry_type === 'anecdotal' ? Number(draft.student) : null, content_node: draft.content_node ? Number(draft.content_node) : null })
+        student: isAnecdotal ? Number(draft.student) : null, content_node: isAnecdotal ? null : draft.content_node ? Number(draft.content_node) : null })
       onDirtyChange?.(false); onSaved()
     } catch (cause) {
       setFields(cause instanceof ApiError ? cause.fields ?? {} : {})
@@ -91,7 +93,7 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
     finally { setCurrentLoading(false) }
   }
   const fieldError = (key: string) => fields[key] && <p id={`journal-${key}-error`} className="text-destructive" role="alert">{fields[key].join(' ')}</p>
-  return <FormDialog title={entry ? 'Editar entrada' : 'Nueva entrada'} description="Solo tú puedes consultar esta entrada en TeacherApp. Registra información pertinente para tu labor docente."
+  return <FormDialog title={entry ? (isAnecdotal ? 'Editar anecdótico' : 'Editar reflexión') : (isAnecdotal ? 'Nuevo anecdótico' : 'Nueva reflexión')} description={isAnecdotal ? 'Solo tú puedes consultar este registro anecdótico. Incluye la medida o acción y su seguimiento.' : 'Solo tú puedes consultar esta reflexión. Puedes vincularla a un contenido propio de E6.'}
     dirty={dirty} busy={busy} onClose={onClose} onSubmit={save}
     footer={<><Button type="button" variant="outline" disabled={busy} onClick={() => { if (!dirty || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) onClose() }}>Cancelar</Button><Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar entrada'}</Button></>}>
     <div className="journal-editor">
@@ -104,18 +106,19 @@ export function JournalEditor({ entry, assignments, onClose, onSaved, onDirtyCha
       {currentEntry && <div className="journal-entry"><h4>Versión guardada {currentEntry.version} · {currentEntry.entry_date}</h4><EntryText entry={currentEntry} /><p>Tu borrador sigue intacto. Revisa las diferencias antes de cerrar y volver a editar; no se ha actualizado ni sobrescrito automáticamente.</p></div>}
     </div>}
     {entry ? <Alert variant="info" title="Contexto original">{entry.subject_name} · {entry.section_name} · {entry.academic_year_name}. {entry.student_name} {entry.content_node_title} El tipo, la asignación, el estudiante y el contenido relacionado no se pueden cambiar.</Alert> : <>
-      <label htmlFor="journal-entry_type">Tipo de entrada</label><select id="journal-entry_type" value={draft.entry_type} disabled={busy} onChange={e => { set('entry_type', e.target.value); set('student', ''); setStudentOption(null) }}><option value="diary">Diario</option><option value="anecdotal">Anecdótico</option></select>
       <div id="journal-assignment" role="group" aria-label="Validación de asignación" tabIndex={-1} aria-invalid={!!fields.assignment} aria-describedby={fields.assignment ? 'journal-assignment-error' : undefined}>
       <SearchCombobox id="journal-assignment-input" label="Asignación" required value={draft.assignment} disabled={busy} invalid={!!fields.assignment} describedBy={fields.assignment ? 'journal-assignment-error' : undefined}
         options={assignments.map(row => ({ value: String(row.id), label: assignmentLabel(row) }))}
         onChange={value => { setDraft(old => ({ ...old, assignment: value, student: '', content_node: '' })); setStudentOption(null) }} />{fieldError('assignment')}</div>
-      {draft.entry_type === 'anecdotal' && <div id="journal-student" role="group" aria-label="Validación de estudiante" tabIndex={-1} aria-invalid={!!fields.student} aria-describedby={fields.student ? 'journal-student-error' : undefined}><SearchCombobox key={`${draft.assignment}-${draft.entry_type}`} id="journal-student-input" label="Estudiante" required value={draft.student} selectedOption={studentOption} loadOptions={loadStudents} disabled={busy || !assignment} invalid={!!fields.student} describedBy={fields.student ? 'journal-student-error' : undefined}
+      {isAnecdotal && <div id="journal-student" role="group" aria-label="Validación de estudiante" tabIndex={-1} aria-invalid={!!fields.student} aria-describedby={fields.student ? 'journal-student-error' : undefined}><SearchCombobox key={`${draft.assignment}-${draft.entry_type}`} id="journal-student-input" label="Estudiante" required value={draft.student} selectedOption={studentOption} loadOptions={loadStudents} disabled={busy || !assignment} invalid={!!fields.student} describedBy={fields.student ? 'journal-student-error' : undefined}
         hint="Busca por nombre o NIE entre las matrículas activas de la sección." onChange={(value, option) => { set('student', value); setStudentOption(option) }} />{fieldError('student')}</div>}
-      <SearchCombobox id="journal-content_node" label="Contenido relacionado (opcional)" value={draft.content_node} options={nodes.map(n => ({ value: String(n.id), label: n.title }))} disabled={busy || !nodes.length} onChange={value => set('content_node', value)} />{fieldError('content_node')}
+      {!isAnecdotal && <><SearchCombobox id="journal-content_node" label="Contenido relacionado (opcional)" value={draft.content_node} options={nodes.map(n => ({ value: String(n.id), label: n.title }))} disabled={busy || !nodes.length} onChange={value => set('content_node', value)} />{fieldError('content_node')}
       {nodeStatus && <p role="status">{nodeStatus}</p>}{nodeStatus.startsWith('No se') && <Button type="button" variant="outline" onClick={() => setNodeAttempt(n => n + 1)}>Reintentar contenidos</Button>}
+      </>}
     </>}
     <label htmlFor="journal-entry_date">Fecha de la entrada</label><input id="journal-entry_date" type="date" value={draft.entry_date} disabled={busy} aria-invalid={!!fields.entry_date} aria-describedby={fields.entry_date ? 'journal-entry_date-error' : undefined} onChange={e => set('entry_date', e.target.value)} />{fieldError('entry_date')}
-    {(['content', 'measure', 'follow_up'] as const).map(key => <div key={key} className="journal-field"><label htmlFor={`journal-${key}`}>{({ content: 'Contenido', measure: 'Medidas o acciones (opcional)', follow_up: 'Seguimiento (opcional)' })[key]}</label><textarea id={`journal-${key}`} value={draft[key]} rows={key === 'content' ? 7 : 3} maxLength={10000} disabled={busy} aria-invalid={!!fields[key]} aria-describedby={fields[key] ? `journal-${key}-error` : undefined} onChange={e => set(key, e.target.value)} />{fieldError(key)}</div>)}
+    <div className="journal-field"><label htmlFor="journal-content">Contenido</label><textarea id="journal-content" value={draft.content} rows={7} maxLength={10000} disabled={busy} aria-invalid={!!fields.content} aria-describedby={fields.content ? 'journal-content-error' : undefined} onChange={e => set('content', e.target.value)} />{fieldError('content')}</div>
+    {isAnecdotal && (['measure', 'follow_up'] as const).map(key => <div key={key} className="journal-field"><label htmlFor={`journal-${key}`}>{({ measure: 'Medidas o acciones (opcional)', follow_up: 'Seguimiento (opcional)' })[key]}</label><textarea id={`journal-${key}`} value={draft[key]} rows={3} maxLength={10000} disabled={busy} aria-invalid={!!fields[key]} aria-describedby={fields[key] ? `journal-${key}-error` : undefined} onChange={e => set(key, e.target.value)} />{fieldError(key)}</div>)}
     <p role="status">{busy ? 'Guardando…' : dirty ? 'Cambios sin guardar. El borrador solo se conserva mientras esta vista esté abierta.' : 'Sin cambios pendientes.'}</p>
     </div>
   </FormDialog>

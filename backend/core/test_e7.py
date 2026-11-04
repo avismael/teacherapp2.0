@@ -84,14 +84,6 @@ class JournalTests(TestCase):
         self.assertEqual(response.status_code, 201, response.data)
         return response.data
 
-    def portfolio_export(self, **filters):
-        filters.setdefault("academic_year", self.year.pk)
-        preview = self.client.get(BASE + "portfolio/", filters)
-        self.assertEqual(preview.status_code, 200)
-        return self.client.get(
-            BASE + "portfolio/export/", {**filters, "review_token": preview.data["review_token"]}
-        )
-
     def test_create_schema_and_snapshot(self):
         data = self.entry(content_node=self.node.pk)
         self.assertEqual(data["visibility"], "author_only")
@@ -271,12 +263,6 @@ class JournalTests(TestCase):
                 BASE, {"student": self.student.pk, "assignment": self.assignment.pk}
             )
             self.assertEqual(filtered.data["count"], 0)
-            portfolio = self.client.get(
-                BASE + "portfolio/", {"academic_year": self.year.pk, "identity": "identified"}
-            )
-            self.assertEqual(portfolio.data["count"], 0)
-            pdf = self.portfolio_export(identity="identified")
-            self.assertNotIn(b"PrivateStudent", pdf.content)
 
     def test_roles_without_teacher_are_forbidden_even_superuser(self):
         data = self.entry()
@@ -293,8 +279,6 @@ class JournalTests(TestCase):
                 f"{BASE}{data['id']}/",
                 f"{BASE}{data['id']}/history/",
                 f"{BASE}{data['id']}/export/",
-                BASE + "portfolio/",
-                BASE + "portfolio/export/",
             ):
                 self.assertEqual(
                     self.client.get(path, {"academic_year": self.year.pk}).status_code, 403
@@ -409,92 +393,6 @@ class JournalTests(TestCase):
         ):
             self.assertEqual(self.client.get(BASE, filters).status_code, 400, filters)
         self.assertEqual(self.client.get(BASE + "?student=1&student=2").status_code, 400)
-        for path in ("portfolio/", "portfolio/export/"):
-            self.assertEqual(self.client.get(BASE + path).status_code, 400)
-            self.assertEqual(
-                self.client.get(BASE + path, {"academic_year": "bad"}).status_code, 400
-            )
-            self.assertEqual(
-                self.client.get(
-                    BASE + path, {"academic_year": self.year.pk, "identity": "anonymous"}
-                ).status_code,
-                400,
-            )
-
-    def test_portfolio_default_pseudonymization_stable_labels_and_identified(self):
-        first = self.entry()
-        self.entry()
-        student = Student.objects.create(
-            nie="E7-second", first_name="Second", last_name="Synthetic"
-        )
-        Enrollment.objects.create(student=student, section=self.section)
-        self.entry(student=student.pk)
-        self.entry(entry_type="diary", student=None)
-        response = self.client.get(BASE + "portfolio/", {"academic_year": self.year.pk})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["identity"], "pseudonymized")
-        self.assertEqual(response.data["counts"], {"diary": 1, "anecdotal": 3})
-        rows = response.data["entries"]
-        self.assertEqual(
-            [r["student_name"] for r in rows], ["Estudiante 1", "Estudiante 1", "Estudiante 2", ""]
-        )
-        for row in rows:
-            for key in ("id", "assignment", "content_node", "student"):
-                self.assertIsNone(row[key])
-            self.assertEqual(row["student_nie"], "")
-            self.assertEqual(row["academic_year"], self.year.pk)
-        self.assertEqual(rows[0]["content"], first["content"])
-        self.assertIn("no anonimiza", response.data["privacy_notice"])
-        identified = self.client.get(
-            BASE + "portfolio/",
-            {"academic_year": self.year.pk, "identity": "identified", "student": self.student.pk},
-        )
-        self.assertEqual(identified.data["count"], 2)
-        self.assertEqual(identified.data["entries"][0]["student_nie"], self.student.nie)
-
-    def test_portfolio_includes_all_pages_archives_and_only_selected_year(self):
-        data = self.entry()
-        source = JournalEntry.objects.get(pk=data["id"])
-        for index in range(102):
-            JournalEntry.objects.create(
-                owner=self.owner,
-                assignment=self.assignment,
-                academic_year=self.year,
-                entry_type="diary",
-                entry_date="2030-03-01",
-                content=f"ROW-{index:03d}",
-                archived=True,
-            )
-        next_year = AcademicYear.objects.create(name="2031")
-        JournalEntry.objects.create(
-            owner=self.owner,
-            assignment=self.assignment,
-            academic_year=next_year,
-            entry_type="diary",
-            entry_date="2031-03-01",
-            content="OTHER-YEAR-EXCLUDED",
-        )
-        source.archived = True
-        source.save()
-        portfolio = self.client.get(BASE + "portfolio/", {"academic_year": self.year.pk})
-        self.assertEqual(portfolio.data["count"], 103)
-        self.assertEqual(len(portfolio.data["entries"]), 103)
-        pdf = self.portfolio_export()
-        self.assertEqual(pdf.status_code, 200)
-        self.assertIn(b"ROW-101", pdf.content)
-        self.assertNotIn(b"OTHER-YEAR-EXCLUDED", pdf.content)
-        self.assertGreater(pdf.content.count(b"/Type /Page\n"), 1)
-        last = JournalEntry.objects.filter(academic_year=self.year).order_by("id").last()
-        self.client.patch(
-            f"{BASE}{last.pk}/",
-            {"version": 1, "content": "changed beyond first page"},
-            format="json",
-        )
-        stale = self.client.get(
-            BASE + "portfolio/export/",
-            {"academic_year": self.year.pk, "review_token": portfolio.data["review_token"]},
-        )
-        self.assertEqual(stale.status_code, 409)
 
     def test_pdf_escaping_long_text_headers_and_identity(self):
         data = self.entry(content="<b>literal</b> & " + "W" * 9980)
@@ -515,18 +413,6 @@ class JournalTests(TestCase):
         self.assertIn(b"E7-NIE-PRIVATE", identified.content)
         self.assertIn(b"PrivateStudent", identified.content)
         self.assertEqual(self.client.get(url, {"identity": "anonymous"}).status_code, 400)
-
-    def test_pdf_portfolio_filters_and_private_metadata(self):
-        self.entry(content="INCLUDED-CONTENT")
-        self.entry(entry_type="diary", student=None, content="FILTERED-OUT-CONTENT")
-        response = self.portfolio_export(student=self.student.pk)
-        self.assertEqual(response["Content-Disposition"], 'attachment; filename="portfolio.pdf"')
-        self.assertEqual(response["Cache-Control"], "private, no-store")
-        self.assertIn("Cookie", response["Vary"])
-        self.assertIn(b"INCLUDED-CONTENT", response.content)
-        self.assertNotIn(b"FILTERED-OUT-CONTENT", response.content)
-        self.assertNotIn(b"PrivateStudent", response.content)
-        self.assertNotIn(b"E7-NIE-PRIVATE", response.content)
 
     def test_entry_export_requires_reviewed_version_in_both_modes(self):
         data = self.entry(content="PRIVATE-REVIEW-CANARY")
@@ -575,158 +461,6 @@ class JournalTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"reviewed snapshot", response.content)
         self.assertNotIn(b"unreviewed change", response.content)
-
-    def test_portfolio_review_tokens_valid_deterministic_and_default_identity(self):
-        self.entry()
-        for identity in (None, "identified", "pseudonymized"):
-            filters = {"academic_year": self.year.pk}
-            if identity:
-                filters["identity"] = identity
-            preview = self.client.get(BASE + "portfolio/", filters)
-            token = preview.data["review_token"]
-            self.assertEqual(len(token), 64)
-            self.assertEqual(
-                self.client.get(BASE + "portfolio/", filters).data["review_token"], token
-            )
-            # A token is never an input to its own digest, even if sent to preview.
-            self.assertEqual(
-                self.client.get(BASE + "portfolio/", {**filters, "review_token": token}).data[
-                    "review_token"
-                ],
-                token,
-            )
-            response = self.client.get(
-                BASE + "portfolio/export/", {**filters, "review_token": token}
-            )
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(response["Cache-Control"], "private, no-store")
-        default = self.client.get(BASE + "portfolio/", {"academic_year": self.year.pk})
-        explicit = self.client.get(
-            BASE + "portfolio/", {"academic_year": self.year.pk, "identity": "pseudonymized"}
-        )
-        self.assertEqual(default.data["review_token"], explicit.data["review_token"])
-
-    def test_portfolio_export_requires_token_and_rejects_forgery(self):
-        self.entry(content="PRIVATE-REVIEW-CANARY")
-        for identity in ("identified", "pseudonymized"):
-            filters = {"academic_year": self.year.pk, "identity": identity}
-            with patch("core.journal_exports.journal_pdf") as pdf:
-                self.assertEqual(
-                    self.client.get(BASE + "portfolio/export/", filters).status_code, 400
-                )
-                forged = self.client.get(
-                    BASE + "portfolio/export/", {**filters, "review_token": "0" * 64}
-                )
-                self.assertEqual(forged.status_code, 409)
-                self.assertEqual(forged.data["code"], "journal_portfolio_conflict")
-                self.assertIn("previsualizar", forged.data["detail"])
-                self.assertNotIn("PRIVATE-REVIEW-CANARY", str(forged.data))
-                self.assertNotIn(self.student.nie, str(forged.data))
-                pdf.assert_not_called()
-
-    def test_portfolio_tokens_reject_create_edit_archive_mode_and_filter_changes(self):
-        for identity in ("identified", "pseudonymized"):
-            for change in (
-                "create",
-                "edit",
-                "archive",
-                "identity",
-                "assignment",
-                "student",
-                "year",
-            ):
-                with self.subTest(identity=identity, change=change):
-                    data = self.entry(content="PRIVATE-REVIEW-CANARY")
-                    filters = {"academic_year": self.year.pk, "identity": identity}
-                    preview = self.client.get(BASE + "portfolio/", filters)
-                    token = preview.data["review_token"]
-                    if change == "create":
-                        self.entry()
-                    elif change == "edit":
-                        self.client.patch(
-                            f"{BASE}{data['id']}/",
-                            {"version": 1, "content": "UNREVIEWED-PRIVATE"},
-                            format="json",
-                        )
-                    elif change == "archive":
-                        self.client.post(
-                            f"{BASE}{data['id']}/archive/", {"version": 1}, format="json"
-                        )
-                    elif change == "identity":
-                        filters["identity"] = (
-                            "identified" if identity == "pseudonymized" else "pseudonymized"
-                        )
-                    elif change == "assignment":
-                        filters["assignment"] = self.assignment.pk
-                    elif change == "student":
-                        filters["student"] = self.student.pk
-                    else:
-                        year, _ = AcademicYear.objects.get_or_create(name="2040")
-                        filters["academic_year"] = year.pk
-                    with patch("core.journal_exports.journal_pdf") as pdf:
-                        response = self.client.get(
-                            BASE + "portfolio/export/", {**filters, "review_token": token}
-                        )
-                    self.assertEqual(response.status_code, 409)
-                    self.assertEqual(response.data["code"], "journal_portfolio_conflict")
-                    self.assertNotIn("PRIVATE", str(response.data))
-                    pdf.assert_not_called()
-                    # Re-preview and explicit acknowledgement permits the new snapshot.
-                    self.assertEqual(self.portfolio_export(**filters).status_code, 200)
-
-    def test_portfolio_tokens_bind_related_identity_metadata_in_both_modes(self):
-        self.entry(content_node=self.node.pk)
-        for identity in ("identified", "pseudonymized"):
-            for obj, field in (
-                (self.student, "first_name"),
-                (self.student, "nie"),
-                (self.node, "title"),
-                (self.subject, "name"),
-            ):
-                filters = {"academic_year": self.year.pk, "identity": identity}
-                token = self.client.get(BASE + "portfolio/", filters).data["review_token"]
-                value = getattr(obj, field)
-                setattr(obj, field, ("X" if value[0] != "X" else "Y") + value[1:])
-                obj.save()
-                response = self.client.get(
-                    BASE + "portfolio/export/", {**filters, "review_token": token}
-                )
-                self.assertEqual(response.status_code, 409)
-
-    def test_portfolio_tokens_owner_bound_and_unrelated_changes_do_not_invalidate(self):
-        self.entry()
-        filters = {"academic_year": self.year.pk}
-        token = self.client.get(BASE + "portfolio/", filters).data["review_token"]
-        self.client.force_authenticate(self.other)
-        self.entry(entry_type="diary", student=None, assignment=self.other_assignment.pk)
-        self.assertEqual(
-            self.client.get(
-                BASE + "portfolio/export/", {**filters, "review_token": token}
-            ).status_code,
-            409,
-        )
-        self.client.force_authenticate(self.owner)
-        self.assertEqual(
-            self.client.get(
-                BASE + "portfolio/export/", {**filters, "review_token": token}
-            ).status_code,
-            200,
-        )
-
-    def test_portfolio_review_and_export_use_same_serialized_snapshot(self):
-        self.entry(content="reviewed portfolio snapshot")
-        filters = {"academic_year": self.year.pk}
-        token = self.client.get(BASE + "portfolio/", filters).data["review_token"]
-        original = JournalEntryViewSet.get_queryset
-
-        with patch.object(
-            JournalEntryViewSet, "get_queryset", autospec=True, side_effect=original
-        ) as read:
-            response = self.client.get(
-                BASE + "portfolio/export/", {**filters, "review_token": token}
-            )
-        self.assertEqual(response.status_code, 200)
-        read.assert_called_once()
 
     def test_integrity_append_only_and_no_admin_registration(self):
         self.entry(content_node=self.node.pk)

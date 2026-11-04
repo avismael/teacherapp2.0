@@ -5,13 +5,12 @@ import { FormDialog } from '@/components/ui/form-dialog'
 import { SearchCombobox } from '@/components/ui/search-combobox'
 import { api, ApiError } from '@/lib/api'
 import type { AcademicYear, Assignment, JournalEntry, JournalIdentity, JournalRevision, Paginated } from '@/types'
-import { JournalEditor } from './journal-editor'
-import { JournalPortfolioPanel } from './journal-portfolio'
+import { JournalEditor, type JournalMode } from './journal-editor'
 import { allPages, assignmentLabel, EntryText, identityLabel, message, privacyNotice, typeLabel } from './journal-shared'
 import './journal-page.css'
 
 const emptyPage: Paginated<JournalEntry> = { count: 0, next: null, previous: null, results: [] }
-export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirtyChange?: (dirty: boolean) => void }) {
+export function JournalPage({ userId, mode, onDirtyChange }: { userId: number; mode: JournalMode; onDirtyChange?: (dirty: boolean) => void }) {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [years, setYears] = useState<{ id: number; name: string }[]>([])
   const [sourceError, setSourceError] = useState('')
@@ -22,7 +21,7 @@ export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirty
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [filters, setFilters] = useState({ entry_type: '', assignment: '', academic_year: '', archived: 'false', date_from: '', date_to: '' })
+  const [filters, setFilters] = useState({ assignment: '', academic_year: '', archived: 'false', date_from: '', date_to: '' })
   const [pageNumber, setPageNumber] = useState(1)
   const [editor, setEditor] = useState<{ entry: JournalEntry | null } | null>(null)
   const [history, setHistory] = useState<JournalEntry | null>(null)
@@ -39,7 +38,7 @@ export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirty
       .finally(() => { if (active) setSourceLoading(false) })
     return () => { active = false }
   }, [userId, sourceAttempt])
-  const params = new URLSearchParams({ page: String(pageNumber), page_size: '20' })
+  const params = new URLSearchParams({ page: String(pageNumber), page_size: '20', entry_type: mode === 'anecdotal' ? 'anecdotal' : 'diary' })
   for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
   const query = params.toString()
   useEffect(() => {
@@ -57,6 +56,10 @@ export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirty
     return () => { active = false }
   }, [query, attempt])
   function filter(key: keyof typeof filters, value: string) { setFilters(old => ({ ...old, [key]: value })); setPageNumber(1) }
+  const heading = mode === 'anecdotal' ? 'Anecdótico' : 'Diario reflexivo'
+  const kicker = mode === 'anecdotal' ? 'Registro anecdótico privado' : 'Reflexión docente privada'
+  const newLabel = mode === 'anecdotal' ? 'Nuevo anecdótico' : 'Nueva reflexión'
+  const emptyText = mode === 'anecdotal' ? 'No hay registros anecdóticos con estos filtros.' : 'No hay reflexiones con estos filtros.'
   async function archive(entry: JournalEntry) {
     if (mutationLock.current) return
     mutationLock.current = true; setBusy(true); setError(''); setNotice('')
@@ -68,13 +71,12 @@ export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirty
   }
   const contextAssignments = [...new Map([...assignments.map(row => ({ id: row.id, label: assignmentLabel(row) })), ...page.results.map(row => ({ id: row.assignment, label: `${row.subject_name} · ${row.section_name} · ${row.academic_year_name}` }))].map(row => [row.id, row])).values()]
   return <section className="content-section journal-page" aria-labelledby="journal-heading">
-    <div className="section-intro"><div><p className="section-kicker">Espacio docente privado</p><h2 id="journal-heading">Diario y anecdótico</h2></div><Button disabled={sourceLoading || !!sourceError} onClick={() => { setNotice(''); setEditor({ entry: null }) }}>Nueva entrada</Button></div>
+    <div className="section-intro"><div><p className="section-kicker">{kicker}</p><h2 id="journal-heading">{heading}</h2></div><Button disabled={sourceLoading || !!sourceError} onClick={() => { setNotice(''); setEditor({ entry: null }) }}>{newLabel}</Button></div>
     <Alert variant="info" title="Solo tú puedes ver tus entradas">El diario, los registros anecdóticos y su historial son exclusivos del autor. Otras personas, incluida coordinación y Registro académico, no pueden consultarlos en TeacherApp.</Alert>
     {notice && <Alert variant="success" title="Guardado">{notice}</Alert>}
     {sourceLoading && <p role="status">Cargando asignaciones y años…</p>}
     {sourceError && <Alert variant="danger" title="No se pudieron cargar las opciones" action={<Button variant="outline" onClick={() => setSourceAttempt(n => n + 1)}>Reintentar opciones</Button>}>{sourceError}</Alert>}
     <div className="journal-filters" aria-label="Filtros del diario">
-      <div className="journal-field"><label htmlFor="journal-filter-type">Tipo</label><select id="journal-filter-type" value={filters.entry_type} onChange={e => filter('entry_type', e.target.value)}><option value="">Todos los tipos</option><option value="diary">Diario</option><option value="anecdotal">Anecdótico</option></select></div>
       <SearchCombobox id="journal-filter-assignment" label="Asignación del diario" value={filters.assignment} options={contextAssignments.map(row => ({ value: String(row.id), label: row.label }))} onChange={value => filter('assignment', value)} />
       <SearchCombobox id="journal-filter-year" label="Año del diario" value={filters.academic_year} options={years.map(row => ({ value: String(row.id), label: row.name }))} onChange={value => filter('academic_year', value)} />
       <div className="journal-field"><label htmlFor="journal-filter-archive">Estado</label><select id="journal-filter-archive" value={filters.archived} onChange={e => filter('archived', e.target.value)}><option value="false">Activas</option><option value="true">Archivadas</option><option value="">Todas</option></select></div>
@@ -82,7 +84,7 @@ export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirty
     </div>
     <div className="journal-actions"><Button variant="outline" disabled={loading} onClick={() => setAttempt(n => n + 1)}>Actualizar lista</Button><span role="status">{loading ? 'Cargando entradas…' : `${page.count} entradas`}</span></div>
     {error && <Alert variant="danger" title="No se pudo completar la operación" action={<Button variant="outline" onClick={() => setAttempt(n => n + 1)}>Reintentar lista</Button>}>{error}</Alert>}
-    {!loading && !error && !page.results.length && <div className="empty-panel"><h3>No hay entradas con estos filtros</h3><p>Puedes cambiar los filtros o registrar una nueva reflexión.</p></div>}
+    {!loading && !error && !page.results.length && <div className="empty-panel"><h3>{emptyText}</h3><p>Puedes cambiar los filtros o crear un nuevo registro.</p></div>}
     {!loading && !error && <ol className="journal-timeline">{page.results.map(entry => <li key={entry.id}><article className="journal-entry">
       <header><span className={`journal-badge journal-badge-${entry.entry_type}`}>{typeLabel(entry.entry_type)}</span><time dateTime={entry.entry_date}>{entry.entry_date}</time>{entry.archived && <span>Archivada</span>}</header>
       <h3>{entry.subject_name} · {entry.section_name}</h3><p>{entry.academic_year_name}{entry.student_name ? ` · ${entry.student_name}` : ''}</p>{entry.content_node_title && <p>Contenido: {entry.content_node_title}</p>}
@@ -90,8 +92,7 @@ export function JournalPage({ userId, onDirtyChange }: { userId: number; onDirty
       <div className="journal-actions"><Button variant="outline" disabled={busy} onClick={() => setEditor({ entry })}>Editar</Button><Button variant="ghost" onClick={() => setHistory(entry)}>Historial</Button><Button variant="ghost" disabled={busy} onClick={() => archive(entry)}>{entry.archived ? 'Restaurar' : 'Archivar'}</Button><Button variant="ghost" onClick={() => setExportEntry(entry)}>Exportar PDF</Button></div>
     </article></li>)}</ol>}
     <nav className="journal-actions" aria-label="Paginación del diario"><Button variant="outline" disabled={loading || pageNumber === 1} onClick={() => setPageNumber(n => n - 1)}>Anterior</Button><span>Página {pageNumber}</span><Button variant="outline" disabled={loading || !page.next} onClick={() => setPageNumber(n => n + 1)}>Siguiente</Button></nav>
-    <JournalPortfolioPanel years={years} assignments={assignments} refreshKey={attempt} />
-    {editor && <JournalEditor entry={editor.entry} assignments={assignments} onDirtyChange={onDirtyChange} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setNotice('Entrada guardada.'); setPageNumber(1); setAttempt(n => n + 1) }} />}
+    {editor && <JournalEditor mode={mode} entry={editor.entry} assignments={assignments} onDirtyChange={onDirtyChange} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setNotice(mode === 'anecdotal' ? 'Anecdótico guardado.' : 'Reflexión guardada.'); setPageNumber(1); setAttempt(n => n + 1) }} />}
     {history && <JournalHistory entry={history} onClose={() => setHistory(null)} />}
     {exportEntry && <JournalExport entry={exportEntry} onClose={() => setExportEntry(null)} />}
   </section>

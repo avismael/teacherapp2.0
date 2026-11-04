@@ -12,14 +12,7 @@ export type JournalEntry = {
 export type JournalRevision = Pick<JournalEntry, 'version' | 'entry_date' | 'content' | 'measure' | 'follow_up' | 'archived'> & {
   id: number; action: string; actor_name: string; created_at: string
 }
-export type PortfolioEntry = Omit<JournalEntry, 'id' | 'assignment' | 'content_node'> & {
-  id: number | null; assignment: number | null; content_node: number | null
-}
-export type JournalPortfolio = {
-  review_token: string
-  academic_year: number; academic_year_name: string; identity: JournalIdentity
-  count: number; counts: { diary: number; anecdotal: number }; entries: PortfolioEntry[]; privacy_notice: string
-}
+
 
 export type Permissions = {
   manage_catalogs: boolean

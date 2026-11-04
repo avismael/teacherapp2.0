@@ -1,4 +1,4 @@
-# Contrato E7 — diario, anecdótico y portafolio privado
+# Contrato E7 — anecdótico y diario reflexivo privados
 
 Contrato de implementación en `feat/e7-diario`. El usuario aprobó acceso exclusivo del autor, impresión identificada para expediente y una versión con identidad oculta para análisis. No se concede lectura a coordinación ni al superusuario técnico.
 
@@ -33,12 +33,10 @@ Base: `/api/journal-entries/`.
 | POST `:id/restore/` | version | JournalEntry |
 | GET `:id/history/` | — | JournalRevision[] |
 | GET `:id/export/` | `version` obligatoria revisada; identity=identified/pseudonymized (por defecto pseudonymized) | PDF |
-| GET `portfolio/` | academic_year obligatorio, identity, assignment?, student? | JournalPortfolio con `review_token` |
-| GET `portfolio/export/` | mismos filtros + `review_token` de la vista previa | PDF |
 
-Filtros inválidos: 400, no traceback. Las rutas `portfolio` no se interpretan como ID; un ID malformado en mutaciones devuelve 404, no 500. Portfolio incluye entradas archivadas: son historia del año, no datos eliminados. Filtros siempre después de limitar por autor. Sin búsqueda global por contenido.
+Filtros inválidos: 400, no traceback. Un ID malformado en mutaciones devuelve 404, no 500. Filtros siempre después de limitar por autor. Sin búsqueda global por contenido.
 
-La descarga de una entrada exige la `version` exacta revisada; si cambió, devuelve 409 `journal_conflict` y no genera PDF. El portafolio devuelve un `review_token` ligado al autor, filtros, identidad y snapshot serializado; la exportación exige ese token y devuelve 409 `journal_portfolio_conflict` si cualquier dato o filtro cambió. El cliente debe volver a previsualizar y marcar la revisión; nunca reintentar automáticamente con la versión más reciente.
+La descarga de una entrada exige la `version` exacta revisada; si cambió, devuelve 409 `journal_conflict` y no genera PDF. El cliente debe refrescar y revisar de nuevo; nunca reintentar automáticamente con la versión más reciente.
 
 Conflicto de edición: 409 `{code: "journal_conflict", detail, current_version}`. Versión y escritura bajo transacción/bloqueo para no perder cambios; cliente conserva borrador. Campos de contexto/autor enviados por PATCH o autor enviado en POST se rechazan, no se aceptan silenciosamente.
 
@@ -48,8 +46,6 @@ JournalEntry incluye los campos anteriores (sin owner), más `subject_name`, `se
 
 JournalRevision: `{id, version, action, actor_name, created_at, entry_date, content, measure, follow_up, archived}`.
 
-JournalPortfolio: `{academic_year, academic_year_name, identity, review_token, count, counts: {diary, anecdotal}, entries: JournalEntry[], privacy_notice}`. Orden cronológico estable. En modo pseudonymized, `student=null`, `student_nie=""`, `student_name="Estudiante N"`, sin IDs enlazables de entrada/asignación/contenido en la salida del portafolio; el frontend no debe depender de esos IDs para listar la vista de análisis. La versión identificada usa el esquema normal. Texto libre intacto y aviso obligatorio. El token no se incluye en su propio cálculo.
-
 ## UX acordada
 
-Vista docente **Diario y anecdótico**, accesible desde Docencia/Más, carga diferida. Crear/editar en `FormDialog`; alcance y estudiante buscables con `SearchCombobox`. Historial solo lectura, archivo/restauración reversibles. Portafolio anual con filtros y descarga PDF en ambos modos; versión de identidad oculta predeterminada. No se persisten borradores sensibles en localStorage. Fallos mantienen el borrador en memoria sin falso éxito.
+Dos apartados docentes separados, accesibles desde Docencia/Más y con carga diferida: **Anecdótico** (estudiante obligatorio, medida/seguimiento y PDF identificado/seudonimizado para expediente) y **Diario reflexivo** (sin estudiante, reflexión y vínculo opcional a contenido E6, PDF privado). Crear/editar en `FormDialog`; alcance y estudiante buscables con `SearchCombobox`. Historial solo lectura, archivo/restauración reversibles. No se persisten borradores sensibles en localStorage. Fallos mantienen el borrador en memoria sin falso éxito.

@@ -1,12 +1,9 @@
 """Author-only journal. No administrative permission or deletion inheritance."""
 
-import json
-
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import patch_vary_headers
-from django.utils.crypto import constant_time_compare, salted_hmac
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException
@@ -98,14 +95,6 @@ class EntryExportFilter(IdentityFilter):
     version = serializers.IntegerField(min_value=1)
 
 
-class PortfolioFilters(IdentityFilter):
-    academic_year = serializers.IntegerField(min_value=1)
-    assignment = serializers.IntegerField(min_value=1, required=False)
-    student = serializers.IntegerField(min_value=1, required=False)
-    # Aceptado solo para que una vista previa pueda repetir el token que ya recibió.
-    review_token = serializers.CharField(required=False, max_length=64, trim_whitespace=False)
-
-
 def validated(serializer, data):
     instance = serializer(data=data)
     instance.is_valid(raise_exception=True)
@@ -195,18 +184,6 @@ class JournalConflict(APIException):
             "detail": self.detail,
             "current_version": version,
         }
-
-
-class JournalPortfolioConflict(APIException):
-    status_code = 409
-    default_detail = (
-        "El portafolio cambió. Vuelva a previsualizarlo y confirme la revisión "
-        "del contenido y la identidad antes de descargar."
-    )
-
-    def __init__(self):
-        super().__init__()
-        self.detail = {"code": "journal_portfolio_conflict", "detail": self.detail}
 
 
 def conceal(entries):
@@ -369,69 +346,3 @@ class JournalEntryViewSet(
         if identity == "pseudonymized":
             conceal(rows)
         return journal_pdf(rows, identity, PRIVACY_NOTICE, "journal.pdf")
-
-    def portfolio_data(self, request, require_review=False):
-        filters = validated(PortfolioFilters, query_data(request))
-        review_token = filters.pop("review_token", None)
-        if require_review and review_token is None:
-            raise serializers.ValidationError(
-                {"review_token": "Se requiere previsualizar y revisar el portafolio."}
-            )
-        from core.models import AcademicYear
-
-        year_id = filters["academic_year"]
-        queryset = self.get_queryset().filter(academic_year_id=year_id)
-        # The year is public catalog context; entries always start in the owner's scope.
-        year = get_object_or_404(AcademicYear, pk=year_id)
-        for key in ("assignment", "student"):
-            if key in filters:
-                queryset = queryset.filter(**{key: filters[key]})
-        rows = [dict(row) for row in self.get_serializer(queryset, many=True).data]
-        source_rows = rows
-        if filters["identity"] == "pseudonymized":
-            rows = conceal([dict(row) for row in rows])
-        data = {
-            "academic_year": year_id,
-            "academic_year_name": year.name,
-            "identity": filters["identity"],
-            "count": len(rows),
-            "counts": {
-                kind: sum(row["entry_type"] == kind for row in rows)
-                for kind in ("diary", "anecdotal")
-            },
-            "entries": rows,
-            "privacy_notice": PRIVACY_NOTICE,
-        }
-        # Bind both the printable projection and its source identity metadata.
-        # Never re-fetch rows after checking: the checked snapshot is the PDF input.
-        canonical = json.dumps(
-            {
-                "owner": request.user.pk,
-                "filters": filters,
-                "portfolio": data,
-                "source_entries": source_rows,
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=True,
-        )
-        token = salted_hmac(
-            "core.journal.portfolio.review.v1", canonical, algorithm="sha256"
-        ).hexdigest()
-        if require_review and not constant_time_compare(review_token, token):
-            raise JournalPortfolioConflict()
-        data["review_token"] = token
-        return data
-
-    @action(detail=False, methods=["get"])
-    def portfolio(self, request):
-        return Response(self.portfolio_data(request))
-
-    @action(detail=False, methods=["get"], url_path="portfolio/export")
-    def portfolio_export(self, request):
-        from core.journal_exports import journal_pdf
-
-        data = self.portfolio_data(request, require_review=True)
-        return journal_pdf(
-            data["entries"], data["identity"], data["privacy_notice"], "portfolio.pdf"
-        )

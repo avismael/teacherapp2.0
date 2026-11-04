@@ -29,6 +29,7 @@ type View =
   | 'teacher-reports'
   | 'contents'
   | 'journal'
+  | 'anecdotal'
   | 'tasks'
   | 'admin-years'
   | 'admin-sections'
@@ -113,7 +114,8 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'teacher-grades', label: 'Notas', short: 'Notas', icon: NotebookPen, group: 'teaching' },
     { view: 'teacher-reports', label: 'Reportes', short: 'Reportes', icon: FileText, group: 'teaching' },
     { view: 'contents', label: 'Contenidos', short: 'Contenidos', icon: BookOpen, group: 'teaching' },
-    { view: 'journal', label: 'Diario y anecdótico', short: 'Diario', icon: NotebookPen, group: 'teaching' },
+    { view: 'journal', label: 'Diario reflexivo', short: 'Diario', icon: NotebookPen, group: 'teaching' },
+    { view: 'anecdotal', label: 'Anecdótico', short: 'Anec.', icon: FileText, group: 'teaching' },
     { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
   ] : []
 
@@ -172,7 +174,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   }
 
   function canLeave() {
-    return !['tasks', 'contents', 'journal'].includes(view) || !dirty
+    return !['tasks', 'contents', 'journal', 'anecdotal'].includes(view) || !dirty
       || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')
   }
 
@@ -286,7 +288,9 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             ) : view === 'tasks' ? (
               <KanbanBoard key={user.id} onDirtyChange={setDirty} />
             ) : view === 'journal' && isTeacher ? (
-              <JournalPage key={user.id} userId={user.id} onDirtyChange={setDirty} />
+              <JournalPage key={user.id} userId={user.id} mode="reflection" onDirtyChange={setDirty} />
+            ) : view === 'anecdotal' && isTeacher ? (
+              <JournalPage key={user.id} userId={user.id} mode="anecdotal" onDirtyChange={setDirty} />
             ) : view === 'groups' ? (
               <TeacherHome key={view} userId={user.id} mode="groups" />
             ) : view === 'teacher-attendance' ? (

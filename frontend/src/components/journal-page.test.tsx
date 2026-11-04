@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { JournalPage } from './journal-page'
 import { JournalEditor } from './journal-editor'
-import { JournalPortfolioPanel } from './journal-portfolio'
 import type { Assignment, JournalEntry } from '@/types'
 import { api, ApiError } from '@/lib/api'
 
@@ -27,10 +26,11 @@ function setup(extra?: (url: URL, init?: RequestInit) => Response | undefined) {
   vi.stubGlobal('fetch', fetch)
   return fetch
 }
-async function openNew() {
+async function openNew(mode: 'reflection' | 'anecdotal' = 'reflection') {
   const user = userEvent.setup()
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Nueva entrada' })).toBeEnabled())
-  await user.click(screen.getByRole('button', { name: 'Nueva entrada' }))
+  const label = mode === 'anecdotal' ? 'Nuevo anecdótico' : 'Nueva reflexión'
+  await waitFor(() => expect(screen.getByRole('button', { name: label })).toBeEnabled())
+  await user.click(screen.getByRole('button', { name: label }))
   await user.click(screen.getByRole('combobox', { name: /^Asignación$/ }))
   await user.click(screen.getByRole('option', { name: /Ciencias/ }))
   return user
@@ -40,7 +40,7 @@ describe('Diario privado E7', () => {
   it('pins entry export to reviewed version, blocks 409 retry until refreshed and explicitly reviewed', async () => {
     setup(url => url.pathname === '/api/journal-entries/7/' ? json({ ...entry, version: 4, content: 'Texto actualizado para revisar' }) : undefined)
     const download = vi.spyOn(api, 'download').mockRejectedValueOnce(new ApiError(409, 'Stale')).mockResolvedValue(undefined)
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
+    render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Exportar PDF' }))
     const dialog = within(screen.getByRole('dialog'))
     await user.click(dialog.getByRole('checkbox'))
@@ -58,35 +58,6 @@ describe('Diario privado E7', () => {
     await user.click(dialog.getByRole('button', { name: 'Descargar PDF' }))
     expect(download).toHaveBeenLastCalledWith('journal-entries/7/export/?identity=pseudonymized&version=4', 'entrada-docente.pdf')
   })
-  it('requires matching portfolio preview token, invalidates on 409/mode/refresh and never retries automatically', async () => {
-    let token = 0
-    setup(url => url.pathname === '/api/journal-entries/portfolio/' ? json({ review_token: `review-${++token}`, academic_year: 2, academic_year_name: '2026', identity: url.searchParams.get('identity'), count: 1, counts: { diary: 1, anecdotal: 0 }, privacy_notice: 'Aviso', entries: [entry] }) : undefined)
-    const download = vi.spyOn(api, 'download').mockRejectedValueOnce(new ApiError(409, 'Changed')).mockResolvedValue(undefined)
-    const { rerender } = render(<JournalPortfolioPanel years={[{ id: 2, name: '2026' }]} assignments={[assignment]} refreshKey={0} />)
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('combobox', { name: 'Año del portafolio' })); await user.click(screen.getByRole('option', { name: '2026' }))
-    expect(screen.getByRole('button', { name: 'Descargar portafolio PDF' })).toBeDisabled()
-    expect(screen.getByRole('checkbox')).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Vista previa JSON' }))
-    await screen.findByLabelText('Vista previa del portafolio')
-    await user.click(screen.getByRole('checkbox')); await user.click(screen.getByRole('button', { name: 'Descargar portafolio PDF' }))
-    await screen.findByText(/El portafolio cambió desde tu revisión/)
-    expect(screen.queryByLabelText('Vista previa del portafolio')).not.toBeInTheDocument()
-    expect(screen.getByRole('checkbox')).not.toBeChecked()
-    expect(download).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('button', { name: 'Descargar portafolio PDF' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Vista previa JSON' }))
-    await screen.findByLabelText('Vista previa del portafolio')
-    await user.click(screen.getByRole('checkbox')); await user.click(screen.getByRole('button', { name: 'Descargar portafolio PDF' }))
-    expect(download).toHaveBeenLastCalledWith('journal-entries/portfolio/export/?academic_year=2&identity=pseudonymized&review_token=review-2', 'portafolio-docente.pdf')
-    await user.selectOptions(screen.getByLabelText('Identidad del portafolio'), 'identified')
-    expect(screen.queryByLabelText('Vista previa del portafolio')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Descargar portafolio PDF' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Vista previa JSON' })); await screen.findByLabelText('Vista previa del portafolio')
-    rerender(<JournalPortfolioPanel years={[{ id: 2, name: '2026' }]} assignments={[assignment]} refreshKey={1} />)
-    expect(screen.queryByLabelText('Vista previa del portafolio')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Descargar portafolio PDF' })).toBeDisabled()
-  })
   it('returns to first page after archiving sole active entry on page two of 21', async () => {
     const rows = Array.from({ length: 21 }, (_, i) => ({ ...entry, id: i + 1 }))
     const fetch = setup((url, init) => {
@@ -98,7 +69,7 @@ describe('Diario privado E7', () => {
         return json({ ...paginated(active.slice((number - 1) * 20, number * 20)), count: active.length, next: active.length > number * 20 ? '?page=2' : null })
       }
     })
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
+    render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Siguiente' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Archivar' })).toHaveLength(1))
@@ -110,7 +81,7 @@ describe('Diario privado E7', () => {
   })
   it('recovers invalid page 404 to page one instead of repeating the failed page', async () => {
     setup(url => url.pathname === '/api/journal-entries/' ? url.searchParams.get('page') === '2' ? json({ detail: 'Página inválida.' }, 404) : json(paginated([entry], '?page=2')) : undefined)
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
+    render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Siguiente' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     await waitFor(() => expect(screen.getByText('Página 1')).toBeInTheDocument())
@@ -118,8 +89,7 @@ describe('Diario privado E7', () => {
   })
   it('validation summary reaches selected change buttons and unselected inputs with associated errors', async () => {
     setup(); vi.spyOn(api, 'post').mockRejectedValue(new ApiError(400, 'Datos inválidos', undefined, { assignment: ['Revisa la asignación.'], student: ['Revisa el estudiante.'] }))
-    render(<JournalPage userId={4} />); const user = await openNew()
-    await user.selectOptions(screen.getByLabelText('Tipo de entrada'), 'anecdotal')
+    render(<JournalPage userId={4} mode="anecdotal" />); const user = await openNew('anecdotal')
     await user.type(screen.getByRole('combobox', { name: /^Estudiante$/ }), 'prueba'); await user.click(await screen.findByRole('option', { name: /Estudiante prueba/ }))
     await user.type(screen.getByLabelText('Contenido'), 'Borrador')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
@@ -143,32 +113,31 @@ describe('Diario privado E7', () => {
   })
   it('creates diary with author warning and resets dirty state after save', async () => {
     const fetch = setup(); const dirty = vi.fn()
-    render(<JournalPage userId={4} onDirtyChange={dirty} />)
+    render(<JournalPage userId={4} mode="reflection" onDirtyChange={dirty} />)
     expect(screen.getByText(/incluida coordinación y Registro académico/)).toBeInTheDocument()
     const user = await openNew()
     expect(screen.queryByRole('option', { name: /Ajena/ })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText('Contenido'), 'Mi reflexión')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
-    expect(await screen.findByText('Entrada guardada.')).toBeInTheDocument()
+    expect(await screen.findByText('Reflexión guardada.')).toBeInTheDocument()
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(JSON.parse(String(call[1]?.body))).toMatchObject({ entry_type: 'diary', assignment: 11, student: null, content: 'Mi reflexión' })
     expect(dirty).toHaveBeenLastCalledWith(false)
   })
-  it('requires anecdotal Student ID rather than Enrollment ID and clears student on type change', async () => {
-    const fetch = setup(); render(<JournalPage userId={4} />)
-    const user = await openNew()
-    await user.selectOptions(screen.getByLabelText('Tipo de entrada'), 'anecdotal')
+  it('requires anecdotal Student ID rather than Enrollment ID', async () => {
+    const fetch = setup(); render(<JournalPage userId={4} mode="anecdotal" />)
+    const user = await openNew('anecdotal')
     await user.type(screen.getByRole('combobox', { name: /^Estudiante$/ }), 'prueba')
     await user.click(await screen.findByRole('option', { name: /Estudiante prueba/ }))
     await user.type(screen.getByLabelText('Contenido'), 'Observación')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
-    await screen.findByText('Entrada guardada.')
+    await screen.findByText('Anecdótico guardado.')
     expect(JSON.parse(String(fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]?.body))).toMatchObject({ entry_type: 'anecdotal', student: 42 })
     expect(fetch.mock.calls.some(([url]) => String(url).includes('section=3&status=active&search=prueba&page_size=20'))).toBe(true)
   })
   it('sends only editable fields and version; conflict retains draft and cancel is protected', async () => {
     const fetch = setup((url, init) => init?.method === 'PATCH' ? json({ code: 'journal_conflict', current_version: 4, detail: 'Conflicto' }, 409) : url.pathname === '/api/journal-entries/7/' ? json({ ...entry, version: 4, content: 'Cambio en otra sesión' }) : undefined)
-    const dirty = vi.fn(); render(<JournalPage userId={4} onDirtyChange={dirty} />)
+    const dirty = vi.fn(); render(<JournalPage userId={4} mode="reflection" onDirtyChange={dirty} />)
     const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Editar' }))
     await user.type(screen.getByLabelText('Contenido'), ' revisada')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
@@ -188,10 +157,10 @@ describe('Diario privado E7', () => {
   })
   it('retains draft and associates API field errors after a failed save', async () => {
     setup((_url, init) => init?.method === 'POST' ? json({ content: ['Contenido no válido.'] }, 400) : undefined)
-    render(<JournalPage userId={4} />); const user = await openNew()
+    render(<JournalPage userId={4} mode="reflection" />); const user = await openNew()
     await user.type(screen.getByLabelText('Contenido'), 'Conservar borrador')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
-    await screen.findByRole('heading', { name: 'Nueva entrada' })
+    await screen.findByRole('heading', { name: 'Nueva reflexión' })
     await waitFor(() => expect(screen.getByLabelText('Contenido')).toHaveAttribute('aria-invalid', 'true'))
     expect(screen.getByLabelText('Contenido')).toHaveValue('Conservar borrador')
   })
@@ -201,14 +170,13 @@ describe('Diario privado E7', () => {
       if (url.pathname === '/api/assignments/') return json(url.searchParams.get('page') === '2' ? paginated([assignment]) : paginated([], '/api/assignments/?page=2'))
       if (url.pathname === '/api/journal-entries/') return json(paginated([entry], '/api/journal-entries/?page=2'))
     })
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
+    render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Siguiente' }))
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).includes('page=2&page_size=20'))).toBe(true))
     await user.click(screen.getByRole('combobox', { name: 'Año del diario' }))
     await user.click(await screen.findByRole('option', { name: '2020' }))
-    await user.selectOptions(screen.getByLabelText('Tipo', { exact: true }), 'anecdotal')
     await user.type(screen.getByLabelText('Desde'), '2020-01-01')
-    await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).includes('entry_type=anecdotal') && String(url).includes('academic_year=1') && String(url).includes('date_from=2020-01-01'))).toBe(true))
+    await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).includes('entry_type=diary') && String(url).includes('academic_year=1') && String(url).includes('date_from=2020-01-01'))).toBe(true))
     expect(screen.getByText('Página 1')).toBeInTheDocument()
   })
   it('reads revision history and archives/restores with version, never deletes', async () => {
@@ -219,7 +187,7 @@ describe('Diario privado E7', () => {
       if (url.pathname.endsWith('/restore/')) { archived = false; return json({ ...entry, archived, version: 5 }) }
       if (url.pathname === '/api/journal-entries/' && init?.method === 'GET') return json(paginated([{ ...entry, archived, version: archived ? 4 : 3 }]))
     })
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
+    render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Historial' }))
     expect(await screen.findByText('Versión 3 · Edición')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cerrar historial' }))
@@ -231,7 +199,7 @@ describe('Diario privado E7', () => {
   })
   it('defaults PDF to pseudonymized, requires review, and retains download errors for retry', async () => {
     setup(); const download = vi.spyOn(api, 'download').mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValue(undefined)
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
+    render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Exportar PDF' }))
     const dialog = within(screen.getByRole('dialog'))
     expect(dialog.getByLabelText('Identidad del PDF')).toHaveValue('pseudonymized')
@@ -245,53 +213,38 @@ describe('Diario privado E7', () => {
     await user.click(dialog.getByRole('button', { name: 'Descargar PDF' }))
     expect(download).toHaveBeenLastCalledWith('journal-entries/7/export/?identity=identified&version=3', 'entrada-docente.pdf')
   })
-  it('renders pseudonymized portfolio null IDs and counts, includes archived history, and downloads the same filters', async () => {
-    const fetch = setup(url => url.pathname === '/api/journal-entries/portfolio/' ? json({ review_token: 'review-2026', academic_year: 2, academic_year_name: '2026', identity: 'pseudonymized', count: 2, counts: { diary: 0, anecdotal: 2 }, privacy_notice: 'Revisar texto libre.', entries: [1, 2].map(() => ({ ...entry, id: null, assignment: null, content_node: null, student: null, student_nie: '', student_name: 'Estudiante 1', archived: true })) }) : undefined)
-    const download = vi.spyOn(api, 'download').mockResolvedValue(undefined)
-    render(<JournalPage userId={4} />); const user = userEvent.setup()
-    await user.click(screen.getByRole('combobox', { name: 'Año del portafolio' })); await user.click(await screen.findByRole('option', { name: '2026' }))
-    expect(screen.getByLabelText('Identidad del portafolio')).toHaveValue('pseudonymized')
-    await user.click(screen.getByRole('button', { name: 'Vista previa JSON' }))
-    expect(await screen.findByText('2 entradas: 0 de diario y 2 anecdóticas.')).toBeInTheDocument()
-    expect(screen.getAllByText('Estudiante 1')).toHaveLength(2)
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('portfolio/?academic_year=2&identity=pseudonymized'))).toBe(true)
-    await user.click(screen.getByRole('checkbox')); await user.click(screen.getByRole('button', { name: 'Descargar portafolio PDF' }))
-    expect(download).toHaveBeenCalledWith('journal-entries/portfolio/export/?academic_year=2&identity=pseudonymized&review_token=review-2026', 'portafolio-docente.pdf')
-  })
   it('keeps historical source context immutable even after reassignment', () => {
-    setup(); render(<JournalEditor entry={entry} assignments={[]} onClose={vi.fn()} onSaved={vi.fn()} />)
+    setup(); render(<JournalEditor mode="reflection" entry={entry} assignments={[]} onClose={vi.fn()} onSaved={vi.fn()} />)
     expect(screen.getByText(/Contexto original/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Contenido')).toHaveValue(entry.content)
   })
-  it('clears anecdotal student on type reset and keeps text after a network failure', async () => {
+  it('keeps anecdotal draft after a network failure and sends Student ID', async () => {
     setup(); const post = vi.spyOn(api, 'post').mockRejectedValue(new Error('Conexión interrumpida'))
-    render(<JournalPage userId={4} />); const user = await openNew()
-    await user.selectOptions(screen.getByLabelText('Tipo de entrada'), 'anecdotal')
+    render(<JournalPage userId={4} mode="anecdotal" />); const user = await openNew('anecdotal')
     await user.type(screen.getByRole('combobox', { name: /^Estudiante$/ }), 'prueba')
     await user.click(await screen.findByRole('option', { name: /Estudiante prueba/ }))
-    await user.selectOptions(screen.getByLabelText('Tipo de entrada'), 'diary')
-    expect(screen.queryByRole('combobox', { name: /^Estudiante$/ })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText('Contenido'), 'Borrador en memoria')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
     await screen.findByText('Conexión interrumpida')
     expect(screen.getByLabelText('Contenido')).toHaveValue('Borrador en memoria')
-    expect(post).toHaveBeenCalledWith('journal-entries/', expect.objectContaining({ entry_type: 'diary', student: null }))
+    expect(post).toHaveBeenCalledWith('journal-entries/', expect.objectContaining({ entry_type: 'anecdotal', student: 42 }))
   })
+
   it('selects only active nodes from matching own content-plan detail', async () => {
     setup(url => {
       if (url.pathname === '/api/content-plans/') return json([{ id: 15, subject: 2, academic_year: 2, grade: '1' }, { id: 16, subject: 9, academic_year: 2, grade: '1' }])
       if (url.pathname === '/api/content-plans/15/') return json({ nodes: [{ id: 71, title: 'Tema propio', archived: false, effective_archived: false }, { id: 72, title: 'Tema archivado', archived: true, effective_archived: true }] })
     })
     const post = vi.spyOn(api, 'post').mockResolvedValue(entry)
-    render(<JournalPage userId={4} />); const user = await openNew()
+    render(<JournalPage userId={4} mode="reflection" />); const user = await openNew()
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Contenido relacionado (opcional)' })).toBeEnabled())
     await user.click(screen.getByRole('combobox', { name: 'Contenido relacionado (opcional)' }))
     expect(screen.queryByRole('option', { name: 'Tema archivado' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: 'Tema propio' }))
     await user.type(screen.getByLabelText('Contenido'), 'Con vínculo')
     await user.click(screen.getByRole('button', { name: 'Guardar entrada' }))
-    await screen.findByText('Entrada guardada.')
+    await screen.findByText('Reflexión guardada.')
     expect(post).toHaveBeenCalledWith('journal-entries/', expect.objectContaining({ content_node: 71 }))
   })
   it('ignores late student search results after switching assignment', async () => {
@@ -301,12 +254,11 @@ describe('Diario privado E7', () => {
       if (path.startsWith('enrollments/')) return new Promise(resolve => { finish = resolve })
       return Promise.resolve([])
     })
-    render(<JournalEditor entry={null} assignments={[assignment, { ...assignment, id: 12, section: 4, section_name: '1 B' }]} onClose={vi.fn()} onSaved={vi.fn()} />)
+    render(<JournalEditor mode="anecdotal" entry={null} assignments={[assignment, { ...assignment, id: 12, section: 4, section_name: '1 B' }]} onClose={vi.fn()} onSaved={vi.fn()} />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('combobox', { name: /^Asignación$/ }))
     await user.click(screen.getByRole('option', { name: /1 A/ }))
-    await user.selectOptions(screen.getByLabelText('Tipo de entrada'), 'anecdotal')
-    await user.type(screen.getByRole('combobox', { name: /^Estudiante$/ }), 'anterior')
+        await user.type(screen.getByRole('combobox', { name: /^Estudiante$/ }), 'anterior')
     await waitFor(() => expect(get).toHaveBeenCalledWith(expect.stringContaining('search=anterior')))
     await user.click(screen.getByRole('button', { name: 'Cambiar' }))
     await user.click(screen.getByRole('combobox', { name: /^Asignación$/ }))
