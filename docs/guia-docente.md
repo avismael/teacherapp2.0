@@ -112,7 +112,7 @@ Abra **Diario y anecdótico** desde Docencia o desde **Más** en móvil. Solo t�
 4. Guarde y espere la confirmación. Si falla la red o hay un conflicto, el borrador permanece en la ventana; no se muestra como guardado.
 5. Use **Historial** para revisar versiones, **Archivar** para ocultarla de la lista activa y **Restaurar** para recuperarla. No hay borrado físico.
 
-Para el expediente, use **Exportar PDF → Identificada**. Para análisis y portafolio, use **Identidad oculta (seudonimizada)**. La identidad oculta sustituye nombre y NIE por un código, pero **no elimina nombres ni detalles escritos en el texto libre**; revise el texto antes de compartirlo. El **Portafolio anual** reúne diario, anécdotas y medidas del año, incluidas las archivadas, y permite descargar el PDF.
+En **Anecdótico**, use **Exportar PDF → Identificada** para el expediente o **Identidad oculta (seudonimizada)** para análisis. La identidad oculta sustituye nombre y NIE por un código, pero **no elimina nombres ni detalles escritos en el texto libre**; revise el texto antes de compartirlo. **Diario reflexivo** no lleva estudiante y permite descargar la reflexión en PDF.
 
 La política formal de retención y el responsable institucional siguen pendientes. No use datos reales hasta que el centro los apruebe.
 

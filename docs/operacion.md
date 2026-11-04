@@ -29,7 +29,7 @@ Revisar cuentas activas y asignaciones al cambiar año o personal. Aprobar polí
 
 ## Diario y anecdótico
 
-Las entradas son privadas del autor; no se concede lectura a coordinación ni administración técnica. Los PDF identificados son para expediente y los seudonimizados para análisis; la identidad oculta no garantiza anonimato del texto libre. No hay purga automática ni borrado físico: solo archivo reversible. El plazo formal de conservación, responsable y procedimiento de eliminación siguen pendientes; no habilitar datos reales hasta aprobarlos. Archivar no elimina la historia del portafolio anual.
+Las entradas son privadas del autor; no se concede lectura a coordinación ni administración técnica. Los PDF identificados son para expediente y los seudonimizados para análisis; la identidad oculta no garantiza anonimato del texto libre. No hay purga automática ni borrado físico: solo archivo reversible. El plazo formal de conservación, responsable y procedimiento de eliminación siguen pendientes; no habilitar datos reales hasta aprobarlos. Archivar no elimina la historia de la entrada.
 
 ## Cierres de período
 

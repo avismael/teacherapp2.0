@@ -15,7 +15,7 @@
 11. [Reportes académicos](acceptance/reportes.md): notas/asistencia, justificantes, exportaciones y diseñador; verificado e integrado en `main` con `c9fe5eb`.
 12. [Matrícula ágil](acceptance/matricula-agil.md): búsqueda por NIE, traslado atómico y listado paginado; integrada en `main` con `10352c2`.
 13. [Formularios buscables y modales](acceptance/formularios-ui.md): combobox accesible, modales administrativos y búsqueda de matrícula en reportes; integrada en `main` con `10352c2`.
-14. [Anecdótico y diario](acceptance/E7.md): registro privado del autor, historial, PDF identificado/seudonimizado y portafolio anual; verificado técnicamente en `feat/e7-diario`.
+14. [Anecdótico y diario](acceptance/E7.md): registro privado del autor con apartados separados de anecdótico y diario reflexivo, historial y PDF identificado/seudonimizado; verificado técnicamente en `feat/e7-diario`.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

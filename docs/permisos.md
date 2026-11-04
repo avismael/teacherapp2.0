@@ -117,14 +117,13 @@ La jerarquía institucional aprobada es **Dirección → Subdirección → Regis
 | Crear, listar, leer, editar y archivar diario/anecdótico | Solo sus propias entradas | No | No |
 | Consultar historial | Solo sus propias entradas | No | No |
 | Descargar PDF identificado o seudonimizado | Solo sus propias entradas | No | No |
-| Generar portafolio anual | Solo sus propios datos | No | No |
 
 Reglas aplicadas:
 
 - El autor se fija desde la sesión; no se acepta `owner` del cliente.
-- Lista, detalle, historial, archivo, restauración, PDF y portafolio se filtran primero por propietario. Un ID ajeno devuelve 404; una cuenta sin rol docente devuelve 403.
+- Lista, detalle, historial, archivo, restauración y PDF se filtran primero por propietario. Un ID ajeno devuelve 404; una cuenta sin rol docente devuelve 403.
 - Dirección, Subdirección, Registro académico y superusuario técnico no reciben acceso a entradas ajenas, aunque tengan permisos administrativos en otros módulos.
-- La versión identificada se usa para expediente; la seudonimizada para análisis. Ocultar identidad estructurada no anonimiza texto libre; el autor debe revisarlo antes de compartir.
+- El anecdótico usa versión identificada para expediente o seudonimizada para análisis; el diario reflexivo no lleva estudiante. Ocultar identidad estructurada no anonimiza texto libre; el autor debe revisarlo antes de compartir.
 - No hay DELETE, exportación masiva ni búsqueda global por contenido. Archivar es reversible y conserva historia.
 - Retención formal, responsable y aceptación de uso siguen pendientes; no almacenar datos reales todavía.
 

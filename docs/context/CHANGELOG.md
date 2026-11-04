@@ -3,9 +3,9 @@
 ## 2026-11-03 — Diario y anecdótico privado E7
 
 - Registro de diario y anecdótico exclusivo del autor, con historial append-only y archivo reversible.
-- PDF identificado para expediente y seudonimizado para análisis; portafolio anual.
-- Validación de versión revisada y token de portafolio para evitar PDFs de contenido no revisado.
-- 254 pruebas backend PostgreSQL y 111 frontend PASS; build 480.23 kB.
+- Anecdótico y diario reflexivo en apartados separados; PDF identificado para expediente y seudonimizado para análisis.
+- Validación de la versión revisada antes de generar cada PDF.
+- 245 pruebas backend PostgreSQL y 109 frontend PASS; build 480.41 kB.
 - Sin merge ni push; retención formal y aceptación de uso pendientes.
 
 ## 2026-11-01 — Integración final de ramas en main
