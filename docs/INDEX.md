@@ -4,9 +4,9 @@
 
 1. `context/STATE.md`: estado operativo y evidencia, administrados por el coordinador; si no existe, pedir su actualización.
 2. [Tareas](tasks/README.md): alcance, dependencias, responsables por rol y criterios por entrega.
-3. Evidencia: [E0](acceptance/E0.md) y E1–E6 integradas en `main` y verificadas técnicamente; E7 integrada en `main` con `5dacfe0`; navegación, dashboard, CRUD, matrícula ágil y formularios UI integrados. La integración de código es `main@10352c2`; la documentación se actualizó después (commits `c0ff0db`, `ddcb9ec` y `cd1bab4`). La aceptación de uso del centro y la política de retención de E7 siguen pendientes. Guion E8: comprobaciones propuestas.
+3. Evidencia: [E0](acceptance/E0.md) y E1–E6 integradas en `main` y verificadas técnicamente; E7 integrada en `main` con `5dacfe0`; Convivencia escolar verificada en `feat/convivencia`; navegación, dashboard, CRUD, matrícula ágil y formularios UI integrados. La integración de código es `main@10352c2`; la documentación se actualizó después (commits `c0ff0db`, `ddcb9ec` y `cd1bab4`). La aceptación de uso del centro y la política de retención de E7 siguen pendientes. Guion E8: comprobaciones propuestas.
 4. Decisiones: [stack](decisions/0001-stack.md), [permisos/matrícula E1](decisions/0002-e1-acceso-matricula.md) y [jerarquía/matrícula](decisions/0003-permisos-matricula.md).
-5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md), [API E5](api-e5.md), [API E6](api-e6.md), [API E7](api-e7.md), [dashboard](api-dashboard.md) y [reportes](api-reportes.md).
+5. Contratos: [API E1](api-e1.md), [API E2](api-e2.md), [API E3](api-e3.md), [API E4](api-e4.md), [API E5](api-e5.md), [API E6](api-e6.md), [API E7](api-e7.md), [Convivencia](api-convivencia.md), [dashboard](api-dashboard.md) y [reportes](api-reportes.md).
 6. Incremento [CRUD seguro](api-crud.md): [ficha](tasks/CRUD.md) y [evidencia técnica](acceptance/crud.md); integrado en `main` con `c9fe5eb`; aceptación de uso pendiente.
 7. [Rediseño de avisos](acceptance/ui-alerts.md): componente de alertas accesible y adaptable; verificado e integrado en `main` con `c9fe5eb`.
 8. [Jerarquía y matrícula](acceptance/permisos-matricula.md): dirección, subdirección y registro académico con permiso completo; verificado e integrado en `main` con `c9fe5eb`.
@@ -16,6 +16,7 @@
 12. [Matrícula ágil](acceptance/matricula-agil.md): búsqueda por NIE, traslado atómico y listado paginado; integrada en `main` con `10352c2`.
 13. [Formularios buscables y modales](acceptance/formularios-ui.md): combobox accesible, modales administrativos y búsqueda de matrícula en reportes; integrada en `main` con `10352c2`.
 14. [Anecdótico y diario](acceptance/E7.md): registro privado del autor con apartados separados de anecdótico y diario reflexivo, historial y PDF identificado/seudonimizado; integrada en `main` con `5dacfe0`.
+15. [Convivencia escolar](acceptance/convivencia.md): instrumentos 001/002, orientador de sección, eventos auditables y PDFs; verificada técnicamente en `feat/convivencia`.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

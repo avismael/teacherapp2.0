@@ -12,6 +12,7 @@ Objetivos sujetos a aceptación docente; E0 tiene verificación técnica complet
 | R05 | E5 | Reportes consistentes, cierre y reapertura autorizados y auditados. Implementación técnica verificada; aceptación de coordinación pendiente. |
 | R06 | E6 | Un programa por materia/grado/año con secciones automáticas; jerarquía y orden curricular, avance independiente, historial y mapa/tablero/comparativo. Tareas previas preservadas. Adaptación verificada e integrada en `main`; aprobación de uso pendiente. |
 | R07 | E7 | Registro anecdótico y diario con visibilidad restringida al autor, edición trazable, PDF identificado/seudonimizado por entrada. Implementación técnica verificada; retención y uso pendientes. |
+| R09 | Convivencia | Instrumentos 001/002, eventos auditables, orientador por sección y consolidado por todos los docentes. Implementación técnica verificada; uso pendiente. |
 | R08 | E8 | Piloto acompañado, importación conciliada, respaldo/restauración y decisión de adopción. |
 
 ## Requisitos transversales

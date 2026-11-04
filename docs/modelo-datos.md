@@ -2,13 +2,13 @@
 
 ## Implementado en E1–E7
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0016_journal.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0017_convivencia.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
 | `AcademicYear` | `name` único, `start_date` y `end_date` opcionales; `clean()` rechaza fechas invertidas; `created_at`. Para abrir asistencia ambos límites son obligatorios. |
 | `Subject` | `name` único; `created_at`. |
-| `Section` | `academic_year` (`PROTECT`), `grade`, `name`; único por año/grado/nombre; `created_at`. |
+| `Section` | `academic_year` (`PROTECT`), `grade`, `name`, `shift` (`morning`/`afternoon`/`night`), `lead_teacher` opcional (orientador del grupo); único por año/grado/nombre; `created_at`. |
 | `Student` | `nie` textual único (conserva ceros), `first_name`, `last_name`, `gender` (`male`/`female`/`unspecified`), `full_name`; `created_at`. Las altas exigen M/F; `unspecified` queda solo para datos heredados. |
 | `Enrollment` | `student`, `section`, `academic_year` derivado de la sección y no editable, `status` (`active`/`withdrawn`), `created_at`. Único estudiante/sección; una sola matrícula activa por estudiante/año; estado validado por `CheckConstraint`. |
 | `Assignment` | `teacher`, `subject`, `section`, `academic_year` derivado, `created_at`; único docente/materia/sección. Solo usuarios activos con rol `teacher` pueden recibir asignaciones. |
@@ -33,9 +33,10 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
 | `JournalEntry` | Autor, tipo diario/anecdótico, asignación, año derivado, estudiante opcional, nodo E6 opcional, fecha, contenido, medida, seguimiento, archivo y versión. Anecdótico exige matrícula activa; diario no lleva estudiante. |
 | `JournalEntryRevision` | Snapshot append-only por entrada/versión: actor, acción creación/edición/archivo/restauración, fecha y campos editables. Sin update/delete por API. |
+| `ConductEvent` | Evento de convivencia por estudiante/sección: fecha, tipo demérito/redención/reconocimiento, código, descripción, quién registra, responsable de redención, constancia del estudiante, estado activo/anulado y reemplazo. Sin borrado físico. |
 | `ContentBoardOrder` | Orden visual del tablero por nodo + asignación (único). Independiente de `ContentNode.position`; sin fila se usa el orden curricular como respaldo. |
 | `AttendanceJustification` | Jornada + matrícula únicas; archivo privado, nota, estado pendiente/cargado/validado, autor de carga y validación. |
-| `ReportSettings` | Configuración institucional: institución, logotipo privado, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
+| `ReportSettings` | Configuración institucional: institución, código de centro, departamento, municipio, distrito, logotipo privado, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
 | `ReportTemplate` | Plantilla de reporte por propietario/tipo/nombre; configuración JSON, versión e indicador institucional. |
 | `DeletionAudit` | Entidad/ID/etiqueta, actor (`PROTECT`), fecha y referencias mínimas JSON; sobrevive al objeto borrado, consulta solo coordinación. Excluye tareas/nodos privados. |
 | Roles | Grupos Django `director`, `subdirector`, `secretary`, `teacher`; sin permisos académicos automáticos para superusuario. |

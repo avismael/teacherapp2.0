@@ -116,6 +116,15 @@ En **Anecdótico**, use **Exportar PDF → Identificada** para el expediente o *
 
 La política formal de retención y el responsable institucional siguen pendientes. No use datos reales hasta que el centro los apruebe.
 
+## Convivencia escolar
+
+En **Convivencia** puedes registrar deméritos, redenciones y reconocimientos de estudiantes de tus secciones. Registra el evento cuando ocurra la causa; no es necesario crear filas vacías si no hubo incidencia.
+
+- **Tarjeta individual (001):** elige sección y estudiante, registra el evento y descarga el PDF para el expediente. El nombre de quien registra queda impreso y auditado.
+- **Consolidado anual (002):** se calcula por sección sumando los eventos de todos los docentes. En el encabezado solo aparece el orientador del grupo; si no está asignado, no se puede imprimir.
+- Dirección/Subdirección pueden corregir o anular con motivo. Toda modificación conserva el registro original.
+- Los 15 deméritos generan una alerta para revisión de Dirección; no significan no-promoción automática.
+
 ## E8 — Participar en el piloto
 
 Contraste nómina y muestra de resultados con su fuente autorizada, complete una jornada y reporte discrepancias con referencias mínimas. Use la fuente oficial que indique coordinación para evitar doble captura. No envíe expedientes por canales de soporte no autorizados.

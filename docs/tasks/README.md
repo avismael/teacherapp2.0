@@ -12,6 +12,7 @@
 | [CRUD](CRUD.md) | Integrado en `main`; aceptación de uso pendiente | Coordinador |
 | [E7](E7.md) | Integrada en `main`; retención y uso pendientes | Backend + frontend + referente de privacidad |
 | [E8](E8.md) | Pendiente; depende de E7 aceptada | Coordinación + operaciones + docentes piloto |
+| [Convivencia](convivencia.md) | Verificada técnicamente en `feat/convivencia`; uso pendiente | Backend/frontend + Dirección/Subdirección |
 
 Incrementos transversales sin ficha E: [matrícula ágil](../acceptance/matricula-agil.md) y [formularios UI](../acceptance/formularios-ui.md), integrados en `main` con `10352c2`.
 

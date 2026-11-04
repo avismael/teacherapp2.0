@@ -31,6 +31,10 @@ Revisar cuentas activas y asignaciones al cambiar año o personal. Aprobar polí
 
 Las entradas son privadas del autor; no se concede lectura a coordinación ni administración técnica. Los PDF identificados son para expediente y los seudonimizados para análisis; la identidad oculta no garantiza anonimato del texto libre. No hay purga automática ni borrado físico: solo archivo reversible. El plazo formal de conservación, responsable y procedimiento de eliminación siguen pendientes; no habilitar datos reales hasta aprobarlos. Archivar no elimina la historia de la entrada.
 
+## Convivencia escolar
+
+La tarjeta 001 se incorpora al expediente físico y el consolidado 002 se genera desde los eventos registrados por los docentes de la sección. El 002 identifica al orientador del grupo, no a todos los docentes; si falta orientador, no se imprime. Las correcciones y anulaciones conservan auditoría y nunca borran el evento original. Retención y firma digital siguen pendientes de aprobación institucional.
+
 ## Cierres de período
 
 Un período cerrado bloquea notas, recuperación, rúbricas y CSV en el servidor; la reapertura exige motivo y queda auditada con autor y fecha (`ClosureAudit`). Ante una corrección posterior al cierre, reabrir con motivo, corregir y volver a cerrar; no intentar rutas alternativas. Registrar en el incidente el período, el motivo y quién autorizó la reapertura cuando exceda el uso docente habitual.

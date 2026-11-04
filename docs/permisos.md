@@ -127,6 +127,15 @@ Reglas aplicadas:
 - No hay DELETE, exportación masiva ni búsqueda global por contenido. Archivar es reversible y conserva historia.
 - Retención formal, responsable y aceptación de uso siguen pendientes; no almacenar datos reales todavía.
 
+## Convivencia escolar implementada
+
+- **Docente:** registra, consulta y corrige sus propios eventos en sus secciones asignadas; imprime 001 de sus estudiantes y consulta 002 de sus secciones.
+- **Dirección/Subdirección:** consultan todo el centro, corrigen o anulan cualquier evento con motivo y supervisan los consolidados.
+- **Registro académico:** sin acceso.
+- El 002 imprime únicamente al orientador del grupo (`Section.lead_teacher`); si falta, no se imprime.
+- Toda anulación/corrección conserva autor, fecha y motivo; no hay DELETE.
+- Los 15 deméritos generan alerta para revisión de Dirección, no no-promoción automática.
+
 ## Permisos propuestos para E8
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |

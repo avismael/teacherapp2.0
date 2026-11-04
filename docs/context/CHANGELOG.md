@@ -1,5 +1,13 @@
 # Registro de incrementos
 
+## 2026-11-04 — Convivencia escolar 001/002
+
+- Instrumento 001: tarjeta individual de deméritos, redenciones y reconocimientos, con PDF para expediente.
+- Instrumento 002: consolidado por sección sumando eventos de todos los docentes; imprime solo al orientador del grupo.
+- Docentes registran; Dirección/Subdirección supervisan, corrigen y anulan con auditoría.
+- 253 pruebas backend PostgreSQL y 111 frontend PASS; build 480.87 kB.
+- Sin merge ni push; aceptación, retención y firma digital pendientes.
+
 ## 2026-11-03 — Diario y anecdótico privado E7
 
 - Registro de diario y anecdótico exclusivo del autor, con historial append-only y archivo reversible.
