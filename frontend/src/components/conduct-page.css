@@ -1,0 +1,25 @@
+.conduct-page { min-width: 0; }
+.conduct-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; align-items: end; margin-block: 20px; }
+.conduct-toolbar .journal-field, .conduct-toolbar .search-combobox { margin: 0; }
+.conduct-toolbar .search-combobox { gap: 8px; }
+.conduct-toolbar .search-combobox > label, .conduct-toolbar .search-combobox-label { font-size: .875rem; font-weight: 600; line-height: 1.2; }
+.conduct-toolbar .search-combobox-input { min-height: 44px; }
+.conduct-summary { display: grid; gap: .3rem; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.conduct-summary span { color: var(--muted-foreground); font-size: .85rem; }
+.conduct-events { list-style: none; padding: 0; display: grid; gap: 14px; margin-block: 18px; }
+.conduct-event { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--card); overflow-wrap: anywhere; }
+.conduct-event header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.conduct-event p { line-height: 1.55; }
+.conduct-meta { color: var(--muted-foreground); font-size: .8rem; }
+.conduct-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border-radius: 99px; font-size: .78rem; font-weight: 700; }
+.conduct-badge-demerit { color: #912018; background: #fbe9e7; }
+.conduct-badge-redemption { color: var(--primary); background: var(--muted); }
+.conduct-badge-recognition { color: #665000; background: #fff4cc; }
+.conduct-monthly { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: var(--card); margin-block: 18px; }
+.conduct-table-scroll { overflow-x: auto; max-width: 100%; }
+.conduct-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.conduct-table caption { text-align: start; color: var(--muted-foreground); font-size: .75rem; padding-bottom: 8px; }
+.conduct-table th, .conduct-table td { border-bottom: 1px solid var(--border); padding: 8px; text-align: end; white-space: nowrap; }
+.conduct-table thead th, .conduct-table tbody th, .conduct-table tfoot th { text-align: start; }
+.conduct-table tfoot { font-weight: 700; }
+@media (max-width: 640px) { .conduct-toolbar { grid-template-columns: 1fr; } .conduct-toolbar > button { width: 100%; } }

@@ -55,6 +55,54 @@ export type Section = {
   grade: string
   academic_year: number
   academic_year_name: string
+  shift?: string
+  shift_label?: string
+  lead_teacher?: number | null
+  lead_teacher_name?: string
+}
+
+export type ConductEventType = 'demerit' | 'redemption' | 'recognition'
+export type ConductEvent = {
+  id: number
+  student: number
+  student_name: string
+  student_nie: string
+  student_gender: string
+  section: number
+  section_name: string
+  section_shift: string
+  academic_year: number
+  event_date: string
+  event_type: ConductEventType
+  code: string
+  code_label: string
+  description: string
+  recorded_by: number
+  recorded_by_name: string
+  redemption_responsible: number | null
+  redemption_responsible_name: string
+  student_acknowledged: boolean
+  status: 'active' | 'voided'
+  void_reason: string
+  voided_by_name: string
+  voided_at: string | null
+  replaces: number | null
+  created_at: string
+}
+export type ConductCountBySex = { female: number; male: number; total: number }
+export type ConductMonth = {
+  month: number
+  enrollment: ConductCountBySex
+  demerits: ConductCountBySex & { by_code: Record<string, number> }
+  redemptions: ConductCountBySex & { by_code: Record<string, number> }
+  recognitions: ConductCountBySex
+}
+export type ConductMonthly = {
+  section: { id: number; name: string; grade: string; section: string; shift: string; academic_year_name: string; lead_teacher_name: string }
+  academic_year: number
+  months: ConductMonth[]
+  totals: { demerits: ConductCountBySex & { by_code: Record<string, number> }; redemptions: ConductCountBySex & { by_code: Record<string, number> }; recognitions: ConductCountBySex }
+  warning: string
 }
 
 export type Subject = {
@@ -433,6 +481,10 @@ export type ReportConfig = {
 
 export type ReportSettings = {
   institution_name: string
+  center_code?: string
+  department?: string
+  municipality?: string
+  district?: string
   allowed_blocks: ReportElementType[]
   required_blocks: ReportElementType[]
   allowed_orientations: ('portrait' | 'landscape')[]

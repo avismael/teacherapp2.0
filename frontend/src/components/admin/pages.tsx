@@ -51,11 +51,12 @@ export function AcademicYearsPage({ permissions }: { permissions: Permissions })
 
 export function SectionsPage({ permissions }: { permissions: Permissions }) {
   const load = useCallback(async () => {
-    const [years, sections] = await Promise.all([
+    const [years, sections, teachers] = await Promise.all([
       loadResource<AcademicYear>('academic-years/'),
       loadResource<Section>('sections/'),
+      loadResource<Teacher>('teachers/'),
     ])
-    return { years: years.results, sections: sections.results }
+    return { years: years.results, sections: sections.results, teachers: teachers.results }
   }, [])
   const { state, reload } = useLoader(load)
   return (
@@ -68,6 +69,12 @@ export function SectionsPage({ permissions }: { permissions: Permissions }) {
       {state.kind === 'error' && <AdminError message={state.message} onRetry={reload} />}
       {state.kind === 'ready' && (() => {
         const yearOptions = state.data.years.map(item => ({ value: String(item.id), label: item.name }))
+        const teacherOptions = state.data.teachers.filter(item => item.is_active).map(item => ({ value: String(item.id), label: item.full_name }))
+        const shiftOptions = [
+          { value: 'morning', label: 'Matutino' },
+          { value: 'afternoon', label: 'Vespertino' },
+          { value: 'night', label: 'Nocturno' },
+        ]
         return <div className="resource-grid">
           <ResourcePanel
             title="Secciones"
@@ -77,10 +84,12 @@ export function SectionsPage({ permissions }: { permissions: Permissions }) {
               { name: 'grade', label: 'Grado', required: true, placeholder: '1°' },
               { name: 'name', label: 'Sección', required: true, placeholder: 'A' },
               { name: 'academic_year', label: 'Año lectivo', type: 'select', required: true, options: yearOptions, valueType: 'number' },
+              { name: 'shift', label: 'Turno', type: 'select', required: true, options: shiftOptions },
+              { name: 'lead_teacher', label: 'Orientador del grupo', type: 'select', options: teacherOptions, valueType: 'number' },
             ]}
             items={state.data.sections}
             renderPrimary={item => `${item.grade} ${item.name}`}
-            renderMeta={item => [item.academic_year_name]}
+            renderMeta={item => [item.academic_year_name, item.shift_label && `Turno ${item.shift_label}`, item.lead_teacher_name && `Orientador: ${item.lead_teacher_name}`].filter(Boolean) as string[]}
             canCreate={permissions.manage_catalogs && yearOptions.length > 0}
             onSaved={reload}
             emptyText="Aún no hay secciones."

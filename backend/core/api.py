@@ -211,7 +211,7 @@ def section_report_context(view, request, pk):
 
 
 class SectionViewSet(BaseResourceViewSet):
-    queryset = Section.objects.select_related("academic_year").all()
+    queryset = Section.objects.select_related("academic_year", "lead_teacher").all()
     serializer_class = SectionSerializer
     permission_classes = [CatalogPermission]
     search_fields = ["name", "grade", "academic_year__name"]

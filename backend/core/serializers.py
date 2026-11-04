@@ -71,11 +71,28 @@ class SubjectSerializer(serializers.ModelSerializer):
 
 class SectionSerializer(serializers.ModelSerializer):
     academic_year_name = serializers.CharField(source="academic_year.name", read_only=True)
+    shift_label = serializers.CharField(source="get_shift_display", read_only=True)
+    lead_teacher_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Section
-        fields = ["id", "name", "grade", "academic_year", "academic_year_name"]
+        fields = [
+            "id",
+            "name",
+            "grade",
+            "academic_year",
+            "academic_year_name",
+            "shift",
+            "shift_label",
+            "lead_teacher",
+            "lead_teacher_name",
+        ]
         validators = []
+
+    def get_lead_teacher_name(self, obj):
+        if not obj.lead_teacher:
+            return ""
+        return obj.lead_teacher.get_full_name() or obj.lead_teacher.get_username()
 
     def validate(self, attrs):
         year = attrs.get("academic_year", getattr(self.instance, "academic_year", None))
@@ -89,6 +106,13 @@ class SectionSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"name": "Ya existe una sección con ese grado y nombre en el año."}
                 )
+        lead = attrs.get("lead_teacher", getattr(self.instance, "lead_teacher", None))
+        if lead is not None and (
+            not lead.is_active or not lead.groups.filter(name=ROLE_TEACHER).exists()
+        ):
+            raise serializers.ValidationError(
+                {"lead_teacher": "El orientador debe ser un docente activo."}
+            )
         if (
             self.instance
             and year is not None

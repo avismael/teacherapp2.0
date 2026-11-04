@@ -30,6 +30,7 @@ type View =
   | 'contents'
   | 'journal'
   | 'anecdotal'
+  | 'conduct'
   | 'tasks'
   | 'admin-years'
   | 'admin-sections'
@@ -54,6 +55,7 @@ type NavItem = {
 
 const SIDEBAR_KEY = 'teacherapp.sidebar.collapsed'
 const JournalPage = lazy(() => import('@/components/journal-page').then(module => ({ default: module.JournalPage })))
+const ConductPage = lazy(() => import('@/components/conduct-page').then(module => ({ default: module.ConductPage })))
 const ReportCenter = lazy(() => import('@/components/reports/report-center').then(module => ({ default: module.ReportCenter })))
 const OfficeReportCenter = lazy(() => import('@/components/reports/office-report-center').then(module => ({ default: module.OfficeReportCenter })))
 const ReportSettingsPage = lazy(() => import('@/components/reports/report-settings-page').then(module => ({ default: module.ReportSettingsPage })))
@@ -116,6 +118,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'contents', label: 'Contenidos', short: 'Contenidos', icon: BookOpen, group: 'teaching' },
     { view: 'journal', label: 'Diario reflexivo', short: 'Diario', icon: NotebookPen, group: 'teaching' },
     { view: 'anecdotal', label: 'Anecdótico', short: 'Anec.', icon: FileText, group: 'teaching' },
+    { view: 'conduct', label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'teaching' },
     { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
   ] : []
 
@@ -130,6 +133,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'admin-audit', label: 'Auditoría de eliminaciones', short: 'Auditoría', icon: History, group: 'admin' },
     { view: 'admin-reports', label: 'Reportes institucionales', short: 'Reportes', icon: FileText, group: 'admin' },
     { view: 'admin-report-templates', label: 'Plantillas de reportes', short: 'Plantillas', icon: LayoutTemplate, group: 'admin' },
+    ...(isCoordination && !isTeacher ? [{ view: 'conduct' as View, label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'admin' as NavGroup }] : []),
   ]
   const adminItems = isCoordination
     ? (isDirector ? allAdminItems : allAdminItems.filter(item => item.view !== 'admin-report-templates'))
@@ -174,7 +178,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   }
 
   function canLeave() {
-    return !['tasks', 'contents', 'journal', 'anecdotal'].includes(view) || !dirty
+    return !['tasks', 'contents', 'journal', 'anecdotal', 'conduct'].includes(view) || !dirty
       || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')
   }
 
@@ -291,6 +295,8 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <JournalPage key={user.id} userId={user.id} mode="reflection" onDirtyChange={setDirty} />
             ) : view === 'anecdotal' && isTeacher ? (
               <JournalPage key={user.id} userId={user.id} mode="anecdotal" onDirtyChange={setDirty} />
+            ) : view === 'conduct' && (isTeacher || isCoordination) ? (
+              <ConductPage key={user.id} userId={user.id} canManageAll={isCoordination} onDirtyChange={setDirty} />
             ) : view === 'groups' ? (
               <TeacherHome key={view} userId={user.id} mode="groups" />
             ) : view === 'teacher-attendance' ? (

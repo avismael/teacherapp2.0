@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from core import api, views
+from core.conduct import ConductCardView, ConductEventViewSet, ConductMonthlyView
 from core.curriculum import ContentPlanViewSet
 from core.dashboard import DashboardView
 from core.deletion import DeletionAuditViewSet
@@ -21,6 +22,7 @@ router.register("journal-entries", JournalEntryViewSet, basename="journal-entry"
 router.register("deletion-audit", DeletionAuditViewSet, basename="deletion-audit")
 router.register("kanban-tasks", KanbanViewSet, basename="kanban-task")
 router.register("content-plans", ContentPlanViewSet, basename="content-plan")
+router.register("conduct-events", ConductEventViewSet, basename="conduct-event")
 router.register("academic-years", api.AcademicYearViewSet, basename="academic-year")
 router.register("sections", api.SectionViewSet, basename="section")
 router.register("subjects", api.SubjectViewSet, basename="subject")
@@ -45,6 +47,26 @@ urlpatterns = [
     path("ready/", views.ready, name="ready"),
     path("overview/", views.overview, name="overview"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path(
+        "conduct/students/<int:student_id>/card/",
+        ConductCardView.as_view(),
+        name="conduct-card",
+    ),
+    path(
+        "conduct/students/<int:student_id>/card/export/",
+        ConductCardView.as_view(export=True),
+        name="conduct-card-export",
+    ),
+    path(
+        "conduct/sections/<int:section_id>/monthly/",
+        ConductMonthlyView.as_view(),
+        name="conduct-monthly",
+    ),
+    path(
+        "conduct/sections/<int:section_id>/monthly/export/",
+        ConductMonthlyView.as_view(export=True),
+        name="conduct-monthly-export",
+    ),
     path("reports/", ReportDataView.as_view(), name="report-data"),
     path("reports/export/", ReportExportView.as_view(), name="report-export"),
     path("report-settings/", ReportSettingsView.as_view(), name="report-settings"),

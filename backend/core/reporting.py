@@ -73,6 +73,10 @@ DEFAULT_SETTINGS = {
     "required_blocks": ["header"],
     "allowed_orientations": ["portrait", "landscape"],
     "accent_color": "#176b63",
+    "center_code": "",
+    "department": "",
+    "municipality": "",
+    "district": "",
 }
 
 
@@ -108,6 +112,10 @@ def get_report_settings():
         ]
         or DEFAULT_SETTINGS["allowed_orientations"],
         "accent_color": settings.accent_color or DEFAULT_SETTINGS["accent_color"],
+        "center_code": settings.center_code or "",
+        "department": settings.department or "",
+        "municipality": settings.municipality or "",
+        "district": settings.district or "",
     }
 
 

@@ -70,6 +70,10 @@ export function ReportSettingsPage() {
     try {
       let result = await api.patch<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/', {
         institution_name: settings.institution_name,
+        center_code: settings.center_code ?? '',
+        department: settings.department ?? '',
+        municipality: settings.municipality ?? '',
+        district: settings.district ?? '',
         allowed_blocks: settings.allowed_blocks,
         required_blocks: settings.required_blocks,
         allowed_orientations: settings.allowed_orientations,
@@ -107,6 +111,22 @@ export function ReportSettingsPage() {
           <div className="field">
             <label htmlFor="report-institution">Nombre de la institución</label>
             <input id="report-institution" value={settings.institution_name} onChange={event => update({ institution_name: event.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="report-center-code">Código del centro</label>
+            <input id="report-center-code" value={settings.center_code ?? ''} onChange={event => update({ center_code: event.target.value })} placeholder="00000" />
+          </div>
+          <div className="field">
+            <label htmlFor="report-department">Departamento</label>
+            <input id="report-department" value={settings.department ?? ''} onChange={event => update({ department: event.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="report-municipality">Municipio</label>
+            <input id="report-municipality" value={settings.municipality ?? ''} onChange={event => update({ municipality: event.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="report-district">Distrito</label>
+            <input id="report-district" value={settings.district ?? ''} onChange={event => update({ district: event.target.value })} />
           </div>
           <div className="field">
             <label htmlFor="report-accent">Color institucional</label>

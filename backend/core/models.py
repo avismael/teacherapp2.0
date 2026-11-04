@@ -37,11 +37,25 @@ class Subject(models.Model):
 
 
 class Section(models.Model):
+    SHIFT_CHOICES = [
+        ("morning", "Matutino"),
+        ("afternoon", "Vespertino"),
+        ("night", "Nocturno"),
+    ]
+
     academic_year = models.ForeignKey(
         AcademicYear, on_delete=models.PROTECT, related_name="sections"
     )
     grade = models.CharField(max_length=30)
     name = models.CharField(max_length=50)
+    shift = models.CharField(max_length=10, choices=SHIFT_CHOICES, default="morning")
+    lead_teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="lead_sections",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -754,6 +768,98 @@ class ContentBoardOrder(models.Model):
         ]
 
 
+class ConductEvent(models.Model):
+    """Evento individual de convivencia; se imprime en la tarjeta 001."""
+
+    EVENT_TYPES = [
+        ("demerit", "Demérito"),
+        ("redemption", "Redención"),
+        ("recognition", "Reconocimiento"),
+    ]
+    DEMERIT_CODES = [
+        ("A", "No saludar al entrar o salir del aula"),
+        ("B", "Omitir «Por favor» al hacer una petición"),
+        ("C", "Omitir «Gracias» al recibir un favor, material o atención"),
+        ("D", "Tono grosero o irrespetuoso"),
+    ]
+    REDEMPTION_CODES = [
+        ("A", "Semana completa con saludos y expresiones de cortesía"),
+        ("B", "Apoyo voluntario en orden y limpieza escolar"),
+        ("C", "Participación en campañas de valores"),
+    ]
+    RECOGNITION_CODES = [
+        ("A", "Diploma"),
+        ("B", "Mención en mural escolar"),
+    ]
+    STATUS_ACTIVE = "active"
+    STATUS_VOIDED = "voided"
+    STATUS_CHOICES = [(STATUS_ACTIVE, "Activo"), (STATUS_VOIDED, "Anulado")]
+
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="conduct_events")
+    section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="conduct_events")
+    academic_year = models.ForeignKey(
+        AcademicYear, on_delete=models.PROTECT, related_name="conduct_events"
+    )
+    event_date = models.DateField()
+    event_type = models.CharField(max_length=20, choices=EVENT_TYPES)
+    code = models.CharField(max_length=1)
+    description = models.TextField(blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="recorded_conduct_events"
+    )
+    redemption_responsible = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="responsible_conduct_redemptions",
+    )
+    student_acknowledged = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+    void_reason = models.TextField(blank=True)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="voided_conduct_events",
+    )
+    voided_at = models.DateTimeField(null=True, blank=True)
+    replaces = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="replacements",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["event_date", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(event_type__in=["demerit", "redemption", "recognition"]),
+                name="conduct_event_type_valid",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(event_type="demerit", code__in=["A", "B", "C", "D"])
+                    | Q(event_type="redemption", code__in=["A", "B", "C"])
+                    | Q(event_type="recognition", code__in=["A", "B"])
+                ),
+                name="conduct_event_code_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["active", "voided"]),
+                name="conduct_event_status_valid",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.academic_year = self.section.academic_year
+        super().save(*args, **kwargs)
+
+
 class DeletionAudit(models.Model):
     """Referencia mínima que sobrevive al objeto eliminado; nunca copia credenciales."""
 
@@ -823,6 +929,10 @@ class ReportSettings(models.Model):
     """Opciones institucionales que Dirección habilita para las plantillas docentes."""
 
     institution_name = models.CharField(max_length=160, default="TeacherApp")
+    center_code = models.CharField(max_length=10, blank=True)
+    department = models.CharField(max_length=120, blank=True)
+    municipality = models.CharField(max_length=120, blank=True)
+    district = models.CharField(max_length=120, blank=True)
     allowed_blocks = models.JSONField(default=list)
     required_blocks = models.JSONField(default=list)
     allowed_orientations = models.JSONField(default=list)

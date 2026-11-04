@@ -147,6 +147,12 @@ class Command(BaseCommand):
         for suffix, grade, name in (("A", "1°", "A"), ("B", "1°", "B"), ("C", "2°", "A")):
             section, _ = Section.objects.get_or_create(academic_year=year, grade=grade, name=name)
             sections[suffix] = section
+        sections["A"].lead_teacher = users["docente.a"]
+        sections["B"].lead_teacher = users["docente.b"]
+        sections["C"].lead_teacher = users["docente.a"]
+        for section in sections.values():
+            section.shift = "morning"
+            section.save(update_fields=["lead_teacher", "shift"])
 
         subjects = {name: Subject.objects.get_or_create(name=name)[0] for name in SUBJECTS}
 

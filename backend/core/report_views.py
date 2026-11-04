@@ -264,6 +264,10 @@ class ReportSettingsSerializer(serializers.ModelSerializer):
         model = ReportSettings
         fields = [
             "institution_name",
+            "center_code",
+            "department",
+            "municipality",
+            "district",
             "allowed_blocks",
             "required_blocks",
             "allowed_orientations",
