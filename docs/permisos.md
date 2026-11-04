@@ -1,6 +1,6 @@
 # Permisos
 
-Este documento distingue lo implementado en E1/E2/E3/E4/E5 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md), refinada para matrícula en [ADR 0003](decisions/0003-permisos-matricula.md), y las reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en [reglas académicas](reglas-academicas.md).
+Este documento distingue lo implementado en E1–E7 de lo que sigue propuesto. La decisión E1 está en [ADR 0002](decisions/0002-e1-acceso-matricula.md), refinada para matrícula en [ADR 0003](decisions/0003-permisos-matricula.md), y las reglas aprobadas de asistencia, notas, rúbricas/recuperación y cierres en [reglas académicas](reglas-academicas.md).
 
 ## Roles E1 (implementados)
 
@@ -110,13 +110,26 @@ El [CRUD seguro](api-crud.md) mantiene roles de E1 para editar/eliminar: catálo
 
 La jerarquía institucional aprobada es **Dirección → Subdirección → Registro académico → Docentes**. Dirección y Subdirección pueden realizar el mismo CRUD de estudiantes y matrículas que Registro académico; esto no les concede escritura sobre tareas/contenidos privados ni elimina los bloqueos por historial. La etiqueta visible es **Registro académico**; el grupo interno sigue siendo `secretary` y el usuario demo `secretaria`.
 
-## Permisos propuestos para E7–E8
+## Permisos E7 implementados
 
-Pendientes de confirmación con el centro. No deben implementarse como si estuvieran aprobados.
+| Acción E7 | Docente | Registro académico | Dirección/Subdirección |
+|---|---|---|---|
+| Crear, listar, leer, editar y archivar diario/anecdótico | Solo sus propias entradas | No | No |
+| Consultar historial | Solo sus propias entradas | No | No |
+| Descargar PDF identificado o seudonimizado | Solo sus propias entradas | No | No |
+| Generar portafolio anual | Solo sus propios datos | No | No |
+
+Reglas aplicadas:
+
+- El autor se fija desde la sesión; no se acepta `owner` del cliente.
+- Lista, detalle, historial, archivo, restauración, PDF y portafolio se filtran primero por propietario. Un ID ajeno devuelve 404; una cuenta sin rol docente devuelve 403.
+- Dirección, Subdirección, Registro académico y superusuario técnico no reciben acceso a entradas ajenas, aunque tengan permisos administrativos en otros módulos.
+- La versión identificada se usa para expediente; la seudonimizada para análisis. Ocultar identidad estructurada no anonimiza texto libre; el autor debe revisarlo antes de compartir.
+- No hay DELETE, exportación masiva ni búsqueda global por contenido. Archivar es reversible y conserva historia.
+- Retención formal, responsable y aceptación de uso siguen pendientes; no almacenar datos reales todavía.
+
+## Permisos propuestos para E8
 
 | Acción futura | Docente | Coordinación/dirección | Administración técnica |
 |---|---|---|---|
-| Anecdótico/diario | Propio y visibilidad aprobada | Solo concesión explícita | No por defecto |
 | Respaldar/restaurar | No | Solicitar | Sí, procedimiento controlado |
-
-El cierre académico añadirá una restricción adicional; una concesión ordinaria no permitirá saltárselo. El registro anecdótico requiere aprobar visibilidad y retención antes de almacenar información real. La auditoría deberá registrar quién cambió qué y cuándo sin exponer contenido sensible a roles no autorizados.

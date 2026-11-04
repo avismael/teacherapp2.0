@@ -11,8 +11,8 @@ Cada entrega debe poder demostrarse y usarse antes de iniciar su aceptación. La
 | E4 Rúbricas/recuperación/CSV | Implementada/verificada técnicamente; uso docente pendiente | E3 | Evaluar con detalle e importar con control. | [Tareas](tasks/E4.md) · [Evidencia](acceptance/E4.md) |
 | E5 Reportes/cierres | Implementada/verificada técnicamente; uso docente pendiente | E2–E4 | Revisar resultados y cerrar período. | [Tareas](tasks/E5.md) · [Evidencia](acceptance/E5.md) |
 | E6 Desarrollo de contenidos | Integrada en `main` (`c9fe5eb`); aceptación de uso pendiente | E1; E5 integrado | Programa único por materia/grado/año (secciones automáticas), Unidad/Tema/Subtema, avance independiente, mapa/tablero/comparativo e historial. | [Tareas](tasks/E6.md) · [Evidencia](acceptance/E6.md) |
-| E7 Anecdótico/diario | Pendiente | E1; integrar E6 | Registrar seguimiento con privacidad. | [Tareas](tasks/E7.md) · [Guion](acceptance/E7.md) |
-| E8 Piloto/migración | Pendiente | E0–E7 | Adoptar con datos conciliados y soporte. | [Tareas](tasks/E8.md) · [Guion](acceptance/E8.md) |
+| E7 Anecdótico/diario | Verificada técnicamente en `feat/e7-diario`; retención y uso pendientes | E1; E6 integrado | Diario/anecdótico privado del autor, historial, PDF identificado/seudonimizado y portafolio anual. | [Tareas](tasks/E7.md) · [Evidencia](acceptance/E7.md) |
+| E8 Piloto/migración | Pendiente | E0–E7 aceptadas | Adoptar con datos conciliados y soporte. | [Tareas](tasks/E8.md) · [Guion](acceptance/E8.md) |
 
 Incrementos transversales integrados en `main` con el merge `10352c2`: matrícula ágil (búsqueda por NIE/nombre y traslado) y formularios UI (combobox y modales). Evidencias: [matrícula](acceptance/matricula-agil.md) y [formularios](acceptance/formularios-ui.md).
 

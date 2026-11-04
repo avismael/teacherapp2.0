@@ -17,7 +17,7 @@ Diseño previsto en español, con contexto de año/sección/materia visible. Mos
 | E4 | Crear rúbrica/aplicar valoración; registrar recuperación; importar CSV → previsualizar → confirmar. | Errores por fila y repetición de importación. |
 | E5 | Reportes o Notas → seleccionar reporte → contrastar → cerrar → consultar versión cerrada. | Cierre bloqueado por pendientes; reapertura con permiso y motivo. |
 | E6 | Contenidos → programa único de materia/grado/año (secciones automáticas) → Unidad/Tema/Subtema → elegir sección → programa/tablero/comparativo → arrastrar tarjeta. Tareas personales: arrastrar entre Pendiente/En curso/Hecho y ordenar. | Padres derivados, orden curricular estable, archivo reversible; vacío/carga/reintento y conflicto 409 sin sobrescritura; borrador conservado; alternativa por selector/teclado y arrastre táctil. |
-| E7 | Elegir ámbito autorizado → redactar entrada → guardar → consultar historial. | Visibilidad explícita y acceso denegado a entrada ajena. |
+| E7 | Elegir ámbito → redactar diario/anecdótico → guardar → consultar historial → exportar PDF o portafolio. | Solo autor; identidad oculta explícita, archivo reversible, error/conflicto sin falso guardado. |
 | E8 | Revisar datos migrados → ejecutar jornada piloto → reportar incidencia → validar adopción. | Discrepancia visible, soporte y reversión acordada. |
 
 ## Guardado y recuperación

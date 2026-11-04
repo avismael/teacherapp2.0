@@ -1,6 +1,6 @@
 # Guía docente por entrega
 
-**E0–E6, matrícula ágil y formularios UI están integrados en `main@10352c2` y disponibles para prueba técnica en Docker; E7–E8 siguen pendientes.** La aceptación de uso del centro y la prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
+**E0–E7 están implementadas/verificadas técnicamente; E7 está en `feat/e7-diario` pendiente de merge y de política de retención. E8 sigue pendiente.** La aceptación de uso del centro y la prueba en dispositivo físico siguen pendientes. Las secciones futuras describen uso previsto.
 
 ## Inicio y navegación
 
@@ -102,9 +102,19 @@ Para **cerrar**, el período debe tener al menos una evaluación, pesos que sume
 
 **Tareas personales:** abre **Tareas personales** para tu tablero privado. Arrastra una tarjeta por su asa entre Pendiente, En curso y Hecho, o dentro de una columna para reordenarla; también puedes usar el selector de estado y los botones Subir/Bajar. Con teclado: asa + Espacio + flechas + Espacio. Archivar y restaurar conservan el contenido y no convierten la tarea en contenido curricular.
 
-## E7 — Registrar seguimiento
+## E7 — Diario y anecdótico
 
-Confirme ámbito y quién verá la entrada antes de escribir. Registre información pertinente, sin detalles innecesarios; guarde y compruebe confirmación. Las correcciones deben conservar la trazabilidad aprobada. Consulte a coordinación si desconoce la política de acceso.
+Abra **Diario y anecdótico** desde Docencia o desde **Más** en móvil. Solo tú puedes ver tus entradas: coordinación y Registro académico no tienen acceso.
+
+1. Pulse **Nueva entrada**.
+2. Elija **Diario** para una reflexión de clase o **Anecdótico** para una observación de un estudiante. En el anecdótico, busque al estudiante por nombre o NIE entre la nómina activa de la sección.
+3. Elija la asignación, la fecha y, si lo necesita, un contenido relacionado de E6. Registre el contenido, las medidas adoptadas y el seguimiento. Evite detalles innecesarios.
+4. Guarde y espere la confirmación. Si falla la red o hay un conflicto, el borrador permanece en la ventana; no se muestra como guardado.
+5. Use **Historial** para revisar versiones, **Archivar** para ocultarla de la lista activa y **Restaurar** para recuperarla. No hay borrado físico.
+
+Para el expediente, use **Exportar PDF → Identificada**. Para análisis y portafolio, use **Identidad oculta (seudonimizada)**. La identidad oculta sustituye nombre y NIE por un código, pero **no elimina nombres ni detalles escritos en el texto libre**; revise el texto antes de compartirlo. El **Portafolio anual** reúne diario, anécdotas y medidas del año, incluidas las archivadas, y permite descargar el PDF.
+
+La política formal de retención y el responsable institucional siguen pendientes. No use datos reales hasta que el centro los apruebe.
 
 ## E8 — Participar en el piloto
 

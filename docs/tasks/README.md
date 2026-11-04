@@ -10,8 +10,8 @@
 | [E5](E5.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + coordinación académica |
 | [E6](E6.md) | Integrada en `main`; aceptación de uso pendiente | Coordinador + docente referente |
 | [CRUD](CRUD.md) | Integrado en `main`; aceptación de uso pendiente | Coordinador |
-| [E7](E7.md) | Pendiente | Backend + frontend + referente de privacidad |
-| [E8](E8.md) | Pendiente | Coordinación + operaciones + docentes piloto |
+| [E7](E7.md) | Verificada técnicamente; retención y uso pendientes | Backend + frontend + referente de privacidad |
+| [E8](E8.md) | Pendiente; depende de E7 aceptada | Coordinación + operaciones + docentes piloto |
 
 Incrementos transversales sin ficha E: [matrícula ágil](../acceptance/matricula-agil.md) y [formularios UI](../acceptance/formularios-ui.md), integrados en `main` con `10352c2`.
 

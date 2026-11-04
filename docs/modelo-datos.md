@@ -1,8 +1,8 @@
 # Modelo de datos
 
-## Implementado en E1–E6
+## Implementado en E1–E7
 
-Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0013_reportsettings_attendancejustification_and_more.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
+Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_initial.py` a `0016_journal.py`, aplicadas en desarrollo. PostgreSQL es la base de despliegue; SQLite solo se admite de forma explícita en desarrollo/pruebas.
 
 | Entidad | Campos y restricciones implementadas |
 |---|---|
@@ -31,6 +31,8 @@ Nombres físicos en `backend/core/models.py`; migraciones `core/migrations/0001_
 | `ContentNode` | Plan, padre opcional (`PROTECT`), nivel validado Unidad/Tema/Subtema, título, descripción, posición entre hermanos y archivo. Identidad/padre/nivel estables tras creación por API. |
 | `ContentProgress` | Nodo + asignación únicos (`PROTECT`); estado Pendiente/En desarrollo/Finalizado, inicio, finalización y próximo paso. Una fila por contenido seguido/sección. |
 | `ContentFollowUp` | Historial append-only por API: progreso, actor, estado anterior/nuevo, nota, próximo paso y fecha. No se sobrescribe al cambiar el estado ni archivar. |
+| `JournalEntry` | Autor, tipo diario/anecdótico, asignación, año derivado, estudiante opcional, nodo E6 opcional, fecha, contenido, medida, seguimiento, archivo y versión. Anecdótico exige matrícula activa; diario no lleva estudiante. |
+| `JournalEntryRevision` | Snapshot append-only por entrada/versión: actor, acción creación/edición/archivo/restauración, fecha y campos editables. Sin update/delete por API. |
 | `ContentBoardOrder` | Orden visual del tablero por nodo + asignación (único). Independiente de `ContentNode.position`; sin fila se usa el orden curricular como respaldo. |
 | `AttendanceJustification` | Jornada + matrícula únicas; archivo privado, nota, estado pendiente/cargado/validado, autor de carga y validación. |
 | `ReportSettings` | Configuración institucional: institución, logotipo privado, bloques permitidos/obligatorios, orientaciones y color. Solo Dirección la modifica. |
@@ -79,7 +81,6 @@ Los nombres son conceptuales y no están implementados.
 | Entidad | Relaciones y restricciones previstas |
 |---|---|
 | Centro | Único inicialmente; configuración institucional sin asumir multitenencia. |
-| Anecdótico / entrada de diario | Autor, ámbito, fecha, contenido y visibilidad restringida. |
 | Importación / auditoría | Fuente, resumen, incidencias, ejecutor y cambios relevantes; sin duplicar expedientes en logs. |
 
 ## Integridad e historial

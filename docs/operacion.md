@@ -27,6 +27,10 @@ Ensayo: crear respaldo → restaurar en base aislada → comprobar esquema, cant
 
 Revisar cuentas activas y asignaciones al cambiar año o personal. Aprobar política de retención y exportación con el centro; en particular para registros anecdóticos. Rotar credenciales ante exposición. Las pruebas y tickets utilizan datos sintéticos o anonimizados.
 
+## Diario y anecdótico
+
+Las entradas son privadas del autor; no se concede lectura a coordinación ni administración técnica. Los PDF identificados son para expediente y los seudonimizados para análisis; la identidad oculta no garantiza anonimato del texto libre. No hay purga automática ni borrado físico: solo archivo reversible. El plazo formal de conservación, responsable y procedimiento de eliminación siguen pendientes; no habilitar datos reales hasta aprobarlos. Archivar no elimina la historia del portafolio anual.
+
 ## Cierres de período
 
 Un período cerrado bloquea notas, recuperación, rúbricas y CSV en el servidor; la reapertura exige motivo y queda auditada con autor y fecha (`ClosureAudit`). Ante una corrección posterior al cierre, reabrir con motivo, corregir y volver a cerrar; no intentar rutas alternativas. Registrar en el incidente el período, el motivo y quién autorizó la reapertura cuando exceda el uso docente habitual.
