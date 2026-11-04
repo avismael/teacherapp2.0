@@ -28,6 +28,8 @@ type SearchComboboxProps = {
   autoFocus?: boolean
   autoSelectExact?: boolean
   className?: string
+  invalid?: boolean
+  describedBy?: string
 }
 
 function normalize(value: string) {
@@ -51,6 +53,8 @@ export function SearchCombobox({
   autoFocus = false,
   autoSelectExact = false,
   className,
+  invalid,
+  describedBy,
 }: SearchComboboxProps) {
   const listId = `${id}-listbox`
   const helpId = `${id}-help`
@@ -194,7 +198,7 @@ export function SearchCombobox({
           <strong>{selected.label}</strong>
           {selected.detail && <span>{selected.detail}</span>}
         </div>
-        <Button type="button" variant="ghost" disabled={disabled} onClick={clear} data-autofocus={autoFocus ? '' : undefined}>Cambiar</Button>
+        <Button type="button" variant="ghost" disabled={disabled} onClick={clear} aria-invalid={invalid} aria-describedby={describedBy} data-autofocus={autoFocus ? '' : undefined}>Cambiar</Button>
       </div>
     </div>
   }
@@ -224,7 +228,8 @@ export function SearchCombobox({
         aria-expanded={showList}
         aria-controls={listId}
         aria-required={required}
-        aria-describedby={hint ? helpId : undefined}
+        aria-invalid={invalid}
+        aria-describedby={[hint ? helpId : '', describedBy].filter(Boolean).join(' ') || undefined}
         aria-activedescendant={activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined}
         disabled={disabled}
         data-autofocus={autoFocus ? '' : undefined}
