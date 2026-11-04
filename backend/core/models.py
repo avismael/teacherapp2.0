@@ -576,6 +576,86 @@ class KanbanTask(models.Model):
         ]
 
 
+class JournalEntry(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    entry_type = models.CharField(
+        max_length=10, choices=[("diary", "Diario"), ("anecdotal", "Anecdótico")]
+    )
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT)
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT)
+    student = models.ForeignKey(Student, null=True, blank=True, on_delete=models.PROTECT)
+    content_node = models.ForeignKey("ContentNode", null=True, blank=True, on_delete=models.PROTECT)
+    entry_date = models.DateField()
+    content = models.TextField(max_length=10000)
+    measure = models.TextField(max_length=10000, blank=True)
+    follow_up = models.TextField(max_length=10000, blank=True)
+    archived = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["entry_date", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(entry_type="diary", student__isnull=True)
+                | Q(entry_type="anecdotal", student__isnull=False),
+                name="journal_type_student_valid",
+            ),
+            models.CheckConstraint(condition=Q(version__gte=1), name="journal_version_positive"),
+        ]
+
+
+class JournalRevisionQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Las revisiones son inmutables.")
+
+    def delete(self):
+        raise ValidationError("Las revisiones son inmutables.")
+
+
+class JournalEntryRevision(models.Model):
+    entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="revisions")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    version = models.PositiveIntegerField()
+    action = models.CharField(
+        max_length=10,
+        choices=[
+            ("created", "Creación"),
+            ("updated", "Edición"),
+            ("archived", "Archivo"),
+            ("restored", "Restauración"),
+        ],
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    entry_date = models.DateField()
+    content = models.TextField()
+    measure = models.TextField(blank=True)
+    follow_up = models.TextField(blank=True)
+    archived = models.BooleanField()
+
+    objects = JournalRevisionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["version", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry", "version"], name="unique_journal_revision_version"
+            ),
+            models.CheckConstraint(
+                condition=Q(version__gte=1), name="journal_revision_version_positive"
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Las revisiones son inmutables.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Las revisiones son inmutables.")
+
+
 class ContentPlan(models.Model):
     """Un único programa por docente, materia, grado y año.
 
