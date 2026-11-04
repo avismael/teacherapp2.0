@@ -28,6 +28,8 @@ type View =
   | 'teacher-grades'
   | 'teacher-reports'
   | 'contents'
+  | 'journal'
+  | 'anecdotal'
   | 'tasks'
   | 'admin-years'
   | 'admin-sections'
@@ -51,6 +53,7 @@ type NavItem = {
 }
 
 const SIDEBAR_KEY = 'teacherapp.sidebar.collapsed'
+const JournalPage = lazy(() => import('@/components/journal-page').then(module => ({ default: module.JournalPage })))
 const ReportCenter = lazy(() => import('@/components/reports/report-center').then(module => ({ default: module.ReportCenter })))
 const OfficeReportCenter = lazy(() => import('@/components/reports/office-report-center').then(module => ({ default: module.OfficeReportCenter })))
 const ReportSettingsPage = lazy(() => import('@/components/reports/report-settings-page').then(module => ({ default: module.ReportSettingsPage })))
@@ -111,6 +114,8 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'teacher-grades', label: 'Notas', short: 'Notas', icon: NotebookPen, group: 'teaching' },
     { view: 'teacher-reports', label: 'Reportes', short: 'Reportes', icon: FileText, group: 'teaching' },
     { view: 'contents', label: 'Contenidos', short: 'Contenidos', icon: BookOpen, group: 'teaching' },
+    { view: 'journal', label: 'Diario reflexivo', short: 'Diario', icon: NotebookPen, group: 'teaching' },
+    { view: 'anecdotal', label: 'Anecdótico', short: 'Anec.', icon: FileText, group: 'teaching' },
     { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
   ] : []
 
@@ -169,7 +174,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   }
 
   function canLeave() {
-    return !['tasks', 'contents'].includes(view) || !dirty
+    return !['tasks', 'contents', 'journal', 'anecdotal'].includes(view) || !dirty
       || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')
   }
 
@@ -282,6 +287,10 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <ContentPlanner key={user.id} userId={user.id} onDirtyChange={setDirty} />
             ) : view === 'tasks' ? (
               <KanbanBoard key={user.id} onDirtyChange={setDirty} />
+            ) : view === 'journal' && isTeacher ? (
+              <JournalPage key={user.id} userId={user.id} mode="reflection" onDirtyChange={setDirty} />
+            ) : view === 'anecdotal' && isTeacher ? (
+              <JournalPage key={user.id} userId={user.id} mode="anecdotal" onDirtyChange={setDirty} />
             ) : view === 'groups' ? (
               <TeacherHome key={view} userId={user.id} mode="groups" />
             ) : view === 'teacher-attendance' ? (

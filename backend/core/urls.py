@@ -5,6 +5,7 @@ from core import api, views
 from core.curriculum import ContentPlanViewSet
 from core.dashboard import DashboardView
 from core.deletion import DeletionAuditViewSet
+from core.journal import JournalEntryViewSet
 from core.kanban import KanbanViewSet
 from core.report_views import (
     AttendanceJustificationViewSet,
@@ -16,6 +17,7 @@ from core.report_views import (
 )
 
 router = DefaultRouter()
+router.register("journal-entries", JournalEntryViewSet, basename="journal-entry")
 router.register("deletion-audit", DeletionAuditViewSet, basename="deletion-audit")
 router.register("kanban-tasks", KanbanViewSet, basename="kanban-task")
 router.register("content-plans", ContentPlanViewSet, basename="content-plan")

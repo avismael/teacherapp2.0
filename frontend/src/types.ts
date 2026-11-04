@@ -1,5 +1,19 @@
 export type Role = 'director' | 'subdirector' | 'secretary' | 'teacher'
 
+export type JournalIdentity = 'identified' | 'pseudonymized'
+export type JournalEntry = {
+  id: number; entry_type: 'diary' | 'anecdotal'; assignment: number
+  academic_year: number; student: number | null; content_node: number | null
+  entry_date: string; content: string; measure: string; follow_up: string
+  archived: boolean; version: number; created_at: string; updated_at: string
+  subject_name: string; section_name: string; academic_year_name: string
+  student_name: string; student_nie: string; content_node_title: string; visibility: 'author_only'
+}
+export type JournalRevision = Pick<JournalEntry, 'version' | 'entry_date' | 'content' | 'measure' | 'follow_up' | 'archived'> & {
+  id: number; action: string; actor_name: string; created_at: string
+}
+
+
 export type Permissions = {
   manage_catalogs: boolean
   manage_enrollments: boolean

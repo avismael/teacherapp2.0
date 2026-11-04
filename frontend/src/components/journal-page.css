@@ -1,0 +1,30 @@
+.journal-page { min-width: 0; }
+.journal-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-block: 24px; }
+.journal-field { display: grid; gap: 8px; min-width: 0; }
+.journal-filters { align-items: start; }
+.journal-filters .search-combobox { gap: 8px; margin-bottom: 0; }
+.journal-filters .search-combobox > label, .journal-filters .search-combobox-label { font-size: .875rem; font-weight: 600; line-height: 1.2; }
+.journal-filters .journal-field label { line-height: 1.2; }
+.journal-filters .search-combobox-input { min-height: 44px; }
+.journal-editor { display: grid; gap: 12px; min-width: 0; }
+.journal-field label, .journal-editor > label { font-weight: 600; font-size: .875rem; }
+.journal-field select, .journal-field input, .journal-field textarea, .journal-editor > select, .journal-editor > input, #entry-export-identity { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; }
+.journal-field :is(input, select, textarea):focus-visible, .journal-editor > :is(input, select):focus-visible, #entry-export-identity:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.journal-field textarea { width: 100%; min-height: 100px; font-size: 1rem; line-height: 1.6; resize: vertical; }
+.journal-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block: 16px; }
+.journal-timeline { list-style: none; padding: 0; margin-block: 24px; display: grid; gap: 20px; }
+.journal-entry { min-width: 0; border: 1px solid var(--border); border-radius: 12px; padding: clamp(16px, 3vw, 28px); background: var(--card); overflow-wrap: anywhere; }
+.journal-entry header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.journal-entry h3, .journal-entry h4 { margin-block: 8px; }
+.journal-entry h3, .journal-entry h4 { font-size: 1.05rem; font-weight: 650; }
+
+.journal-entry-text { max-width: 75ch; line-height: 1.65; }
+.journal-entry-text p { margin-block: 12px; }
+.journal-version { font-size: .875rem; color: var(--muted-foreground); }
+.journal-badge { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; border-radius: 99px; font-size: .875rem; font-weight: 600; }
+.journal-badge-diary { color: var(--primary); background: var(--muted); border: 1px solid var(--primary); }
+.journal-badge-anecdotal { color: var(--foreground); background: var(--muted); border: 1px solid var(--border); }
+
+.journal-ack { display: flex; align-items: flex-start; gap: 12px; padding-block: 16px; line-height: 1.5; }
+.journal-ack input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; }
+@media (max-width: 640px) { .journal-actions > button { flex: 1 1 auto; min-height: 44px; } }

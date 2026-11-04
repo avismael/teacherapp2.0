@@ -1,5 +1,13 @@
 # Registro de incrementos
 
+## 2026-11-03 — Diario y anecdótico privado E7
+
+- Registro de diario y anecdótico exclusivo del autor, con historial append-only y archivo reversible.
+- Anecdótico y diario reflexivo en apartados separados; PDF identificado para expediente y seudonimizado para análisis.
+- Validación de la versión revisada antes de generar cada PDF.
+- 245 pruebas backend PostgreSQL y 109 frontend PASS; build 480.41 kB.
+- Sin merge ni push; retención formal y aceptación de uso pendientes.
+
 ## 2026-11-01 — Integración final de ramas en main
 
 - Merge `10352c2` integra `feat/matricula-agil` (`69fd26c`) y `feat/ui-busqueda-modales` (`4234c3b`).

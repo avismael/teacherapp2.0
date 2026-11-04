@@ -107,6 +107,63 @@ function renderApp() {
   )
 }
 
+describe('Navegación privada del diario E7', () => {
+  it('guards journal navigation and clears dirty state after discard/unmount', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/auth/session/')) return json(teacherSession)
+      if (url.includes('/dashboard/')) return json(dashboard)
+      if (url.includes('/content-plans/')) return json([])
+      return json({ count: 0, next: null, previous: null, results: [] })
+    }))
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderApp(); const user = userEvent.setup()
+    const nav = await screen.findByRole('navigation', { name: 'Módulos' })
+    await user.click(within(nav).getByRole('button', { name: 'Diario reflexivo' }))
+    await user.click(await screen.findByRole('button', { name: 'Nueva reflexión' }))
+    await user.type(screen.getByLabelText('Contenido'), 'Borrador privado')
+    await user.click(within(nav).getByRole('button', { name: 'Inicio' }))
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(screen.getByLabelText('Contenido')).toHaveValue('Borrador privado')
+    confirm.mockReturnValue(true)
+    await user.click(within(nav).getByRole('button', { name: 'Inicio' }))
+    expect(await screen.findByRole('heading', { name: 'Resumen del día' })).toBeInTheDocument()
+    await user.click(within(nav).getByRole('button', { name: 'Diario reflexivo' }))
+    await screen.findByRole('heading', { name: 'Diario reflexivo' })
+    await user.click(within(nav).getByRole('button', { name: 'Inicio' }))
+    expect(confirm).toHaveBeenCalledTimes(2)
+  })
+  it('opens the lazy teacher journal from mobile More', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/auth/session/')) return json(teacherSession)
+      if (url.includes('/dashboard/')) return json(dashboard)
+      if (url.includes('/content-plans/')) return json([])
+      return json({ count: 0, next: null, previous: null, results: [] })
+    }))
+    renderApp(); const user = userEvent.setup()
+    const nav = await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(within(nav).getByRole('button', { name: 'Diario reflexivo' })).toBeInTheDocument()
+    expect(within(nav).getByRole('button', { name: 'Anecdótico' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Más$/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Más opciones' })
+    await user.click(within(dialog).getByRole('button', { name: 'Diario reflexivo' }))
+    expect(await screen.findByRole('heading', { name: 'Diario reflexivo' })).toBeInTheDocument()
+    expect(screen.getByText('Solo tú puedes ver tus entradas')).toBeInTheDocument()
+  })
+  it.each([directorSession, registrarSession])('does not offer journal without teacher role (%s)', async session => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).includes('/auth/session/') ? json(session) : json(dashboard)))
+    renderApp(); const user = userEvent.setup()
+    await screen.findByRole('navigation', { name: 'Módulos' })
+    expect(screen.queryByRole('button', { name: 'Diario reflexivo' })).not.toBeInTheDocument()
+    const more = screen.queryByRole('button', { name: 'Más' })
+    if (more) {
+      await user.click(more)
+      expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Diario reflexivo' })).not.toBeInTheDocument()
+    }
+  })
+})
+
 describe('Acceso E1', () => {
   it('inicia sesión y muestra solo la asignación del docente', async () => {
     const user = userEvent.setup()
