@@ -1,6 +1,11 @@
 .journal-page { min-width: 0; }
 .journal-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-block: 24px; }
 .journal-field { display: grid; gap: 8px; min-width: 0; }
+.journal-filters { align-items: start; }
+.journal-filters .search-combobox { gap: 8px; margin-bottom: 0; }
+.journal-filters .search-combobox > label, .journal-filters .search-combobox-label { font-size: .875rem; font-weight: 600; line-height: 1.2; }
+.journal-filters .journal-field label { line-height: 1.2; }
+.journal-filters .search-combobox-input { min-height: 44px; }
 .journal-editor { display: grid; gap: 12px; min-width: 0; }
 .journal-field label, .journal-editor > label { font-weight: 600; font-size: .875rem; }
 .journal-field select, .journal-field input, .journal-field textarea, .journal-editor > select, .journal-editor > input, #entry-export-identity { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; }
