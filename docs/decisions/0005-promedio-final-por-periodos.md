@@ -14,7 +14,7 @@ La configuración anterior vivía en un único `GradingRule.total_periods` del c
 - El denominador de la nota final de la materia son **los períodos que el docente crea** en cada asignación.
 - `final = Σ(totales de período con valor) / cantidad de períodos con valor`. Los períodos **sin total** se excluyen del numerador y del denominador: **no bloquean la nota final**.
 - Si **ningún** período tiene total, la final queda **pendiente** (`null`).
-- Cuando hay períodos pendientes se expone además un **promedio preliminar**: suma los totales existentes, cuenta los períodos pendientes como `0.00` y divide entre **todos** los períodos. Es informativo, se etiqueta como «preliminar» y no reemplaza la final oficial. Con todos los períodos evaluados desaparece, porque la final ya es definitiva.
+- Cuando hay períodos pendientes se expone además un **promedio preliminar**: suma los totales existentes, cuenta los períodos pendientes como `0.00` y divide entre **todos** los períodos. Es informativo, se muestra junto a la final con la etiqueta «con pendientes en 0.00» y no reemplaza la final oficial. Aparece siempre que quede al menos un período pendiente, aunque la final ya exista; con todos los períodos evaluados desaparece.
 
 ## Invariantes
 

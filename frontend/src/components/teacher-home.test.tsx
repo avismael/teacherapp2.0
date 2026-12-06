@@ -477,6 +477,36 @@ describe('E4 — recuperación', () => {
   })
 })
 
+describe('E3/E5 — promedio final y preliminar', () => {
+  it('muestra la final evaluada y la proyección con pendientes en 0.00', async () => {
+    const projected = {
+      rule_version: 1,
+      periods: [
+        { id: 31, name: 'Trimestre 1', complete: true },
+        { id: 32, name: 'Trimestre 2', complete: false },
+      ],
+      students: [
+        {
+          enrollment: 21,
+          student_name: 'Ana Martínez',
+          student_nie: '9001',
+          period_totals: { '31': 8, '32': null },
+          recoveries: {},
+          final: 8,
+          passed: true,
+          preliminary: 4,
+          preliminary_passed: false,
+        },
+      ],
+    }
+    vi.stubGlobal('fetch', mockGradebook(async () => json({}), { results: projected }))
+    await openGrades()
+
+    expect(await screen.findByText('con pendientes en 0.00: 4.00')).toBeInTheDocument()
+    expect(screen.getAllByText('8.00').length).toBeGreaterThan(0)
+  })
+})
+
 describe('E4 — CSV', () => {
   it('previsualiza el archivo y confirma la importación de forma atómica', async () => {
     let uploaded: FormData | undefined
