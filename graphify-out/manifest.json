@@ -924,9 +924,9 @@
     "semantic_hash": ""
   },
   "backend/core/migrations/0013_reportsettings_attendancejustification_and_more.py": {
-    "mtime": 1793541699.8865464,
-    "seen": 1793541713.3057165,
-    "ast_hash": "61443065b5df4550eda4eeb27e44ca26",
+    "mtime": 1796526177.3318741,
+    "seen": 1796526236.988105,
+    "ast_hash": "8d49bbc9684e6fa4f9d567f5bd6dc3e2",
     "semantic_hash": ""
   },
   "backend/core/report_views.py": {
@@ -990,9 +990,9 @@
     "semantic_hash": ""
   },
   "backend/core/migrations/0014_reportsettings_logo.py": {
-    "mtime": 1793541699.8865464,
-    "seen": 1793541713.305722,
-    "ast_hash": "6f257fdd95d69a398ccee71806411281",
+    "mtime": 1796526177.3318741,
+    "seen": 1796526236.9881127,
+    "ast_hash": "17e6643b2445b264dbe5a6bb38081d04",
     "semantic_hash": ""
   },
   "backend/core/migrations/0015_reportsettings_graphic_blocks.py": {
