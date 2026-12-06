@@ -24,3 +24,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 "core/migrations/*.py" = ["E501"]
+
+[tool.ruff.format]
+# Las migraciones las genera Django con su propio estilo; no se reformatean.
+exclude = ["core/migrations/*.py"]

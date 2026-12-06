@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1793541699.8905463,
-    "seen": 1793541713.3058352,
-    "ast_hash": "d4af7b0730251b01e46cf9f03bdab13d",
+    "mtime": 1796526360.3632555,
+    "seen": 1796526383.7073631,
+    "ast_hash": "a64682119bcac46048e4a9de6ffedbce",
     "semantic_hash": ""
   },
   "compose.dev.yaml": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "docs/desarrollo.md": {
-    "mtime": 1796525650.8671296,
-    "seen": 1796525662.2618358,
-    "ast_hash": "deee193dfe01da665fa891dc57fb73bf",
+    "mtime": 1796526368.4385476,
+    "seen": 1796526383.7078197,
+    "ast_hash": "30a3f744224ef60bb0fd879b2ac04a04",
     "semantic_hash": ""
   },
   "docs/despliegue.md": {
@@ -924,8 +924,8 @@
     "semantic_hash": ""
   },
   "backend/core/migrations/0013_reportsettings_attendancejustification_and_more.py": {
-    "mtime": 1793541699.8865464,
-    "seen": 1793541713.3057165,
+    "mtime": 1796526360.2014709,
+    "seen": 1796526383.7071846,
     "ast_hash": "61443065b5df4550eda4eeb27e44ca26",
     "semantic_hash": ""
   },
@@ -990,8 +990,8 @@
     "semantic_hash": ""
   },
   "backend/core/migrations/0014_reportsettings_logo.py": {
-    "mtime": 1793541699.8865464,
-    "seen": 1793541713.305722,
+    "mtime": 1796526360.2014709,
+    "seen": 1796526383.7071924,
     "ast_hash": "6f257fdd95d69a398ccee71806411281",
     "semantic_hash": ""
   },
