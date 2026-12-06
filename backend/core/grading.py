@@ -105,6 +105,27 @@ def assignment_final(
     return final, passed
 
 
+def preliminary_final(
+    period_totals,
+    passing_grade=DEFAULT_PASSING_GRADE,
+    decimal_places=DEFAULT_DECIMAL_PLACES,
+):
+    """Promedio informativo que cuenta los períodos pendientes como 0.00.
+
+    `period_totals` es un iterable de `Decimal | None`. El denominador es la
+    cantidad de períodos existentes, incluidos los pendientes. Devuelve
+    `(preliminary, passed)` redondeado a `decimal_places`, o `None` cuando no
+    hay ningún período pendiente (la final ya es definitiva) o no hay períodos.
+    """
+    totals = list(period_totals)
+    if not totals or all(total is not None for total in totals):
+        return None
+    valued = [Decimal(total) if total is not None else Decimal("0.00") for total in totals]
+    average = sum(valued, Decimal("0")) / Decimal(len(valued))
+    preliminary = quantize_places(average, decimal_places)
+    return preliminary, preliminary >= Decimal(passing_grade)
+
+
 def validate_grade_value(
     value,
     scale_min=DEFAULT_SCALE_MIN,

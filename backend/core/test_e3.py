@@ -74,6 +74,17 @@ class GradingCalculationTests(SimpleTestCase):
             (Decimal("5.50"), False),
         )
 
+    def test_preliminary_final_counts_pending_periods_as_zero(self):
+        self.assertEqual(
+            grading.preliminary_final([Decimal("5.00"), Decimal("7.00"), None, Decimal("4.00")]),
+            (Decimal("4.00"), False),
+        )
+        self.assertEqual(
+            grading.preliminary_final([Decimal("8.00"), None]), (Decimal("4.00"), False)
+        )
+        self.assertIsNone(grading.preliminary_final([Decimal("8.00"), Decimal("9.00")]))
+        self.assertIsNone(grading.preliminary_final([]))
+
     def test_passing_exact_600(self):
         self.assertEqual(grading.assignment_final([Decimal("6.00")]), (Decimal("6.00"), True))
         self.assertFalse(grading.assignment_final([Decimal("5.99")])[1])
@@ -478,6 +489,22 @@ class ResultsTests(E3Base):
         )
         self.assertEqual(student["final"], 7.0)
         self.assertTrue(student["passed"])
+
+    def test_results_expose_preliminary_when_a_period_is_pending(self):
+        self.grade(self.enroll_a, self.e1, "8.00")
+        pending = self.student(self.results(self.teacher_a).json(), self.enroll_a)
+        self.assertEqual(pending["final"], 8.0)
+        self.assertEqual(pending["preliminary"], 4.0)
+        self.assertFalse(pending["preliminary_passed"])
+        self.grade(self.enroll_a, self.e2, "8.00")
+        complete = self.student(self.results(self.teacher_a).json(), self.enroll_a)
+        self.assertEqual(complete["final"], 8.0)
+        self.assertIsNone(complete["preliminary"])
+        self.client.force_login(self.teacher_a)
+        Grade.objects.filter(evaluation__in=[self.e1, self.e2]).delete()
+        empty = self.student(self.results(self.teacher_a).json(), self.enroll_a)
+        self.assertIsNone(empty["final"])
+        self.assertEqual(empty["preliminary"], 0.0)
 
     def test_exact_passing_600(self):
         self.grade(self.enroll_a, self.e1, "6.00")

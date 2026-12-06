@@ -24,6 +24,7 @@ from core.grading import (
     apply_recovery,
     assignment_final,
     period_total,
+    preliminary_final,
     rubric_score,
     validate_grade_value,
     validate_weight,
@@ -511,6 +512,14 @@ def build_assignment_report(assignment, rule):
             decimal_places=rule.decimal_places,
         )
         final, passed = result if result is not None else (None, None)
+        preliminary_result = preliminary_final(
+            totals,
+            passing_grade=rule.passing_grade,
+            decimal_places=rule.decimal_places,
+        )
+        preliminary, preliminary_passed = (
+            preliminary_result if preliminary_result is not None else (None, None)
+        )
         students.append(
             {
                 "enrollment": enrollment.pk,
@@ -519,6 +528,8 @@ def build_assignment_report(assignment, rule):
                 "periods": period_values,
                 "final": final,
                 "passed": passed,
+                "preliminary": preliminary,
+                "preliminary_passed": preliminary_passed,
             }
         )
 
@@ -748,6 +759,14 @@ class AssignmentViewSet(BaseResourceViewSet):
                 decimal_places=rule.decimal_places,
             )
             final, passed = result if result is not None else (None, None)
+            preliminary_result = preliminary_final(
+                recovered_totals,
+                passing_grade=rule.passing_grade,
+                decimal_places=rule.decimal_places,
+            )
+            preliminary, preliminary_passed = (
+                preliminary_result if preliminary_result is not None else (None, None)
+            )
             students.append(
                 {
                     "enrollment": enrollment.pk,
@@ -759,6 +778,8 @@ class AssignmentViewSet(BaseResourceViewSet):
                     },
                     "final": final,
                     "passed": passed,
+                    "preliminary": preliminary,
+                    "preliminary_passed": preliminary_passed,
                 }
             )
         return Response(

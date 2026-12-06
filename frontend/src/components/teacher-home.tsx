@@ -1829,7 +1829,14 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                           )
                         })}
                         <td className={student.final == null ? 'grade-cell is-pending' : 'grade-final'}>
-                          {student.final == null ? <span className="pending-label">Pendiente</span> : formatGrade(student.final)}
+                          {student.final == null ? (
+                            <>
+                              <span className="pending-label">Pendiente</span>
+                              {student.preliminary != null && (
+                                <small className="preliminary-final">preliminar {formatGrade(student.preliminary)}</small>
+                              )}
+                            </>
+                          ) : formatGrade(student.final)}
                         </td>
                         <td>
                           {student.passed == null
@@ -2374,7 +2381,14 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
                           )
                         })}
                         <td className={student.final == null ? 'grade-cell is-pending' : 'grade-final'}>
-                          {student.final == null ? <span className="pending-label">Pendiente</span> : formatGrade(student.final)}
+                          {student.final == null ? (
+                            <>
+                              <span className="pending-label">Pendiente</span>
+                              {student.preliminary != null && (
+                                <small className="preliminary-final">preliminar {formatGrade(student.preliminary)}</small>
+                              )}
+                            </>
+                          ) : formatGrade(student.final)}
                         </td>
                         <td>
                           {student.passed == null
