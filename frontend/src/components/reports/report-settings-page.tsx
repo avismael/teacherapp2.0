@@ -17,7 +17,6 @@ const KINDS: { value: ReportKind; label: string }[] = [
 
 export function ReportSettingsPage() {
   const [settings, setSettings] = useState<ReportSettings | null>(null)
-  const [totalPeriods, setTotalPeriods] = useState(0)
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -34,12 +33,10 @@ export function ReportSettingsPage() {
     Promise.all([
       api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
       api.get<ReportTemplate[]>('report-templates/'),
-      api.get<{ total_periods: number }>('grading-rule/'),
-    ]).then(([options, rows, rule]) => {
+    ]).then(([options, rows]) => {
       if (!active) return
       setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
       setTemplates(rows.filter(item => item.is_institutional))
-      setTotalPeriods(rule.total_periods ?? 0)
       setError('')
     }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar la configuración.') })
       .finally(() => { if (active) setLoading(false) })
@@ -62,7 +59,7 @@ export function ReportSettingsPage() {
           <p className="section-kicker">Configuración institucional</p>
           <h3>{settings.institution_name}</h3>
           <p className="resource-description">
-            {[settings.center_code, settings.department, settings.municipality, settings.district].filter(Boolean).join(' · ') || 'Sin código ni ubicación'} · {settings.allowed_orientations.map(item => item === 'portrait' ? 'Vertical' : 'Horizontal').join(' / ')} · Nota final: promedio de {totalPeriods || 'los períodos del año'}
+            {[settings.center_code, settings.department, settings.municipality, settings.district].filter(Boolean).join(' · ') || 'Sin código ni ubicación'} · {settings.allowed_orientations.map(item => item === 'portrait' ? 'Vertical' : 'Horizontal').join(' / ')} · Nota final: promedio de los períodos evaluados
           </p>
         </div>
         <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings aria-hidden="true" />Editar configuración</Button>
@@ -89,11 +86,9 @@ export function ReportSettingsPage() {
 
       {settingsOpen && <ReportSettingsModal
         settings={settings}
-        totalPeriods={totalPeriods}
         onClose={() => setSettingsOpen(false)}
         onSaved={saved => {
           setSettings(saved.settings)
-          setTotalPeriods(saved.totalPeriods)
           setSettingsOpen(false)
           setMessage('Configuración institucional guardada.')
         }}

@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 
 from core import grading
 from core.models import (
@@ -58,23 +58,20 @@ class GradingCalculationTests(SimpleTestCase):
             grading.assignment_final([Decimal("8.25"), Decimal("8.26")])[0],
             Decimal("8.26"),
         )
-        self.assertIsNone(grading.assignment_final([Decimal("8.00"), None]))
+        self.assertEqual(grading.assignment_final([Decimal("8.00"), None])[0], Decimal("8.00"))
         self.assertIsNone(grading.assignment_final([]))
 
-    def test_assignment_final_uses_configured_total_periods(self):
+    def test_assignment_final_averages_only_evaluated_periods(self):
         self.assertEqual(
-            grading.assignment_final([Decimal("8.00"), Decimal("9.00")], total_periods=3),
-            None,
+            grading.assignment_final([Decimal("8.00"), None, Decimal("7.00")]),
+            (Decimal("7.50"), True),
         )
+        self.assertIsNone(grading.assignment_final([None, None]))
+        self.assertIsNone(grading.assignment_final([]))
+        self.assertEqual(grading.assignment_final([Decimal("9.00")]), (Decimal("9.00"), True))
         self.assertEqual(
-            grading.assignment_final(
-                [Decimal("8.00"), Decimal("9.00"), Decimal("7.00")], total_periods=3
-            )[0],
-            Decimal("8.00"),
-        )
-        self.assertEqual(
-            grading.assignment_final([Decimal("8.00"), Decimal("9.00")], total_periods=0)[0],
-            Decimal("8.50"),
+            grading.assignment_final([None, Decimal("5.00"), Decimal("6.00")]),
+            (Decimal("5.50"), False),
         )
 
     def test_passing_exact_600(self):
@@ -459,7 +456,7 @@ class ResultsTests(E3Base):
         self.assertEqual(data["rule_version"], 1)
         self.assertEqual([period["complete"] for period in data["periods"]], [True, True])
 
-    def test_pending_period_when_grade_missing(self):
+    def test_pending_period_does_not_block_the_final(self):
         self.grade(self.enroll_a, self.e1, "8.00")
         response = self.results(self.teacher_a)
         student = self.student(response.json(), self.enroll_a)
@@ -467,8 +464,8 @@ class ResultsTests(E3Base):
             student["period_totals"],
             {str(self.period1.pk): 8.0, str(self.period2.pk): None},
         )
-        self.assertIsNone(student["final"])
-        self.assertIsNone(student["passed"])
+        self.assertEqual(student["final"], 8.0)
+        self.assertTrue(student["passed"])
 
     def test_final_averages_periods_and_reports_passed(self):
         self.grade(self.enroll_a, self.e1, "8.00")
@@ -498,7 +495,7 @@ class ResultsTests(E3Base):
         self.assertFalse(data["periods"][0]["complete"])
         student = self.student(data, self.enroll_a)
         self.assertIsNone(student["period_totals"][str(self.period1.pk)])
-        self.assertIsNone(student["final"])
+        self.assertEqual(student["final"], 6.0)
 
     def test_teacher_results_404_for_other_assignment(self):
         self.login(self.teacher_a.username)
@@ -547,29 +544,7 @@ class GradingRuleApiTests(E3Base):
     def setUp(self):
         self.client.force_login(self.director)
 
-    def patch_total(self, value, user=None):
-        if user:
-            self.client.force_login(user)
-        return self.client.patch(
-            reverse("grading-rule"),
-            {"total_periods": value},
-            content_type="application/json",
-        )
-
-    def test_director_sets_total_periods_and_others_are_denied(self):
-        response = self.patch_total(3)
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["total_periods"], 3)
-        self.assertEqual(GradingRule.current().total_periods, 3)
-        self.assertEqual(self.patch_total(4, user=self.teacher_a).status_code, 403)
-        self.client.force_login(self.director)
-        for bad in (-1, 51, "3", True):
-            self.assertEqual(self.patch_total(bad).status_code, 400)
-
-    def test_results_final_divides_by_configured_total_periods(self):
-        rule = GradingRule.current()
-        rule.total_periods = 3
-        rule.save(update_fields=["total_periods"])
+    def test_results_final_averages_only_evaluated_periods(self):
         period = self.make_period()
         evaluation = self.make_evaluation(period, weight="100")
         Grade.objects.create(evaluation=evaluation, enrollment=self.enroll_a, value=Decimal("9.00"))
@@ -579,4 +554,8 @@ class GradingRuleApiTests(E3Base):
         student = next(
             item for item in response.json()["students"] if item["enrollment"] == self.enroll_a.pk
         )
-        self.assertIsNone(student["final"])
+        self.assertEqual(Decimal(student["final"]), Decimal("9.00"))
+
+    def test_grading_rule_endpoint_is_gone(self):
+        with self.assertRaises(NoReverseMatch):
+            reverse("grading-rule")

@@ -659,7 +659,7 @@ class ReportTests(E5Base):
         self.assertEqual(second["total"], 6.0)
         self.assertFalse(second["pending"])
 
-    def test_pending_is_explicit_and_not_zero(self):
+    def test_pending_period_is_explicit_and_does_not_zero_the_final(self):
         data = self.report().json()
         beto = self.student(data, self.enroll_a2)
         second = beto["periods"][1]
@@ -667,8 +667,9 @@ class ReportTests(E5Base):
         self.assertIsNone(second["recovery"])
         self.assertIsNone(second["total"])
         self.assertTrue(second["pending"])
-        self.assertIsNone(beto["final"])
-        self.assertIsNone(beto["passed"])
+        # La final promedia solo los períodos con total (ADR 0005).
+        self.assertEqual(beto["final"], 7.0)
+        self.assertTrue(beto["passed"])
 
     def test_report_reconciles_with_results_endpoint(self):
         report_data = self.report().json()
@@ -700,7 +701,7 @@ class ReportTests(E5Base):
             "NIE,estudiante,Trimestre 1,Trimestre 2,final,estado",
         )
         self.assertIn(f"{self.enroll_a.student.nie},Ana Álvarez,8.00,6.00,7.00,Aprobado", lines)
-        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,7.00,,,Pendiente", lines)
+        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,7.00,,7.00,Aprobado", lines)
 
     def test_report_csv_mitigates_formulas(self):
         self.enroll_a.student.first_name = "=Ana"

@@ -21,14 +21,12 @@ const BLOCK_LABELS: Record<ReportElementType, string> = {
   footer: 'Pie',
 }
 
-export function ReportSettingsModal({ settings, totalPeriods, onClose, onSaved }: {
+export function ReportSettingsModal({ settings, onClose, onSaved }: {
   settings: ReportSettings
-  totalPeriods: number
   onClose: () => void
-  onSaved: (result: { settings: ReportSettings; totalPeriods: number }) => void
+  onSaved: (result: { settings: ReportSettings }) => void
 }) {
   const [draft, setDraft] = useState<ReportSettings>(settings)
-  const [periods, setPeriods] = useState<number>(totalPeriods)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [removeLogo, setRemoveLogo] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -46,7 +44,6 @@ export function ReportSettingsModal({ settings, totalPeriods, onClose, onSaved }
   }, [logoPreview])
 
   const dirty = Boolean(logoFile || removeLogo) || JSON.stringify(settings) !== JSON.stringify(draft)
-    || periods !== totalPeriods
 
   function update(patch: Partial<ReportSettings>) {
     setDraft(current => ({ ...current, ...patch }))
@@ -85,12 +82,7 @@ export function ReportSettingsModal({ settings, totalPeriods, onClose, onSaved }
         if (removeLogo) form.append('remove_logo', 'true')
         result = await api.uploadPatch<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/', form)
       }
-      let savedPeriods = totalPeriods
-      if (periods !== totalPeriods) {
-        const rule = await api.patch<{ total_periods: number }>('grading-rule/', { total_periods: periods })
-        savedPeriods = rule.total_periods
-      }
-      onSaved({ settings: { ...result.settings, logo_url: result.logo_url ?? null }, totalPeriods: savedPeriods })
+      onSaved({ settings: { ...result.settings, logo_url: result.logo_url ?? null } })
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : 'No pudimos guardar la configuración.')
     } finally {
@@ -196,18 +188,6 @@ export function ReportSettingsModal({ settings, totalPeriods, onClose, onSaved }
               </label>)}
             </div>
           </fieldset>
-        </section>
-
-        <section className="settings-group" aria-labelledby="settings-grading">
-          <h4 id="settings-grading">Nota final</h4>
-          <label className="field">Total de períodos para el promedio final
-            <input type="number" min={0} max={50} value={periods}
-              onChange={event => setPeriods(Number(event.target.value))} />
-          </label>
-          <p className="resource-description">
-            La nota final será la suma de los promedios por período dividida entre este total.
-            Si faltan períodos, la final queda pendiente. Usa 0 para dividir entre los períodos que tenga el año.
-          </p>
         </section>
 
         {message && <Alert variant="danger" className="alert-form">{message}</Alert>}

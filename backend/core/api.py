@@ -12,7 +12,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -50,7 +50,6 @@ from core.models import (
 )
 from core.pagination import StandardPagination
 from core.permissions import (
-    ROLE_DIRECTOR,
     ROLE_TEACHER,
     AssignmentPermission,
     AttendancePermission,
@@ -112,43 +111,6 @@ def serialize_session(request, user=None):
     if user is not None and user.is_authenticated:
         return {"authenticated": True, "user": serialize_user(user), "csrfToken": token}
     return {"authenticated": False, "user": None, "csrfToken": token}
-
-
-class GradingRuleView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        if ROLE_DIRECTOR not in user_roles(request.user):
-            return Response({"detail": "Solo Dirección puede consultar esta regla."}, status=403)
-        rule = GradingRule.current()
-        if rule is None:
-            return Response({"detail": "La regla de calificación no está configurada."}, status=503)
-        return Response(
-            {
-                "total_periods": rule.total_periods,
-                "passing_grade": str(rule.passing_grade),
-            }
-        )
-
-    def patch(self, request):
-        if ROLE_DIRECTOR not in user_roles(request.user):
-            return Response({"detail": "Solo Dirección puede cambiar esta regla."}, status=403)
-        rule = GradingRule.current()
-        if rule is None:
-            return Response({"detail": "La regla de calificación no está configurada."}, status=503)
-        total = request.data.get("total_periods")
-        if not isinstance(total, int) or isinstance(total, bool) or not (0 <= total <= 50):
-            return Response(
-                {"detail": "El total de períodos debe ser un entero entre 0 y 50."}, status=400
-            )
-        rule.total_periods = total
-        rule.save(update_fields=["total_periods"])
-        return Response(
-            {
-                "total_periods": rule.total_periods,
-                "passing_grade": str(rule.passing_grade),
-            }
-        )
 
 
 class CsrfView(APIView):
@@ -547,7 +509,6 @@ def build_assignment_report(assignment, rule):
             totals,
             passing_grade=rule.passing_grade,
             decimal_places=rule.decimal_places,
-            total_periods=rule.total_periods,
         )
         final, passed = result if result is not None else (None, None)
         students.append(
@@ -785,7 +746,6 @@ class AssignmentViewSet(BaseResourceViewSet):
                 recovered_totals,
                 passing_grade=rule.passing_grade,
                 decimal_places=rule.decimal_places,
-                total_periods=rule.total_periods,
             )
             final, passed = result if result is not None else (None, None)
             students.append(

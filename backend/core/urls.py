@@ -47,7 +47,6 @@ urlpatterns = [
     path("ready/", views.ready, name="ready"),
     path("overview/", views.overview, name="overview"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
-    path("grading-rule/", api.GradingRuleView.as_view(), name="grading-rule"),
     path(
         "conduct/students/<int:student_id>/card/",
         ConductCardView.as_view(),

@@ -13,10 +13,11 @@ Rama: `feat/promedio-final-por-periodos`. Runner: Compose dev (PostgreSQL, Vites
 
 ## Tasks
 
-- [ ] T1 · S1–S4 · worker · cálculo, migración, API, interfaz y pruebas
-- [ ] T2 · S1–S4 · worker · documentación (reglas, contrato E3, guía) y ADR 0005
+- [x] T1 · S1–S4 · inline · cálculo, migración `0020`, API, interfaz y pruebas
+- [x] T2 · S1–S4 · inline · documentación (reglas, contrato E3, guía) y ADR 0005
 
 ## Log
 
 - L1: usuario aportó el contexto salvadoreño: básica con 3 trimestres y bachillerato con 4 períodos; un centro puede tener ambos. Se descartó la configuración fija por Dirección.
 - L2: pregunta de frontera respondida: se promedia solo los períodos ya evaluados; los faltantes no bloquean la final. S3 cubre el caso de cero períodos evaluados.
+- L3: el subagente escritor falló sin dejar cambios; se implementó inline. Suite backend completa 280/280 en PostgreSQL (se adaptaron dos pruebas de E5 que exigían la final pendiente), frontend 122/122 en ejecución serial, `ruff check`/`format`, `makemigrations --check` y `check-docs` (71 documentos) en verde. La corrida paralela de Vitest deja dos timeouts intermitentes en `App.test.tsx`, ajenos a este cambio.
