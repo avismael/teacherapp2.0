@@ -8,7 +8,7 @@ Contrato implementado sobre la sesión/CSRF y convenciones de [API E1](api-e1.md
 - Nota pendiente = `value: null`; distinta de cero y nunca convertida en resultado.
 - Períodos por materia (asignación); evaluaciones con `weight` (porcentaje).
 - Nota del período = `Σ(nota × weight) / 100` solo si **todas** las evaluaciones tienen nota; si falta alguna, el período queda pendiente (`null`).
-- Nota final de la materia = suma de los promedios de período dividida entre el **total de períodos** que define Dirección (`grading-rule/`); si no se define, divide entre los períodos del año. Si faltan períodos, la final queda pendiente. Redondeo solo aquí, a 2 decimales, mitad hacia arriba.
+- Nota final de la materia = suma de los totales de período dividida entre la cantidad de períodos que **ya tienen total**. Un período pendiente no bloquea la final; sin ningún período con total, la final queda pendiente. No existe configuración de cantidad de períodos. Cuando algún período está pendiente, la respuesta incluye además `preliminary` y `preliminary_passed`: promedio informativo que cuenta los pendientes como `0.00` y divide entre todos los períodos; con todo evaluado esos campos son `null`. Redondeo solo aquí, a 2 decimales, mitad hacia arriba.
 - Un período publica totales solo cuando sus pesos suman exactamente 100; en otro caso se muestra como configuración incompleta y no calcula.
 
 El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se prueba con ejemplos de frontera. La regla se expone como `rule_version` y proviene del modelo `GradingRule` (singleton versionado, sembrado en migración).
@@ -77,4 +77,4 @@ Los totales y la regla son información autorizada de interfaz; no copiar payloa
 
 ## Regla de calificación
 
-`GET /api/grading-rule/` y `PATCH /api/grading-rule/` (solo Dirección) exponen `total_periods` (entero 0–50) y `passing_grade`. `total_periods` en 0 conserva el cálculo por períodos del año. Cualquier otro rol recibe 403.
+No hay endpoint de configuración de la regla ni cantidad de períodos institucional. El denominador de la nota final sale de los períodos que el docente crea en cada asignación; ver [ADR 0005](decisions/0005-promedio-final-por-periodos.md).

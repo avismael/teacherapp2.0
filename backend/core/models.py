@@ -316,7 +316,6 @@ class GradingRule(models.Model):
     scale_max = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("10.00"))
     decimal_places = models.PositiveSmallIntegerField(default=2)
     passing_grade = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal("6.00"))
-    total_periods = models.PositiveIntegerField(default=0)
     weighting_scheme = models.CharField(max_length=40, default="period_100_equal_average")
     rounding_scheme = models.CharField(max_length=40, default="final_only_half_up")
     created_at = models.DateTimeField(auto_now_add=True)
