@@ -1,6 +1,6 @@
 # Convivencia escolar — Instrumentos 001 y 002
 
-**Estado:** implementada y verificada técnicamente en `feat/convivencia`; aceptación de uso, retención y firma digital pendientes. **Dependencias:** E1, secciones, matrícula y configuración institucional.
+**Estado:** implementada y verificada técnicamente en `feat/convivencia`; aceptación de uso pendiente de acta de la Dirección del centro ([ADR 0004](../decisions/0004-aceptacion-de-uso.md)), retención y firma digital pendientes. **Dependencias:** E1, secciones, matrícula y configuración institucional.
 
 ## Alcance
 

@@ -20,4 +20,4 @@
 | AC-CRUD-05 | Tareas/nodos borrables con versión; hijos/progreso bloquean nodos; archivo se conserva | Pruebas PostgreSQL y Chromium |
 | AC-CRUD-06 | Suite completa, TypeScript/build, migraciones, documentación y grafo vigentes | [Evidencia](../acceptance/crud.md) |
 
-Estado: verificado técnicamente e integrado en `main` con `c9fe5eb`; aceptación de uso pendiente.
+Estado: verificado técnicamente e integrado en `main` con `c9fe5eb`; aceptación de uso pendiente de acta de la Dirección del centro ([ADR 0004](../decisions/0004-aceptacion-de-uso.md)).
