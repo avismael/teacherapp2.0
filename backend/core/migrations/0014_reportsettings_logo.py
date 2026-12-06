@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('core', '0013_reportsettings_attendancejustification_and_more'),
+        ("core", "0013_reportsettings_attendancejustification_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='reportsettings',
-            name='logo',
-            field=models.ImageField(blank=True, upload_to='report-assets/'),
+            model_name="reportsettings",
+            name="logo",
+            field=models.ImageField(blank=True, upload_to="report-assets/"),
         ),
     ]
