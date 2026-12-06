@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "docs/desarrollo.md": {
-    "mtime": 1793771996.1232047,
-    "seen": 1793772036.753379,
-    "ast_hash": "3b675bddb7a07d128ee1f10ab37cb377",
+    "mtime": 1796525650.8671296,
+    "seen": 1796525662.2618358,
+    "ast_hash": "deee193dfe01da665fa891dc57fb73bf",
     "semantic_hash": ""
   },
   "docs/despliegue.md": {
@@ -1170,9 +1170,9 @@
     "semantic_hash": ""
   },
   "odd/tasks/convivencia.md": {
-    "mtime": 1793771937.5630648,
-    "seen": 1793772036.7534826,
-    "ast_hash": "8e000308ce1e96da806654483f1ef775",
+    "mtime": 1796525653.9776466,
+    "seen": 1796525662.2619982,
+    "ast_hash": "8853ee33dd1cc238826aead036e1582f",
     "semantic_hash": ""
   },
   "backend/core/enrollment_import.py": {
@@ -1224,9 +1224,9 @@
     "semantic_hash": ""
   },
   "odd/tasks/section-roster-order.md": {
-    "mtime": 1796413313.475015,
-    "seen": 1796415159.5275602,
-    "ast_hash": "8cb15a7b737857a3493707fc22e0e651",
+    "mtime": 1796525653.9769826,
+    "seen": 1796525662.2620118,
+    "ast_hash": "826bd549a67d3a98fbc373773a85ef89",
     "semantic_hash": ""
   },
   "backend/core/test_roster_order_regressions.py": {
@@ -1278,9 +1278,9 @@
     "semantic_hash": ""
   },
   "odd/tasks/document-template-editor.md": {
-    "mtime": 1796422780.8029556,
-    "seen": 1796525483.95421,
-    "ast_hash": "5ad09944f9121f795098b28e60e5c65d",
+    "mtime": 1796525653.9773557,
+    "seen": 1796525662.2620049,
+    "ast_hash": "13080d0d90d06a452940aea7576fad76",
     "semantic_hash": ""
   },
   "docs/acceptance/document-template-editor.md": {

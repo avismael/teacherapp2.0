@@ -1,17 +1,17 @@
 # Graph Report - teacherApp2.00  (2026-12-05)
 
 ## Corpus Check
-- 216 files · ~140,641 words
+- 216 files · ~140,774 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 8, .css 4, .lock 1)
 
 ## Summary
-- 2588 nodes · 6549 edges · 113 communities (88 shown, 25 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 507 edges (avg confidence: 0.94)
+- 2588 nodes · 6550 edges · 113 communities (88 shown, 25 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 508 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `96d77345`
+- Built from commit: `c1c5a1d4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -136,19 +136,19 @@
 7. `Section` - 45 edges
 8. `ContentTrackingTests` - 39 edges
 9. `GradebookView()` - 39 edges
-10. `Grade` - 36 edges
+10. `SafeCrudTests` - 36 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Auditoría` --references--> `DeletionAudit`  [INFERRED]
-  docs/api-crud.md → backend/core/models.py
+- `Log` --references--> `can_access_section()`  [INFERRED]
+  odd/tasks/convivencia.md → backend/core/conduct.py
 - `Regla de cálculo (versión 1)` --references--> `GradingRule`  [INFERRED]
   docs/api-e3.md → backend/core/models.py
+- `Auditoría` --references--> `DeletionAudit`  [INFERRED]
+  docs/api-crud.md → backend/core/models.py
 - `Integración` --references--> `KanbanTask`  [INFERRED]
   docs/api-e6.md → backend/core/models.py
 - `Justificantes` --references--> `validated()`  [INFERRED]
   docs/api-reportes.md → backend/core/journal.py
-- `Combobox reutilizable` --references--> `SearchCombobox()`  [INFERRED]
-  docs/acceptance/formularios-ui.md → frontend/src/components/ui/search-combobox.tsx
 
 ## Import Cycles
 - 2-file cycle: `frontend/src/components/reports/document-report-preview.tsx -> frontend/src/components/reports/document-template-editor.tsx -> frontend/src/components/reports/document-report-preview.tsx`
@@ -508,20 +508,20 @@ Cohesion: 0.40
 Nodes (4): Document template editor, Log, Specs, Tasks
 
 ## Knowledge Gaps
-- **467 isolated node(s):** `name`, `on`, `runs-on`, `image`, `POSTGRES_DB` (+462 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 785 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **466 isolated node(s):** `Specs`, `Tasks`, `Specs`, `Tasks`, `Log` (+461 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 784 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `E1` connect `acceptance/E0.md` to `E1 implementada y verificada técnicamente con aceptación pendiente`, `docs/INDEX.md`?**
-  _High betweenness centrality (0.002) - this node is a cross-community bridge._
-- **What connects `name`, `on`, `runs-on` to the rest of the system?**
-  _467 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `E7` connect `docs/roadmap.md` to `acceptance/E0.md`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
+- **What connects `Specs`, `Tasks`, `Specs` to the rest of the system?**
+  _466 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `is_teacher` be split into smaller, more focused modules?**
   _Cohesion score 0.12169312169312169 - nodes in this community are weakly interconnected._
-- **Why does `E7` connect `docs/roadmap.md` to `acceptance/E0.md`?**
+- **Why does `E1` connect `acceptance/E0.md` to `E1 implementada y verificada técnicamente con aceptación pendiente`, `docs/INDEX.md`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **Should `smoke-production.py` be split into smaller, more focused modules?**
   _Cohesion score 0.08064516129032258 - nodes in this community are weakly interconnected._
