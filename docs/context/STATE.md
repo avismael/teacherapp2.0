@@ -44,4 +44,6 @@
 
 ## Decisiones pendientes
 
+Aceptación de uso: criterios definidos en el [ADR 0004](../decisions/0004-aceptacion-de-uso.md) (la otorga Dirección del centro, un acta única para E1–E7 y Convivencia, evidencia de recorrido guiado con `seed_demo`, y ningún dato real antes de la firma). Falta el acta firmada: [plantilla](../acceptance/acta-aceptacion-uso.md). Hasta entonces no se cargan datos reales y E8 no arranca.
+
 Reglas académicas aún no aprobadas (reapertura masiva/consecuencias histórico-legales, efecto de asistencia sobre notas, calendario de períodos), aceptación de uso E1–E7 y del flujo de traslado mediante retiro/alta, retención del anecdótico y procedencia temporal de cada copia a migrar. Ver `../reglas-academicas.md` y `../roadmap.md`.
