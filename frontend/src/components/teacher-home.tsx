@@ -1841,9 +1841,9 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                           )}
                         </td>
                         <td>
-                          {student.passed == null
+                          {(student.state_passed ?? student.passed) == null
                             ? <span className="pending-label">—</span>
-                            : student.passed
+                            : (student.state_passed ?? student.passed)
                               ? <Badge variant="success">Aprobado</Badge>
                               : <Badge variant="development">No aprobado</Badge>}
                         </td>
@@ -2395,9 +2395,9 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
                           )}
                         </td>
                         <td>
-                          {student.passed == null
+                          {(student.state_passed ?? student.passed) == null
                             ? <span className="pending-label">Pendiente</span>
-                            : student.passed
+                            : (student.state_passed ?? student.passed)
                               ? <Badge variant="success">Aprobado</Badge>
                               : <Badge variant="development">No aprobado</Badge>}
                         </td>

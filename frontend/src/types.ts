@@ -243,6 +243,7 @@ export type AssignmentResults = {
     passed: boolean | null
     preliminary?: number | null
     preliminary_passed?: boolean | null
+    state_passed?: boolean | null
   }[]
 }
 
@@ -330,6 +331,7 @@ export type AssignmentReportStudent = {
   passed: boolean | null
   preliminary?: number | null
   preliminary_passed?: boolean | null
+  state_passed?: boolean | null
 }
 
 export type AssignmentReport = {

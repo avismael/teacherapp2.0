@@ -701,7 +701,8 @@ class ReportTests(E5Base):
             "NIE,estudiante,Trimestre 1,Trimestre 2,final,estado",
         )
         self.assertIn(f"{self.enroll_a.student.nie},Ana Álvarez,8.00,6.00,7.00,Aprobado", lines)
-        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,7.00,,7.00,Aprobado", lines)
+        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,7.00,,7.00,Reprobado", lines)
+        self.assertIn(f"{self.enroll_a.student.nie},Ana Álvarez,8.00,6.00,7.00,Aprobado", lines)
 
     def test_report_csv_mitigates_formulas(self):
         self.enroll_a.student.first_name = "=Ana"

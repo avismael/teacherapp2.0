@@ -126,6 +126,21 @@ def preliminary_final(
     return preliminary, preliminary >= Decimal(passing_grade)
 
 
+def effective_passed(final, passed, preliminary_passed):
+    """Veredicto que se muestra: con períodos pendientes manda el peor caso.
+
+    `passed` es el veredicto de la final oficial y `preliminary_passed` el del
+    promedio que cuenta los pendientes como 0.00. Cuando hay pendientes, el
+    veredicto visible es el peor caso, para no declarar aprobado a quien todavía
+    puede reprobar. Devuelve `None` cuando no hay veredicto.
+    """
+    if preliminary_passed is not None:
+        return preliminary_passed
+    if final is None:
+        return None
+    return passed
+
+
 def validate_grade_value(
     value,
     scale_min=DEFAULT_SCALE_MIN,

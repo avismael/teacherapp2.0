@@ -478,7 +478,7 @@ describe('E4 — recuperación', () => {
 })
 
 describe('E3/E5 — promedio final y preliminar', () => {
-  it('muestra la final evaluada y la proyección con pendientes en 0.00', async () => {
+  it('muestra la proyección y no declara aprobado con períodos pendientes', async () => {
     const projected = {
       rule_version: 1,
       periods: [
@@ -496,6 +496,7 @@ describe('E3/E5 — promedio final y preliminar', () => {
           passed: true,
           preliminary: 4,
           preliminary_passed: false,
+          state_passed: false,
         },
       ],
     }
@@ -504,6 +505,8 @@ describe('E3/E5 — promedio final y preliminar', () => {
 
     expect(await screen.findByText('con pendientes en 0.00: 4.00')).toBeInTheDocument()
     expect(screen.getAllByText('8.00').length).toBeGreaterThan(0)
+    // Con un período pendiente el veredicto visible es el peor caso, no la nota parcial.
+    expect(screen.getByText('No aprobado')).toBeInTheDocument()
   })
 })
 

@@ -23,6 +23,7 @@ from core.grading import (
     DEFAULT_PASSING_GRADE,
     apply_recovery,
     assignment_final,
+    effective_passed,
     period_total,
     preliminary_final,
     rubric_score,
@@ -530,6 +531,7 @@ def build_assignment_report(assignment, rule):
                 "passed": passed,
                 "preliminary": preliminary,
                 "preliminary_passed": preliminary_passed,
+                "state_passed": effective_passed(final, passed, preliminary_passed),
             }
         )
 
@@ -556,9 +558,9 @@ def assignment_report_csv(assignment, report):
     rows = []
     for student in report["students"]:
         values = {item["period_id"]: item["total"] for item in student["periods"]}
-        if student["final"] is None:
+        if student["state_passed"] is None:
             state = "Pendiente"
-        elif student["passed"]:
+        elif student["state_passed"]:
             state = "Aprobado"
         else:
             state = "Reprobado"
@@ -598,10 +600,14 @@ def build_section_report(section, assignments, rule):
         )
     )
     finals_by_assignment = {}
+    states_by_assignment = {}
     for assignment in assignments:
         report = build_assignment_report(assignment, rule)
         finals_by_assignment[assignment.pk] = {
             student["enrollment"]: student["final"] for student in report["students"]
+        }
+        states_by_assignment[assignment.pk] = {
+            student["enrollment"]: student["state_passed"] for student in report["students"]
         }
 
     students = []
@@ -616,6 +622,10 @@ def build_section_report(section, assignments, rule):
                 "student_name": enrollment.student.full_name,
                 "student_nie": enrollment.student.nie,
                 "finals": finals,
+                "states": {
+                    str(assignment.pk): states_by_assignment[assignment.pk].get(enrollment.pk)
+                    for assignment in assignments
+                },
                 "pending": (
                     any(value is None for value in finals.values()) if assignments else False
                 ),
@@ -642,11 +652,12 @@ def section_report_csv(section, assignments, report, rule):
     rows = []
     for student in report["students"]:
         finals = [student["finals"].get(str(assignment.pk)) for assignment in assignments]
+        states = [student["states"].get(str(assignment.pk)) for assignment in assignments]
         if not assignments:
             state = ""
-        elif any(final is None for final in finals):
+        elif any(final is None for final in finals) or any(state is None for state in states):
             state = "Pendiente"
-        elif all(Decimal(final) >= rule.passing_grade for final in finals):
+        elif all(states):
             state = "Aprobado"
         else:
             state = "Reprobado"
@@ -780,6 +791,7 @@ class AssignmentViewSet(BaseResourceViewSet):
                     "passed": passed,
                     "preliminary": preliminary,
                     "preliminary_passed": preliminary_passed,
+                    "state_passed": effective_passed(final, passed, preliminary_passed),
                 }
             )
         return Response(

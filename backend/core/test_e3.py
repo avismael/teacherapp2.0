@@ -506,6 +506,15 @@ class ResultsTests(E3Base):
         self.assertIsNone(empty["final"])
         self.assertEqual(empty["preliminary"], 0.0)
 
+    def test_state_passed_uses_worst_case_while_a_period_is_pending(self):
+        self.grade(self.enroll_a, self.e1, "8.00")
+        pending = self.student(self.results(self.teacher_a).json(), self.enroll_a)
+        self.assertTrue(pending["passed"])
+        self.assertFalse(pending["state_passed"])
+        self.grade(self.enroll_a, self.e2, "8.00")
+        closed = self.student(self.results(self.teacher_a).json(), self.enroll_a)
+        self.assertTrue(closed["state_passed"])
+
     def test_exact_passing_600(self):
         self.grade(self.enroll_a, self.e1, "6.00")
         self.grade(self.enroll_a, self.e2, "6.00")

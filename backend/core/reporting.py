@@ -561,8 +561,8 @@ def _markdown_notes(report):
             values = {item["period_id"]: item["total"] for item in student["periods"]}
             state = (
                 "Pendiente"
-                if student["final"] is None
-                else ("Aprobado" if student["passed"] else "Reprobado")
+                if student["state_passed"] is None
+                else ("Aprobado" if student["state_passed"] else "Reprobado")
             )
             lines.append(
                 f"| {student['student_nie']} | {student['student_name']} | "
@@ -676,8 +676,8 @@ def _notes_rows(report):
             values = {item["period_id"]: item["total"] for item in student["periods"]}
             state = (
                 "Pendiente"
-                if student["final"] is None
-                else ("Aprobado" if student["passed"] else "Reprobado")
+                if student["state_passed"] is None
+                else ("Aprobado" if student["state_passed"] else "Reprobado")
             )
             rows.append(
                 [

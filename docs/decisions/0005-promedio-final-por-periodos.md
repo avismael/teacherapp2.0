@@ -14,6 +14,7 @@ La configuración anterior vivía en un único `GradingRule.total_periods` del c
 - El denominador de la nota final de la materia son **los períodos que el docente crea** en cada asignación.
 - `final = Σ(totales de período con valor) / cantidad de períodos con valor`. Los períodos **sin total** se excluyen del numerador y del denominador: **no bloquean la nota final**.
 - Si **ningún** período tiene total, la final queda **pendiente** (`null`).
+- El **veredicto visible** (Aprobado / No aprobado / Reprobado) se calcula con el **peor caso** mientras quede algún período pendiente: manda el promedio que cuenta los pendientes como `0.00`. Así nadie figura como aprobado cuando todavía puede reprobar. Con todos los períodos evaluados el veredicto sale de la final oficial.
 - Cuando hay períodos pendientes se expone además un **promedio preliminar**: suma los totales existentes, cuenta los períodos pendientes como `0.00` y divide entre **todos** los períodos. Es informativo, se muestra junto a la final con la etiqueta «con pendientes en 0.00» y no reemplaza la final oficial. Aparece siempre que quede al menos un período pendiente, aunque la final ya exista; con todos los períodos evaluados desaparece.
 
 ## Invariantes
@@ -29,5 +30,6 @@ La configuración anterior vivía en un único `GradingRule.total_periods` del c
 - Se retira el endpoint `grading-rule/` y el control «Total de períodos» de la configuración de reportes.
 - Las notas finales **se recalculan con la regla nueva** en toda consulta: no hay recálculo histórico silencioso ni versionado nuevo, porque la final siempre fue derivada y no almacenada.
 - Los cierres de período (E5) no cambian: siguen bloqueando la edición de notas y rúbricas del período cerrado.
+- El veredicto por peor caso atraviesa interfaz, CSV y Markdown: una fila con períodos pendientes puede decir «Reprobado» aunque su nota parcial esté sobre 6.00, y la columna de pendientes explica por qué.
 - El promedio preliminar es una ayuda de seguimiento: permite ver que un alumno va reprobando aunque falten períodos por cerrar.
 - Riesgo asumido y aprobado: un alumno con menos períodos evaluados obtiene final antes que con la regla anterior. Para que un período cuente, sus notas deben estar completas y sus pesos sumar 100.
