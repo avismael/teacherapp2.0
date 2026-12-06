@@ -8,8 +8,8 @@
 | [E3](E3.md) | Implementada/verificada técnicamente; uso pendiente | Backend + frontend + referente académico |
 | [E4](E4.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + referente académico |
 | [E5](E5.md) | Aprobada por usuario e integrada; uso del centro pendiente | Backend + frontend + coordinación académica |
-| [E6](E6.md) | Integrada en `main`; aceptación de uso pendiente | Coordinador + docente referente |
-| [CRUD](CRUD.md) | Integrado en `main`; aceptación de uso pendiente | Coordinador |
+| [E6](E6.md) | Integrada en `main`; aceptación pendiente de acta (ADR 0004) | Coordinador + docente referente |
+| [CRUD](CRUD.md) | Integrado en `main`; aceptación pendiente de acta (ADR 0004) | Coordinador |
 | [E7](E7.md) | Integrada en `main`; retención y uso pendientes | Backend + frontend + referente de privacidad |
 | [E8](E8.md) | Pendiente; depende de E7 aceptada | Coordinación + operaciones + docentes piloto |
 | [Convivencia](convivencia.md) | Verificada técnicamente en `feat/convivencia`; uso pendiente | Backend/frontend + Dirección/Subdirección |
