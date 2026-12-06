@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type {
   AcademicYear,
   Assignment,
@@ -9,6 +9,7 @@ import type {
   Teacher,
 } from '@/types'
 import { DeletionAuditPanel, StudentGenderEditor, TeacherToggle } from './panels'
+import { SectionRoster } from './section-roster'
 import { AdminError, AdminLoading, AdminPage, loadResource, ResourcePanel, useLoader } from './shared'
 
 export function AcademicYearsPage({ permissions }: { permissions: Permissions }) {
@@ -49,7 +50,11 @@ export function AcademicYearsPage({ permissions }: { permissions: Permissions })
   )
 }
 
-export function SectionsPage({ permissions }: { permissions: Permissions }) {
+export function SectionsPage({ permissions, canManageOrder = false }: {
+  permissions: Permissions
+  canManageOrder?: boolean
+}) {
+  const [selected, setSelected] = useState<Section | null>(null)
   const load = useCallback(async () => {
     const [years, sections, teachers] = await Promise.all([
       loadResource<AcademicYear>('academic-years/'),
@@ -59,6 +64,13 @@ export function SectionsPage({ permissions }: { permissions: Permissions }) {
     return { years: years.results, sections: sections.results, teachers: teachers.results }
   }, [])
   const { state, reload } = useLoader(load)
+  if (selected) return <SectionRoster
+    key={selected.id}
+    section={selected}
+    canImport={permissions.manage_enrollments}
+    canManageOrder={canManageOrder}
+    onBack={() => setSelected(null)}
+  />
   return (
     <AdminPage
       kicker="Administración académica"
@@ -89,6 +101,7 @@ export function SectionsPage({ permissions }: { permissions: Permissions }) {
             ]}
             items={state.data.sections}
             renderPrimary={item => `${item.grade} ${item.name}`}
+            onOpen={setSelected}
             renderMeta={item => [item.academic_year_name, item.shift_label && `Turno ${item.shift_label}`, item.lead_teacher_name && `Orientador: ${item.lead_teacher_name}`].filter(Boolean) as string[]}
             canCreate={permissions.manage_catalogs && yearOptions.length > 0}
             onSaved={reload}

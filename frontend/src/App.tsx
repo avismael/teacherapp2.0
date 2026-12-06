@@ -315,7 +315,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             ) : view === 'admin-years' ? (
               <AcademicYearsPage permissions={user.permissions} />
             ) : view === 'admin-sections' ? (
-              <SectionsPage permissions={user.permissions} />
+              <SectionsPage permissions={user.permissions} canManageOrder={isDirector} />
             ) : view === 'admin-subjects' ? (
               <SubjectsPage permissions={user.permissions} />
             ) : view === 'admin-students' ? (

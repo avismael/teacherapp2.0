@@ -37,6 +37,13 @@ class SectionAdmin(admin.ModelAdmin):
     list_display = ["grade", "name", "academic_year"]
     list_filter = ["academic_year"]
     search_fields = ["grade", "name"]
+    exclude = ["roster_order", "roster_order_version"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            return super().save_model(request, obj, form, change)
+        # Preserve order updates that were saved after this form read the row.
+        obj.save(update_fields=form.changed_data)
 
 
 @admin.register(Student)

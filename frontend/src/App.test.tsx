@@ -164,6 +164,36 @@ describe('Navegación privada del diario E7', () => {
   })
 })
 
+it.each([['director', directorSession], ['registrar', registrarSession]] as const)(
+  'section roster import is reachable for %s',
+  async (role, session) => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/auth/session/')) return json(session)
+      if (url.includes('/dashboard/')) return json(dashboard)
+      if (url.includes('/academic-years/')) return json({ results: [{ id: 1, name: '2026' }] })
+      if (url.includes('/sections/')) return json({ results: [{ id: 1, grade: '1°', name: 'A', academic_year: 1, academic_year_name: '2026' }] })
+      if (url.includes('/enrollments/')) return json(roster)
+      return json({ results: [] })
+    }))
+    renderApp()
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
+    const user = userEvent.setup()
+    if (role === 'director') {
+      await user.click(within(sidebar).getByRole('button', { name: 'Secciones' }))
+      await user.click(await screen.findByRole('button', { name: '1° A' }))
+    } else {
+      await user.click(within(sidebar).getByRole('button', { name: 'Matrículas' }))
+      await user.selectOptions(await screen.findByLabelText('Sección'), '1')
+      await user.click(screen.getByRole('button', { name: 'Ver nómina e importar CSV' }))
+    }
+    expect(await screen.findByRole('heading', { name: 'Nómina de 1° A' })).toBeInTheDocument()
+    expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
+    expect(screen.getByLabelText('Archivo CSV')).toBeInTheDocument()
+  },
+)
+
 describe('Acceso E1', () => {
   it('inicia sesión y muestra solo la asignación del docente', async () => {
     const user = userEvent.setup()

@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.deletion import SafeDeleteMixin
+from core.enrollment_import import import_section_enrollments
 from core.exceptions import PeriodClosed
 from core.grading import (
     DEFAULT_PASSING_GRADE,
@@ -55,12 +56,19 @@ from core.permissions import (
     CatalogPermission,
     EnrollmentPermission,
     GradingPermission,
+    RosterOrderPermission,
     TeacherPermission,
     can_read_coordination_data,
     is_coordination,
     is_teacher,
     session_permissions,
     user_roles,
+)
+from core.roster_order import (
+    RosterOrderConfigSerializer,
+    ordered_section_roster,
+    roster_order_config,
+    save_roster_order,
 )
 from core.serializers import (
     AcademicYearSerializer,
@@ -217,6 +225,31 @@ class SectionViewSet(BaseResourceViewSet):
     search_fields = ["name", "grade", "academic_year__name"]
     ordering_fields = ["name", "grade", "academic_year__name"]
 
+    @action(
+        detail=True,
+        methods=["get", "patch"],
+        url_path="roster-order",
+        permission_classes=[RosterOrderPermission],
+    )
+    def roster_order(self, request, pk=None):
+        section = self.get_object()
+        if request.method == "GET":
+            return Response(roster_order_config(section))
+        serializer = RosterOrderConfigSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(save_roster_order(section.pk, serializer.validated_data))
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="import-enrollments",
+        permission_classes=[EnrollmentPermission],
+    )
+    def import_enrollments(self, request, pk=None):
+        files = request.FILES
+        uploads = files.getlist("file") if set(files) == {"file"} else []
+        return Response(import_section_enrollments(self.get_object(), uploads))
+
     @action(detail=True, methods=["get"])
     def report(self, request, pk=None):
         section, assignments, rule, error = section_report_context(self, request, pk)
@@ -269,6 +302,15 @@ class EnrollmentViewSet(BaseResourceViewSet):
     permission_classes = [EnrollmentPermission]
     search_fields = ["student__nie", "student__first_name", "student__last_name"]
     ordering_fields = ["student__last_name", "student__first_name", "created_at"]
+
+    def filter_queryset(self, queryset):
+        queryset = filters.SearchFilter().filter_queryset(self.request, queryset, self)
+        ordering = filters.OrderingFilter().get_ordering(self.request, queryset, self)
+        if ordering:
+            return queryset.order_by(*ordering)
+        if self.action == "list" and self.request.query_params.get("section"):
+            return ordered_section_roster(queryset)
+        return queryset
 
     def get_queryset(self):
         user = self.request.user
@@ -399,9 +441,11 @@ def build_assignment_report(assignment, rule):
     ]
 
     enrollments = list(
-        Enrollment.objects.filter(
-            section=assignment.section, status=Enrollment.STATUS_ACTIVE
-        ).select_related("student")
+        ordered_section_roster(
+            Enrollment.objects.filter(
+                section=assignment.section, status=Enrollment.STATUS_ACTIVE
+            ).select_related("student")
+        )
     )
     enrollment_ids = [enrollment.pk for enrollment in enrollments]
     evaluation_ids = [evaluation.pk for evaluation in evaluations]
@@ -522,8 +566,10 @@ def assignment_column_labels(assignments):
 
 def build_section_report(section, assignments, rule):
     enrollments = list(
-        Enrollment.objects.filter(section=section, status=Enrollment.STATUS_ACTIVE).select_related(
-            "student"
+        ordered_section_roster(
+            Enrollment.objects.filter(
+                section=section, status=Enrollment.STATUS_ACTIVE
+            ).select_related("student")
         )
     )
     finals_by_assignment = {}
@@ -613,7 +659,7 @@ class AssignmentViewSet(BaseResourceViewSet):
         enrollments = Enrollment.objects.select_related("student", "section").filter(
             section=assignment.section, status=Enrollment.STATUS_ACTIVE
         )
-        page = self.paginate_queryset(enrollments)
+        page = self.paginate_queryset(ordered_section_roster(enrollments))
         serializer = EnrollmentSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 
@@ -639,9 +685,11 @@ class AssignmentViewSet(BaseResourceViewSet):
             period_rows.append({"id": period.pk, "name": period.name, "complete": complete})
 
         enrollments = list(
-            Enrollment.objects.filter(
-                section=assignment.section, status=Enrollment.STATUS_ACTIVE
-            ).select_related("student")
+            ordered_section_roster(
+                Enrollment.objects.filter(
+                    section=assignment.section, status=Enrollment.STATUS_ACTIVE
+                ).select_related("student")
+            )
         )
         enrollment_ids = [enrollment.pk for enrollment in enrollments]
         evaluation_ids = [evaluation.pk for evaluation in evaluations]
@@ -982,9 +1030,11 @@ def period_closure_status(period):
     has_evaluations = bool(evaluations)
     weights_complete = has_evaluations and weight_total == Decimal("100.00")
     enrollments = list(
-        Enrollment.objects.filter(
-            section=period.assignment.section, status=Enrollment.STATUS_ACTIVE
-        ).select_related("student")
+        ordered_section_roster(
+            Enrollment.objects.filter(
+                section=period.assignment.section, status=Enrollment.STATUS_ACTIVE
+            ).select_related("student")
+        )
     )
     grade_keys = set(
         Grade.objects.filter(
@@ -1206,12 +1256,12 @@ class EvaluationViewSet(BaseResourceViewSet):
     def export_grades(self, request, pk=None):
         evaluation = self.get_object()
         enrollments = list(
-            Enrollment.objects.filter(
-                section=evaluation.period.assignment.section,
-                status=Enrollment.STATUS_ACTIVE,
+            ordered_section_roster(
+                Enrollment.objects.filter(
+                    section=evaluation.period.assignment.section,
+                    status=Enrollment.STATUS_ACTIVE,
+                ).select_related("student")
             )
-            .select_related("student")
-            .order_by("student__nie")
         )
         grades = {grade.enrollment_id: grade.value for grade in evaluation.grades.all()}
         rows = []
@@ -1385,6 +1435,8 @@ class GradeViewSet(viewsets.GenericViewSet):
 
     def list(self, request):
         queryset = self.get_queryset()
+        if request.query_params.get("period"):
+            queryset = ordered_section_roster(queryset, prefix="enrollment__")
         page = self.paginate_queryset(queryset)
         return self.get_paginated_response(self.get_serializer(page, many=True).data)
 
@@ -1739,6 +1791,8 @@ class RubricEvaluationViewSet(viewsets.GenericViewSet):
 
     def list(self, request):
         queryset = self.get_queryset()
+        if request.query_params.get("evaluation"):
+            queryset = ordered_section_roster(queryset, prefix="enrollment__")
         page = self.paginate_queryset(queryset)
         return self.get_paginated_response(self.get_serializer(page, many=True).data)
 
@@ -1864,6 +1918,8 @@ class RecoveryViewSet(SafeDeleteMixin, viewsets.GenericViewSet):
 
     def list(self, request):
         queryset = self.get_queryset()
+        if request.query_params.get("period"):
+            queryset = ordered_section_roster(queryset, prefix="enrollment__")
         page = self.paginate_queryset(queryset)
         return self.get_paginated_response(self.get_serializer(page, many=True).data)
 

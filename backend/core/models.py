@@ -37,6 +37,14 @@ class Subject(models.Model):
 
 
 class Section(models.Model):
+    ROSTER_NAME = "name"
+    ROSTER_NIE = "nie"
+    ROSTER_MANUAL = "manual"
+    ROSTER_ORDER_CHOICES = [
+        (ROSTER_NAME, "Apellidos y nombres"),
+        (ROSTER_NIE, "NIE"),
+        (ROSTER_MANUAL, "Manual"),
+    ]
     SHIFT_CHOICES = [
         ("morning", "Matutino"),
         ("afternoon", "Vespertino"),
@@ -56,6 +64,8 @@ class Section(models.Model):
         on_delete=models.PROTECT,
         related_name="lead_sections",
     )
+    roster_order = models.CharField(max_length=8, choices=ROSTER_ORDER_CHOICES, default=ROSTER_NAME)
+    roster_order_version = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -119,6 +129,7 @@ class Enrollment(models.Model):
         AcademicYear, on_delete=models.PROTECT, related_name="enrollments", editable=False
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+    roster_position = models.PositiveIntegerField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

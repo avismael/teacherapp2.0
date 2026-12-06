@@ -63,8 +63,8 @@ export function useLoader<T>(loader: () => Promise<T>) {
   return { state, reload: () => setAttempt(value => value + 1) }
 }
 
-export function AdminPage({ kicker, title, description, children }: {
-  kicker: string; title: string; description: string; children: ReactNode
+export function AdminPage({ kicker, title, description, action, children }: {
+  kicker: string; title: string; description: string; action?: ReactNode; children: ReactNode
 }) {
   const id = useId()
   return (
@@ -74,7 +74,10 @@ export function AdminPage({ kicker, title, description, children }: {
           <p className="section-kicker">{kicker}</p>
           <h2 id={id}>{title}</h2>
         </div>
-        <p>{description}</p>
+        <div className="section-intro-aside">
+          <p>{description}</p>
+          {action}
+        </div>
       </div>
       {children}
     </section>
@@ -109,6 +112,7 @@ export type ResourcePanelProps<T extends Identified> = {
   fields: FieldDef[]
   items: T[]
   renderPrimary: (item: T) => string
+  onOpen?: (item: T) => void
   renderMeta?: (item: T) => string[]
   canCreate: boolean
   canEdit?: boolean
@@ -127,6 +131,7 @@ export function ResourcePanel<T extends Identified>({
   fields,
   items,
   renderPrimary,
+  onOpen,
   renderMeta,
   canCreate,
   canEdit,
@@ -311,7 +316,9 @@ export function ResourcePanel<T extends Identified>({
           {items.map(item => (
             <li className="record" key={item.id}>
               <div className="record-main">
-                <strong>{renderPrimary(item)}</strong>
+                {onOpen
+                  ? <Button variant="outline" onClick={() => onOpen(item)}>{renderPrimary(item)}</Button>
+                  : <strong>{renderPrimary(item)}</strong>}
                 {renderMeta && <span>{renderMeta(item).filter(Boolean).join(' · ')}</span>}
               </div>
               {action?.(item)}

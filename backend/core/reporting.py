@@ -38,6 +38,7 @@ from core.models import (
     Enrollment,
     ReportSettings,
 )
+from core.roster_order import ordered_section_roster
 
 DEFAULT_BLOCKS = [
     "header",
@@ -236,7 +237,7 @@ def attendance_report(
         enrollments = enrollments.filter(status=Enrollment.STATUS_ACTIVE)
     if enrollment_id:
         enrollments = enrollments.filter(pk=enrollment_id)
-    enrollments = list(enrollments.order_by("student__last_name", "student__first_name"))
+    enrollments = list(ordered_section_roster(enrollments))
 
     sessions = AttendanceSession.objects.filter(section=section).order_by("date", "shift")
     if date_from:

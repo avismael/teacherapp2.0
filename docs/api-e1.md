@@ -41,3 +41,25 @@ Grupos técnicos estables: `director`, `subdirector`, `secretary`, `teacher`. Un
 - Campos de relación restringidos y validaciones transaccionales; errores de campo en esquema DRF y `detail` para errores generales. El frontend conserva el formulario ante fallo.
 - La semilla de demostración solo funciona con DEBUG, es explícita y no destructiva. Contraseña por variable de entorno; nunca credenciales fijas en código/imagen/producción.
 - Rúbricas, notas, períodos evaluativos, asistencia y cierres no forman parte de E1.
+
+## Importación de matrículas por sección
+
+`POST /api/sections/{id}/import-enrollments/` recibe exactamente un archivo multipart en el campo `file`. Utiliza los mismos permisos de escritura que la matrícula manual. En la interfaz se accede desde **Secciones** o seleccionando una sección en **Matrículas → Ver nómina e importar CSV**.
+
+CSV UTF-8 (se admite BOM), separado por comas, de hasta 1 MB y 1000 filas:
+
+```csv
+nie,first_name,last_name,gender
+00012345,Ana,Pérez,F
+00067890,,,
+```
+
+Conserva el NIE como texto para no perder ceros iniciales. Si ya existe, se reutiliza el estudiante sin modificar sus datos; si no existe, nombres, apellidos y sexo (`M`/`F`) son obligatorios. Una matrícula activa en la sección se omite sin duplicarla. Una matrícula activa en otra sección del mismo año, una matrícula retirada en la sección destino, un NIE repetido en el CSV o una fila inválida rechaza el archivo completo sin guardar cambios. No se efectúan traslados ni reactivaciones automáticas.
+
+La respuesta exitosa incluye `students_created`, `enrolled` y `already_enrolled`. Los errores de fila identifican su número en `detail`.
+
+## Orden de la nómina
+
+En **Secciones → Configurar orden**, Dirección guarda un criterio por sección: automático por apellidos y nombres (predeterminado), automático por NIE o manual. El orden se conserva al navegar o filtrar la nómina y se reutiliza en asistencia, notas, reportes y exportaciones por sección. Las búsquedas institucionales conservan su orden propio. Los clientes de la API que envíen un parámetro `ordering` válido a `/api/enrollments/` pueden solicitar otro orden para esa consulta, sin modificar el de la sección.
+
+Solo Dirección puede consultar o cambiar la configuración mediante `GET` y `PATCH /api/sections/{id}/roster-order/`. `GET` devuelve `{mode, version, students: [{id, name, nie}]}`; `id` identifica la matrícula, no al estudiante. `PATCH` requiere `mode` (`name`, `nie` o `manual`) y `version`. Para `manual`, también requiere `enrollments`, con cada matrícula activa de la sección exactamente una vez. Un orden concurrente devuelve `409` para evitar sobrescrituras. Las matrículas sin una posición guardada aparecen al final en orden alfabético.

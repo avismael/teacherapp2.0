@@ -75,6 +75,11 @@ class CatalogPermission(RolePermission):
     write_roles = COORDINATION_ROLES
 
 
+class RosterOrderPermission(RolePermission):
+    read_roles = (ROLE_DIRECTOR,)
+    write_roles = (ROLE_DIRECTOR,)
+
+
 class EnrollmentPermission(RolePermission):
     read_roles = ROLE_NAMES
     write_roles = (*COORDINATION_ROLES, ROLE_SECRETARY)

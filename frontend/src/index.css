@@ -1533,3 +1533,9 @@
   .form-dialog-actions > button { flex: 1 1 100%; }
   .search-combobox-results { max-height: 34dvh; }
 }
+
+.section-intro-aside { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.section-intro-aside > p { max-width: 560px; color: var(--muted-foreground); font-size: 12px; line-height: 1.7; }
+@media (max-width: 640px) {
+  .section-intro-aside { justify-content: flex-start; }
+}

@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from rest_framework import serializers
 
 from core.deletion import deletion_blockers
@@ -28,6 +29,7 @@ from core.models import (
     Subject,
 )
 from core.permissions import ROLE_TEACHER
+from core.roster_order import ordered_section_roster
 
 User = get_user_model()
 
@@ -93,6 +95,13 @@ class SectionSerializer(serializers.ModelSerializer):
         if not obj.lead_teacher:
             return ""
         return obj.lead_teacher.get_full_name() or obj.lead_teacher.get_username()
+
+    def update(self, instance, validated_data):
+        # Catalog edits must never write the dedicated roster configuration back.
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save(update_fields=validated_data.keys())
+        return instance
 
     def validate(self, attrs):
         year = attrs.get("academic_year", getattr(self.instance, "academic_year", None))
@@ -172,6 +181,15 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "section_name",
         ]
         validators = []
+
+    def update(self, instance, validated_data):
+        section = validated_data.get("section")
+        student = validated_data.get("student")
+        if (section is not None and section.pk != instance.section_id) or (
+            student is not None and student.pk != instance.student_id
+        ):
+            validated_data["roster_position"] = None
+        return super().update(instance, validated_data)
 
     def validate(self, attrs):
         student = attrs.get("student", getattr(self.instance, "student", None))
@@ -439,20 +457,10 @@ class AttendanceSessionSerializer(serializers.ModelSerializer):
 
     def get_entries(self, obj):
         details = {entry.enrollment_id: entry for entry in obj.attendance_entries.all()}
-        active = list(
-            obj.section.enrollments.filter(status=Enrollment.STATUS_ACTIVE).select_related(
-                "student"
-            )
-        )
-        active_ids = {enrollment.pk for enrollment in active}
-        historical = [
-            entry.enrollment
-            for enrollment_id, entry in details.items()
-            if enrollment_id not in active_ids
-        ]
-        enrollments = sorted(
-            [*active, *historical],
-            key=lambda item: (item.student.last_name, item.student.first_name, item.pk),
+        enrollments = ordered_section_roster(
+            Enrollment.objects.filter(
+                Q(section_id=obj.section_id, status=Enrollment.STATUS_ACTIVE) | Q(pk__in=details)
+            ).select_related("student")
         )
         return [
             {

@@ -8,6 +8,7 @@ import { FormDialog } from '@/components/ui/form-dialog'
 import { SearchCombobox } from '@/components/ui/search-combobox'
 import { AdminError, AdminLoading, AdminPage, describeError, loadResource, useLoader } from './shared'
 import { EnrollmentStatus } from './panels'
+import { SectionRoster } from './section-roster'
 import { api } from '@/lib/api'
 import { useDebounced } from '@/lib/use-debounced'
 import type { AcademicYear, Enrollment, Paginated, Permissions, Section, Student } from '@/types'
@@ -257,6 +258,7 @@ function TransferControl({ enrollment, sections, onSaved }: {
 }
 
 export function EnrollmentsPage({ permissions }: { permissions: Permissions }) {
+  const [rosterSection, setRosterSection] = useState<Section | null>(null)
   const catalog = useLoader(useCallback(async () => {
     const [years, sections] = await Promise.all([
       loadResource<AcademicYear>('academic-years/'),
@@ -298,11 +300,19 @@ export function EnrollmentsPage({ permissions }: { permissions: Permissions }) {
     setAttempt(value => value + 1)
   }
 
+  if (rosterSection) return <SectionRoster
+    section={rosterSection}
+    canImport={permissions.manage_enrollments}
+    onBack={() => { setRosterSection(null); refresh() }}
+    backLabel="Volver a matrículas"
+  />
+
   if (catalog.state.kind === 'loading') return <AdminPage kicker="Administración académica" title="Matrículas" description="Matricula por NIE o nombre y conserva el historial al trasladar."><AdminLoading message="Cargando matrículas…" /></AdminPage>
   if (catalog.state.kind === 'error') return <AdminPage kicker="Administración académica" title="Matrículas" description="Matricula por NIE o nombre y conserva el historial al trasladar."><AdminError message={catalog.state.message} onRetry={catalog.reload} /></AdminPage>
 
   const { years, sections } = catalog.state.data
   const filteredSections = sections.filter(item => !yearFilter || item.academic_year === Number(yearFilter))
+  const selectedSection = filteredSections.find(item => String(item.id) === sectionFilter)
 
   return <AdminPage
     kicker="Administración académica"
@@ -319,6 +329,13 @@ export function EnrollmentsPage({ permissions }: { permissions: Permissions }) {
         <div className="field"><label htmlFor="enrollment-section">Sección</label><select id="enrollment-section" value={sectionFilter} onChange={event => { setSectionFilter(event.target.value); setPage(1) }}><option value="">Todas</option>{filteredSections.map(item => <option key={item.id} value={item.id}>{item.grade} {item.name}</option>)}</select></div>
         <div className="field"><label htmlFor="enrollment-status">Estado</label><select id="enrollment-status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setPage(1) }}><option value="">Todos</option><option value="active">Activas</option><option value="withdrawn">Retiradas</option></select></div>
       </div>
+      {permissions.manage_enrollments && <div className="kanban-controls">
+        <Button variant="outline" disabled={!selectedSection}
+          onClick={() => { if (selectedSection) setRosterSection(selectedSection) }}>
+          Ver nómina e importar CSV
+        </Button>
+        {!selectedSection && <span>Selecciona una sección para ver su nómina o importar un CSV.</span>}
+      </div>}
       {listError && <Alert variant="danger" className="alert-spaced">{listError}</Alert>}
       {!list && !listError && <p role="status">Cargando matrículas…</p>}
       {list && list.results.length === 0 && <p className="record-empty">No hay matrículas con estos filtros.</p>}

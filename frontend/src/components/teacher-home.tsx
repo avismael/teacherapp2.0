@@ -311,6 +311,19 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
   )
 }
 
+async function loadAssignmentRoster(assignment: number): Promise<Enrollment[]> {
+  const path = `assignments/${assignment}/roster/`
+  const first = listPath(path)
+  const students: Enrollment[] = []
+  for (let pageNumber = 1; ; pageNumber++) {
+    const page = await api.get<Paginated<Enrollment>>(
+      pageNumber === 1 ? first : `${first}&page=${pageNumber}`,
+    )
+    students.push(...page.results)
+    if (!page.next) return students
+  }
+}
+
 function RosterView({ assignment, onBack }: { assignment: Assignment; onBack: () => void }) {
   const [state, setState] = useState<RequestState<Enrollment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -318,8 +331,8 @@ function RosterView({ assignment, onBack }: { assignment: Assignment; onBack: ()
   useEffect(() => {
     let active = true
     setState({ kind: 'loading' })
-    api.get<Paginated<Enrollment>>(listPath(`assignments/${assignment.id}/roster/`))
-      .then(page => { if (active) setState({ kind: 'ready', data: page.results }) })
+    loadAssignmentRoster(assignment.id)
+      .then(roster => { if (active) setState({ kind: 'ready', data: roster }) })
       .catch(cause => { if (active) setState({ kind: 'error', message: describeError(cause) }) })
     return () => { active = false }
   }, [assignment.id, attempt])
@@ -494,20 +507,20 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
     setSaveResult('idle')
     setSaveMessage('')
     Promise.all([
-      api.get<Paginated<Enrollment>>(listPath(`assignments/${assignment.id}/roster/`)),
+      loadAssignmentRoster(assignment.id),
       api.get<Paginated<AcademicYear>>(listPath('academic-years/')),
       api.get<Paginated<AttendanceSession> | AttendanceSession[]>(attendancePath(assignment.id, date, shift)),
     ])
-      .then(([rosterPage, yearsPage, sessionsPage]) => {
+      .then(([roster, yearsPage, sessionsPage]) => {
         if (!active) return
         const session = asSessionPage(sessionsPage)[0] ?? null
-        const nextDraft = draftFrom(rosterPage.results, session)
+        const nextDraft = draftFrom(roster, session)
         setDraft(nextDraft)
         setBaseline(nextDraft)
         setState({
           kind: 'ready',
           data: {
-            roster: rosterPage.results,
+            roster,
             year: yearsPage.results.find(item => item.id === assignment.academic_year),
             session,
           },
@@ -1168,12 +1181,12 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
     setSaveMessage('')
     Promise.all([
       api.get<Paginated<Period>>(periodsPath(assignment.id)),
-      api.get<Paginated<Enrollment>>(listPath(`assignments/${assignment.id}/roster/`)),
+      loadAssignmentRoster(assignment.id),
       api.get<AssignmentResults>(`assignments/${assignment.id}/results/`),
     ])
-      .then(([periodsPage, rosterPage, results]) => {
+      .then(([periodsPage, roster, results]) => {
         if (!active) return
-        setBaseState({ kind: 'ready', data: { periods: periodsPage.results, roster: rosterPage.results } })
+        setBaseState({ kind: 'ready', data: { periods: periodsPage.results, roster } })
         setResultsState({ kind: 'ready', data: results })
       })
       .catch(cause => {
@@ -2919,6 +2932,12 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
     if (original >= 6) return []
     return [{ student, original }]
   })
+  const eligibleIds = new Set(eligible.map(item => item.student.id))
+  const positions = new Map(roster.map((student, index) => [student.id, index]))
+  const ineligible = recoveries.filter(row => !eligibleIds.has(row.enrollment)).sort(
+    (left, right) => (positions.get(left.enrollment) ?? roster.length)
+      - (positions.get(right.enrollment) ?? roster.length),
+  )
 
   async function saveRecovery(enrollment: number) {
     if (closed) return
@@ -2943,8 +2962,9 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
       const saved = existing
         ? await api.patch<Recovery>(`recoveries/${existing.id}/`, { value })
         : await api.post<Recovery>('recoveries/', { period: period.id, enrollment, value })
-      setRecoveries(current => [...current.filter(item => item.enrollment !== enrollment), saved]
-        .sort((a, b) => a.student_name.localeCompare(b.student_name)))
+      setRecoveries(current => current.some(item => item.enrollment === enrollment)
+        ? current.map(item => item.enrollment === enrollment ? saved : item)
+        : [...current, saved])
       setValues(current => ({ ...current, [enrollment]: formatGrade(saved.value) }))
       setSaveResult('saved')
       setSaveMessage('Recuperación guardada. La nota original se conserva; el tope de 6.00 se aplica solo si mejora el subtotal.')
@@ -2974,7 +2994,7 @@ function RecoveryPanel({ period, evaluations, grades, roster, closed, onChanged,
       {listState.kind === 'ready' && eligible.length === 0 && (
         <p className="record-empty">Nadie es elegible: no hay subtotales menores que 6.00 en este período.</p>
       )}
-      {listState.kind === 'ready' && recoveries.filter(row => !eligible.some(item => item.student.id === row.enrollment)).map(row => <div className="recovery-row" key={row.id}>
+      {listState.kind === 'ready' && ineligible.map(row => <div className="recovery-row" key={row.id}>
         <div><strong>{row.student_name}</strong><p>Recuperación guardada: {formatGrade(row.value)}. Actualmente no es elegible; la original se conserva.</p></div>
         <ConfirmDelete label={`recuperación de ${row.student_name}`} disabled={saving !== null || closed} onDelete={() => api.delete(`recoveries/${row.id}/`)} onDeleted={() => { setAttempt(a => a + 1); onChanged() }} />
       </div>)}
