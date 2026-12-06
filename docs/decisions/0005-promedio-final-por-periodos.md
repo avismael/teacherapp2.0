@@ -1,35 +1,35 @@
-# ADR 0005 — Promedio final por períodos evaluados
+# ADR 0005 — PF con períodos pendientes en 0.00
 
-Estado: **aprobada por el usuario el 2026-12-04**. Sustituye la configuración fija de períodos que introdujo la regla de calificación anterior.
+Estado: **aprobada por el usuario el 2026-12-05**. Sustituye tanto la configuración fija de períodos como la decisión transitoria de separar una final parcial y un promedio preliminar.
 
 ## Contexto
 
-El sistema salvadoreño no tiene una cantidad única de períodos evaluativos: la **educación básica** (primer ciclo 1°–3°, segundo 4°–6° y tercer ciclo 7°–9°) trabaja con **tres trimestres**, mientras el **bachillerato** trabaja con **cuatro períodos**. Un mismo centro suele tener ambos niveles, así que una cantidad institucional fija deja mal calculado a uno de los dos: con 4 configurado, toda la básica queda pendiente; con 3, todo el bachillerato.
+El sistema salvadoreño no tiene una cantidad única de períodos evaluativos: la **educación básica** (primer ciclo 1°–3°, segundo 4°–6° y tercer ciclo 7°–9°) trabaja con **tres trimestres**, mientras el **bachillerato** trabaja con **cuatro períodos**. Un mismo centro suele tener ambos niveles, así que una cantidad institucional fija deja mal calculado a uno de los dos.
 
-La configuración anterior vivía en un único `GradingRule.total_periods` del centro y exigía que la cantidad de períodos cargados coincidiera exactamente con ese número.
+La primera adaptación eliminó `GradingRule.total_periods` y mostró dos resultados cuando faltaban períodos: una final calculada solo con los períodos evaluados y una proyección que contaba los pendientes como 0.00. En la tabla esa combinación resultó confusa: podía mostrar una nota parcial alta junto a un estado de aprobación que todavía no era real.
 
 ## Decisión
 
 - **No hay cantidad de períodos configurada por la institución.** Se elimina `total_periods` del modelo, de la API y de la interfaz.
-- El denominador de la nota final de la materia son **los períodos que el docente crea** en cada asignación.
-- `final = Σ(totales de período con valor) / cantidad de períodos con valor`. Los períodos **sin total** se excluyen del numerador y del denominador: **no bloquean la nota final**.
-- Si **ningún** período tiene total, la final queda **pendiente** (`null`).
-- El **veredicto visible** (Aprobado / No aprobado / Reprobado) se calcula con el **peor caso** mientras quede algún período pendiente: manda el promedio que cuenta los pendientes como `0.00`. Así nadie figura como aprobado cuando todavía puede reprobar. Con todos los períodos evaluados el veredicto sale de la final oficial.
-- Cuando hay períodos pendientes se expone además un **promedio preliminar**: suma los totales existentes, cuenta los períodos pendientes como `0.00` y divide entre **todos** los períodos. Es informativo, se muestra junto a la final con la etiqueta «con pendientes en 0.00» y no reemplaza la final oficial. Aparece siempre que quede al menos un período pendiente, aunque la final ya exista; con todos los períodos evaluados desaparece.
+- El denominador del **PF (Promedio Final)** son todos los períodos que el docente crea en cada asignación.
+- `PF = Σ(totales de período, sustituyendo cada pendiente por 0.00) / cantidad total de períodos creados`.
+- Si existen períodos pero todos están pendientes, el PF es `0.00` y el estado es **No aprobado/Reprobado**.
+- Si el docente todavía no creó ningún período, el PF queda pendiente (`null`) porque no existe denominador.
+- Hay un único resultado y un único veredicto: `passed = PF >= 6.00`. Se eliminan la final parcial, el promedio preliminar y `state_passed`.
+- En la tabla y las exportaciones la columna se llama **PF**. Un total de período pendiente se muestra como **0.00**; la columna **Pendientes** conserva el nombre del período faltante para distinguirlo de una nota real de cero.
 
 ## Invariantes
 
-- **Pendiente no es cero en la final oficial**: un período pendiente se sigue mostrando como «Pendiente» y la final oficial nunca lo cuenta como 0. El único lugar donde cuenta como 0 es el promedio preliminar, visible y etiquetado como tal.
-- No cambian: total de período `Σ(nota × peso)/100` con pesos que suman exactamente 100 y todas las notas cargadas; recuperación elegible bajo 6.00 y topada en 6.00; redondeo **solo** en la final, 2 decimales, mitad hacia arriba; aprobado = final ≥ 6.00 (informativo).
+- Una **nota de evaluación** ausente sigue almacenándose como `null`; no se escribe un cero falso en la base de datos. El 0.00 se aplica al total pendiente al calcular y presentar el PF.
+- No cambian: total de período `Σ(nota × peso)/100` con pesos que suman exactamente 100 y todas las notas cargadas; recuperación elegible bajo 6.00 y topada en 6.00; redondeo **solo** en el PF, 2 decimales, mitad hacia arriba; aprobado = PF ≥ 6.00 (informativo).
 - Conviven básica y bachillerato en el mismo centro **sin configuración**: cada materia cuenta sus propios períodos.
-- Un docente que crea un período de más cambia el denominador de su propia materia; eso es visible en su cálculo y no afecta a otras materias.
+- Un docente que crea un período de más cambia el denominador de su propia materia; eso es visible en el PF y no afecta a otras materias.
 
 ## Consecuencias
 
 - Migración `core.0020_remove_grading_rule_total_periods` elimina el campo. La `0019`, ya aplicada, se conserva intacta en el historial.
 - Se retira el endpoint `grading-rule/` y el control «Total de períodos» de la configuración de reportes.
-- Las notas finales **se recalculan con la regla nueva** en toda consulta: no hay recálculo histórico silencioso ni versionado nuevo, porque la final siempre fue derivada y no almacenada.
+- Los PF se recalculan con la regla nueva en toda consulta: no hay migración de datos porque el resultado es derivado y no se almacena.
+- Resultados, reporte por asignación, consolidado por sección, CSV, Markdown, Excel y PDF usan el mismo PF.
 - Los cierres de período (E5) no cambian: siguen bloqueando la edición de notas y rúbricas del período cerrado.
-- El veredicto por peor caso atraviesa interfaz, CSV y Markdown: una fila con períodos pendientes puede decir «Reprobado» aunque su nota parcial esté sobre 6.00, y la columna de pendientes explica por qué.
-- El promedio preliminar es una ayuda de seguimiento: permite ver que un alumno va reprobando aunque falten períodos por cerrar.
-- Riesgo asumido y aprobado: un alumno con menos períodos evaluados obtiene final antes que con la regla anterior. Para que un período cuente, sus notas deben estar completas y sus pesos sumar 100.
+- Riesgo asumido y aprobado: un estudiante puede figurar temporalmente con PF 0.00 o reprobado mientras tenga períodos sin completar. La columna Pendientes explica qué falta.

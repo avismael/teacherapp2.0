@@ -544,30 +544,30 @@ def _markdown_notes(report):
             for index, period in enumerate(student["periods"]):
                 lines.append(
                     f"- {report['periods'][index]['name']}: "
-                    f"{period['total'] if period['total'] is not None else 'Pendiente'}"
+                    f"{period['total'] if period['total'] is not None else '0.00'}"
                 )
             lines.append(
-                f"- Final: {student['final'] if student['final'] is not None else 'Pendiente'}"
+                f"- PF: {student['final'] if student['final'] is not None else 'Pendiente'}"
             )
             return lines
         periods = report["periods"]
         lines = [
             "| NIE | Estudiante | "
             + " | ".join(item["name"] for item in periods)
-            + " | Final | Estado |"
+            + " | PF | Estado |"
         ]
         lines.append("|" + "---|" * (len(periods) + 4))
         for student in report["students"]:
             values = {item["period_id"]: item["total"] for item in student["periods"]}
             state = (
                 "Pendiente"
-                if student["state_passed"] is None
-                else ("Aprobado" if student["state_passed"] else "Reprobado")
+                if student["passed"] is None
+                else ("Aprobado" if student["passed"] else "Reprobado")
             )
             lines.append(
                 f"| {student['student_nie']} | {student['student_name']} | "
                 + " | ".join(
-                    "—" if values[item["id"]] is None else str(values[item["id"]])
+                    "0.00" if values[item["id"]] is None else str(values[item["id"]])
                     for item in periods
                 )
                 + f" | {student['final'] if student['final'] is not None else '—'} | {state} |"
@@ -664,26 +664,29 @@ def _notes_rows(report):
                         report["periods"][index]["name"],
                         period["raw"],
                         period["recovery"],
-                        period["total"],
+                        period["total"] if period["total"] is not None else Decimal("0.00"),
                         "Sí" if period["pending"] else "No",
                     ]
                 )
             return headers, rows
         periods = report["periods"]
-        headers = ["NIE", "Estudiante", *[item["name"] for item in periods], "Final", "Estado"]
+        headers = ["NIE", "Estudiante", *[item["name"] for item in periods], "PF", "Estado"]
         rows = []
         for student in report["students"]:
             values = {item["period_id"]: item["total"] for item in student["periods"]}
             state = (
                 "Pendiente"
-                if student["state_passed"] is None
-                else ("Aprobado" if student["state_passed"] else "Reprobado")
+                if student["passed"] is None
+                else ("Aprobado" if student["passed"] else "Reprobado")
             )
             rows.append(
                 [
                     student["student_nie"],
                     student["student_name"],
-                    *[values[item["id"]] for item in periods],
+                    *[
+                        values[item["id"]] if values[item["id"]] is not None else Decimal("0.00")
+                        for item in periods
+                    ],
                     student["final"],
                     state,
                 ]
@@ -695,7 +698,7 @@ def _notes_rows(report):
         student = report["students"][0] if report["students"] else None
         if not student:
             return [], []
-        headers = ["Materia", "Nota final"]
+        headers = ["Materia", "PF"]
         rows = [
             [assignment["subject_name"], student["finals"].get(str(assignment["id"]))]
             for assignment in assignments
@@ -1138,12 +1141,10 @@ def export_pdf(report, config):
                     summary_lines.append(f"Estudiantes: {len(report['students'])}")
                 elif report["students"] and "final" in report["students"][0]:
                     final = report["students"][0]["final"]
-                    summary_lines.append(
-                        f"Nota final: {final if final is not None else 'Pendiente'}"
-                    )
+                    summary_lines.append(f"PF: {final if final is not None else 'Pendiente'}")
                 if report.get("passing_grade") is not None:
                     summary_lines.append(f"Nota mínima de aprobación: {report['passing_grade']}")
-                summary_lines.append("Pendiente indica que aún no hay una calificación definitiva.")
+                summary_lines.append("Cada período pendiente aporta 0.00 al PF.")
                 story.append(Paragraph("Resumen académico", styles["heading"]))
                 story.extend(Paragraph(escape(line), styles["body"]) for line in summary_lines)
                 story.append(Spacer(1, 4 * mm))

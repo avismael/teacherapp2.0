@@ -78,7 +78,7 @@ Cada bloque usa `type`: `header`, `logo`, `summary`, `roster`, `details`, `text`
 - **PDF:** encabezado institucional, contexto, tablas paginadas, firmas y pie según bloques. Orientación vertical/horizontal.
 - **Markdown:** títulos, contexto, resumen y tablas.
 - **Excel (`xlsx`):** hojas Resumen y Datos, encabezados estilizados, filtros, panel congelado y NIE como texto.
-- **CSV:** la columna `estado` usa el veredicto por peor caso: con períodos pendientes refleja el promedio que los cuenta como `0.00`, no la nota parcial. Las columnas del contrato anterior se conservan.
+- **CSV:** la columna del promedio se llama `PF`; cada período pendiente se exporta como `0.00` y `estado` sale directamente de PF. Markdown, Excel y PDF aplican la misma presentación.
 
 Los justificantes se reportan por estado; las imágenes no se incrustan en los reportes generales por defecto.
 

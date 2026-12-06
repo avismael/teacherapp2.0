@@ -88,57 +88,21 @@ def assignment_final(
     passing_grade=DEFAULT_PASSING_GRADE,
     decimal_places=DEFAULT_DECIMAL_PLACES,
 ):
-    """Promedia los totales de los períodos evaluados y redondea solo aquí.
+    """Calcula el PF contando cada período pendiente como 0.00.
 
-    `period_totals` es un iterable de `Decimal | None`. Los períodos sin total
-    (`None`) se excluyen del numerador y del denominador: no bloquean la nota
-    final. Devuelve `(final, passed)` con el promedio redondeado a
-    `decimal_places` (mitad hacia arriba) y el resultado informativo de
-    aprobación, o `None` si ningún período tiene total.
-    """
-    totals = [Decimal(total) for total in period_totals if total is not None]
-    if not totals:
-        return None
-    average = sum(totals, Decimal("0")) / Decimal(len(totals))
-    final = quantize_places(average, decimal_places)
-    passed = final >= Decimal(passing_grade)
-    return final, passed
-
-
-def preliminary_final(
-    period_totals,
-    passing_grade=DEFAULT_PASSING_GRADE,
-    decimal_places=DEFAULT_DECIMAL_PLACES,
-):
-    """Promedio informativo que cuenta los períodos pendientes como 0.00.
-
-    `period_totals` es un iterable de `Decimal | None`. El denominador es la
-    cantidad de períodos existentes, incluidos los pendientes. Devuelve
-    `(preliminary, passed)` redondeado a `decimal_places`, o `None` cuando no
-    hay ningún período pendiente (la final ya es definitiva) o no hay períodos.
+    `period_totals` es un iterable de `Decimal | None`. Todo período existente
+    forma parte del denominador y cada `None` aporta 0.00 al numerador. Devuelve
+    `(final, passed)` con el promedio redondeado a `decimal_places` (mitad hacia
+    arriba), o `None` únicamente cuando el docente todavía no creó períodos.
     """
     totals = list(period_totals)
-    if not totals or all(total is not None for total in totals):
+    if not totals:
         return None
     valued = [Decimal(total) if total is not None else Decimal("0.00") for total in totals]
     average = sum(valued, Decimal("0")) / Decimal(len(valued))
-    preliminary = quantize_places(average, decimal_places)
-    return preliminary, preliminary >= Decimal(passing_grade)
-
-
-def effective_passed(final, passed, preliminary_passed):
-    """Veredicto que se muestra: con períodos pendientes manda el peor caso.
-
-    `passed` es el veredicto de la final oficial y `preliminary_passed` el del
-    promedio que cuenta los pendientes como 0.00. Cuando hay pendientes, el
-    veredicto visible es el peor caso, para no declarar aprobado a quien todavía
-    puede reprobar. Devuelve `None` cuando no hay veredicto.
-    """
-    if preliminary_passed is not None:
-        return preliminary_passed
-    if final is None:
-        return None
-    return passed
+    final = quantize_places(average, decimal_places)
+    passed = final >= Decimal(passing_grade)
+    return final, passed
 
 
 def validate_grade_value(

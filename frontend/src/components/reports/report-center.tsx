@@ -32,6 +32,8 @@ type PreviewState =
   | { kind: 'ready'; data: ReportDataResponse }
   | { kind: 'error'; message: string }
 
+const formatPf = (value: unknown) => Number(value).toFixed(2)
+
 const ACTIONS: { kind: ReportKind; label: string; short: string }[] = [
   { kind: 'notes_section', label: 'Notas de la sección', short: 'Notas de sección' },
   { kind: 'notes_individual', label: 'Notas individuales', short: 'Notas individuales' },
@@ -332,7 +334,7 @@ export function ReportPreview({ data }: { data: ReportDataResponse }) {
       <div className="roster-stat"><span>Permisos pendientes</span><strong>{String(summary.pending_permissions ?? 0)}</strong></div>
     </div>}
     {attendance && summary?.preliminary && <Alert variant="warning">Resultado preliminar: hay permisos o jornadas pendientes de justificar.</Alert>}
-    {!attendance && <p className="panel-note">Regla de calificación v{report.rule_version ?? '—'}. Los pendientes se muestran explícitamente.</p>}
+    {!attendance && <p className="panel-note">Regla de calificación v{report.rule_version ?? '—'}. Cada período pendiente se muestra y cuenta como 0.00 en el PF.</p>}
 
     {individual && report.student ? <ReportStudentTable student={report.student} kind={report.kind} periods={report.periods} assignments={report.assignments} /> : <ReportTable report={report} students={students} />}
     {!students.length && !report.student && <p className="record-empty">No hay estudiantes para este reporte.</p>}
@@ -353,24 +355,24 @@ function ReportStudentTable({ student, kind, periods, assignments }: {
   }
   if (periods) {
     return <table className="grade-table report-table"><thead><tr><th>Período</th><th>Subtotal</th><th>Recuperación</th><th>Total</th></tr></thead><tbody>
-      {(student.periods ?? []).map((item: Record<string, any>, index: number) => <tr key={index}><td>{periods[index]?.name}</td><td>{item.raw ?? '—'}</td><td>{item.recovery ?? '—'}</td><td>{item.total ?? 'Pendiente'}</td></tr>)}
+      {(student.periods ?? []).map((item: Record<string, any>, index: number) => <tr key={index}><td>{periods[index]?.name}</td><td>{item.raw ?? '—'}</td><td>{item.recovery ?? '—'}</td><td>{item.total == null ? '0.00' : formatPf(item.total)}</td></tr>) }
     </tbody></table>
   }
-  return <table className="grade-table report-table"><thead><tr><th>Materia</th><th>Nota final</th></tr></thead><tbody>
-    {(assignments ?? []).map(item => <tr key={item.id}><td>{item.subject_name}</td><td>{student.finals?.[String(item.id)] ?? 'Pendiente'}</td></tr>)}
+  return <table className="grade-table report-table"><thead><tr><th>Materia</th><th>PF</th></tr></thead><tbody>
+    {(assignments ?? []).map(item => { const value = student.finals?.[String(item.id)]; return <tr key={item.id}><td>{item.subject_name}</td><td>{value == null ? 'Pendiente' : formatPf(value)}</td></tr> })}
   </tbody></table>
 }
 
 function ReportTable({ report, students }: { report: ReportDataResponse['report']; students: Record<string, any>[] }) {
   if (report.kind.startsWith('notes')) {
-    if (report.periods) return <div className="grade-table-wrap"><table className="grade-table report-table"><thead><tr><th>NIE</th><th>Estudiante</th>{report.periods.map(period => <th key={period.id}>{period.name}</th>)}<th>Final</th><th>Estado</th></tr></thead><tbody>
+    if (report.periods) return <div className="grade-table-wrap"><table className="grade-table report-table"><thead><tr><th>NIE</th><th>Estudiante</th>{report.periods.map(period => <th key={period.id}>{period.name}</th>)}<th>PF</th><th>Estado</th></tr></thead><tbody>
       {students.map((student: Record<string, any>) => {
         const values = Object.fromEntries((student.periods ?? []).map((item: Record<string, any>) => [String(item.period_id), item.total]))
-        return <tr key={student.enrollment}><td>{student.student_nie}</td><td>{student.student_name}</td>{report.periods!.map(period => <td key={period.id}>{values[String(period.id)] ?? 'Pendiente'}</td>)}<td>{student.final ?? 'Pendiente'}</td><td>{student.final == null ? 'Pendiente' : student.passed ? 'Aprobado' : 'Reprobado'}</td></tr>
+        return <tr key={student.enrollment}><td>{student.student_nie}</td><td>{student.student_name}</td>{report.periods!.map(period => { const value = values[String(period.id)]; return <td key={period.id}>{value == null ? '0.00' : formatPf(value)}</td> })}<td>{student.final == null ? 'Pendiente' : formatPf(student.final)}</td><td>{student.final == null ? 'Pendiente' : student.passed ? 'Aprobado' : 'Reprobado'}</td></tr>
       })}
     </tbody></table></div>
     return <div className="grade-table-wrap"><table className="grade-table report-table"><thead><tr><th>NIE</th><th>Estudiante</th>{(report.assignments ?? []).map(item => <th key={item.id}>{item.subject_name}</th>)}<th>Estado</th></tr></thead><tbody>
-      {students.map((student: Record<string, any>) => <tr key={student.enrollment}><td>{student.student_nie}</td><td>{student.student_name}</td>{(report.assignments ?? []).map(item => <td key={item.id}>{student.finals?.[String(item.id)] ?? 'Pendiente'}</td>)}<td>{student.pending ? 'Pendiente' : 'Con notas'}</td></tr>)}
+      {students.map((student: Record<string, any>) => <tr key={student.enrollment}><td>{student.student_nie}</td><td>{student.student_name}</td>{(report.assignments ?? []).map(item => { const value = student.finals?.[String(item.id)]; return <td key={item.id}>{value == null ? 'Pendiente' : formatPf(value)}</td> })}<td>{student.pending ? 'Pendiente' : 'Con notas'}</td></tr>)}
     </tbody></table></div>
   }
   return <div className="grade-table-wrap"><table className="grade-table report-table"><thead><tr><th>NIE</th><th>Estudiante</th><th>Presente</th><th>Ausente</th><th>Permiso</th><th>Escape</th><th>Pendiente</th><th>Asistencia</th></tr></thead><tbody>

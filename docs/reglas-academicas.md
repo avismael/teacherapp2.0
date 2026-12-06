@@ -24,12 +24,12 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 ## Notas E3 aprobada
 
 - Escala **0.00 a 10.00**, con **2 decimales**; nota mínima de aprobación **6.00**.
-- La nota ausente/pendiente se representa sin valor (`null`) y **no equivale a cero**; nunca se materializa como un resultado.
+- La nota de una evaluación ausente/pendiente se almacena sin valor (`null`); no se escribe un cero falso. Al calcular y presentar el PF, un período cuyo total sigue pendiente aporta **0.00**.
 - Períodos evaluativos **por materia** (una asignación), con nombre y fechas opcionales.
 - Cada período contiene evaluaciones con **peso (ponderación)** en porcentaje. La suma no puede superar 100%; un período solo publica totales cuando sus pesos suman exactamente 100%.
-- Nota del período = suma de `nota × peso / 100`, y solo se calcula si **todas** las evaluaciones del período tienen nota; si falta alguna, el período queda pendiente. La **nota final de la materia** es la suma de los totales de período dividida entre la cantidad de períodos que **ya tienen total**; un período pendiente no la bloquea. Si ningún período tiene total, la final queda pendiente. No hay un número de períodos fijado por la institución: cuenta lo que el docente creó.
-- Redondeo **solo al total final**, a 2 decimales, **mitad hacia arriba**; los subtotales intermedios se conservan con precisión completa.
-- Aprobado = total final `>= 6.00` (informativo en E3; no es publicación oficial).
+- Nota del período = suma de `nota × peso / 100`, y solo se calcula si **todas** las evaluaciones del período tienen nota; si falta alguna, el período queda pendiente. El **PF (Promedio Final)** es la suma de los totales de período, sustituyendo cada pendiente por 0.00, dividida entre todos los períodos creados. Si existen períodos pero todos están pendientes, PF = 0.00; sin períodos creados, PF queda pendiente. No hay un número de períodos fijado por la institución.
+- Redondeo **solo al PF**, a 2 decimales, **mitad hacia arriba**; los subtotales intermedios se conservan con precisión completa.
+- Aprobado = PF `>= 6.00` (informativo en E3; no es publicación oficial).
 - La regla se identifica por **versión** (`GradingRule` v1); cambios posteriores no recalculan historia silenciosamente (a completar con cierres en E5).
 
 ## Rúbricas, recuperación y CSV E4 aprobada
@@ -44,7 +44,7 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 - El **cierre** es por **período de una materia** (asignación + período). Bloquea toda escritura de notas, recuperación, rúbricas y CSV de ese período; la asistencia (por sección y fecha) queda en su propio módulo y no se bloquea aquí.
 - No se puede cerrar un período incompleto: exige al menos una evaluación, pesos que sumen exactamente 100% y ninguna nota pendiente en las matrículas activas. Un cierre incompleto se rechaza.
 - **El docente** puede cerrar y reabrir los períodos de **sus** asignaciones; dirección/subdirección también. Reabrir exige un **motivo** y queda auditado (autor, fecha y motivo). No se modifica un período cerrado sin esa trazabilidad.
-- **Reportes**: por asignación + período (estudiantes, total de período con recuperación, nota final, aprobado y pendientes) y consolidado por sección (matriz estudiantes × materias), con exportación CSV y vista imprimible. Distinguen pendientes y solo muestran el ámbito permitido.
+- **Reportes**: por asignación + período (estudiantes, total de período con recuperación, PF, aprobado y pendientes) y consolidado por sección (matriz estudiantes × materias), con exportación CSV y vista imprimible. Un período pendiente se presenta como 0.00 y la columna Pendientes identifica cuál falta.
 - La **asistencia** no aparece en los reportes de notas ni afecta la nota en E5.
 
 ## Decisiones pendientes
@@ -58,7 +58,7 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 
 ## Invariantes propuestos
 
-- Nota ausente no equivale a cero; presentar estado pendiente sin inventar un resultado.
+- La ausencia de una nota de evaluación se conserva como `null`; el PF aplica 0.00 al período pendiente sin alterar el dato fuente.
 - Guardar valores originales y versión de la regla; cambios posteriores no recalculan historia silenciosamente.
 - Calcular con aritmética decimal y probar casos de frontera una vez aprobadas las fórmulas.
 - Cerrar impide modificaciones académicas del ámbito cerrado salvo reapertura autorizada y auditada.

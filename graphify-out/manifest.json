@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "backend/core/api.py": {
-    "mtime": 1796528403.3328862,
-    "seen": 1796529872.3986526,
-    "ast_hash": "230a5893bf465cfec42e7a4849c5549d",
+    "mtime": 1796535070.5242708,
+    "seen": 1796535317.3976204,
+    "ast_hash": "ba682c403ce12ce21d917b6cd1806c18",
     "semantic_hash": ""
   },
   "backend/core/apps.py": {
@@ -114,8 +114,8 @@
     "semantic_hash": ""
   },
   "backend/core/models.py": {
-    "mtime": 1796528384.6038215,
-    "seen": 1796529872.3988216,
+    "mtime": 1796531538.5696332,
+    "seen": 1796531663.0129383,
     "ast_hash": "8f39d214de82eaf273a00bf392961b72",
     "semantic_hash": ""
   },
@@ -156,8 +156,8 @@
     "semantic_hash": ""
   },
   "backend/core/urls.py": {
-    "mtime": 1796528384.60666,
-    "seen": 1796529872.39893,
+    "mtime": 1796531538.5706334,
+    "seen": 1796531663.013017,
     "ast_hash": "cb86af4889525ec7773f935ce5fc7652",
     "semantic_hash": ""
   },
@@ -240,15 +240,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/teacher-home.test.tsx": {
-    "mtime": 1796415130.9913898,
-    "seen": 1796415159.5273027,
-    "ast_hash": "7c8244ea8c9b3b4d53932ee98d1e3e42",
+    "mtime": 1796535208.5757766,
+    "seen": 1796535317.39809,
+    "ast_hash": "bf0e2b5362b302b5f58699484d36d6d2",
     "semantic_hash": ""
   },
   "frontend/src/components/teacher-home.tsx": {
-    "mtime": 1796525575.3931072,
-    "seen": 1796525642.7276802,
-    "ast_hash": "36478874a4d863491d238de79a82bdad",
+    "mtime": 1796535082.0243132,
+    "seen": 1796535317.3980958,
+    "ast_hash": "1215053a10b82020d642b6c513b57930",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/badge.tsx": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "frontend/src/types.ts": {
-    "mtime": 1796417344.5479803,
-    "seen": 1796417620.142792,
-    "ast_hash": "9938f0f9b1bc4dd1259d83675338bf23",
+    "mtime": 1796535076.1862917,
+    "seen": 1796535317.3981621,
+    "ast_hash": "e8eec8e021f771e8857f731fc3b801e6",
     "semantic_hash": ""
   },
   "frontend/tsconfig.json": {
@@ -348,8 +348,8 @@
     "semantic_hash": ""
   },
   "docs/INDEX.md": {
-    "mtime": 1796528796.6904988,
-    "seen": 1796529872.3991752,
+    "mtime": 1796531538.5706334,
+    "seen": 1796531663.013244,
     "ast_hash": "bf9cf8445a1d5cb1e6bdb2089ade5ce9",
     "semantic_hash": ""
   },
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "docs/guia-docente.md": {
-    "mtime": 1796528788.8596554,
-    "seen": 1796529872.399329,
-    "ast_hash": "42b3d5c679cf60d38375fb1a74e32279",
+    "mtime": 1796534567.1483598,
+    "seen": 1796534730.1499858,
+    "ast_hash": "9cce9bd84d041339a7a7b628059e1697",
     "semantic_hash": ""
   },
   "docs/migracion.md": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "docs/modelo-datos.md": {
-    "mtime": 1793771978.3556762,
-    "seen": 1793772036.7533946,
-    "ast_hash": "336d3d5611948664a3d35e283e56bc8c",
+    "mtime": 1796534763.1641204,
+    "seen": 1796534951.5805862,
+    "ast_hash": "d49e476b8057e9880bb93de1c6a1ab17",
     "semantic_hash": ""
   },
   "docs/operacion.md": {
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "docs/reglas-academicas.md": {
-    "mtime": 1796528788.8583946,
-    "seen": 1796529872.399351,
-    "ast_hash": "fb1c52b3f99ccb1ae334902eef140264",
+    "mtime": 1796534552.524302,
+    "seen": 1796534730.1500273,
+    "ast_hash": "fd723afd7e5822cc2099353e4a5df29b",
     "semantic_hash": ""
   },
   "docs/requisitos.md": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "docs/tasks/E3.md": {
-    "mtime": 1796527285.0833986,
-    "seen": 1796527304.7582083,
-    "ast_hash": "c6a892000dd267477efcdeebef73dec8",
+    "mtime": 1796534772.1401546,
+    "seen": 1796534951.5806425,
+    "ast_hash": "41bfbb738a31181019cd886f7e26e624",
     "semantic_hash": ""
   },
   "docs/tasks/E4.md": {
@@ -606,9 +606,9 @@
     "semantic_hash": ""
   },
   "backend/core/grading.py": {
-    "mtime": 1796528384.6030293,
-    "seen": 1796529872.3987026,
-    "ast_hash": "7147ffa8c68da176cb0170ef6185580e",
+    "mtime": 1796534229.3719633,
+    "seen": 1796534730.148804,
+    "ast_hash": "e836605856cd6a6792b7d3c730f4c7b2",
     "semantic_hash": ""
   },
   "backend/core/migrations/0003_gradingrule_period_evaluation_grade_and_more.py": {
@@ -618,15 +618,15 @@
     "semantic_hash": ""
   },
   "backend/core/test_e3.py": {
-    "mtime": 1796528528.7920675,
-    "seen": 1796529872.3988843,
-    "ast_hash": "fd9262c5b6bac37a602013be5ee1ec29",
+    "mtime": 1796534844.3214283,
+    "seen": 1796534951.5800247,
+    "ast_hash": "d04a32c17b0b33da502ff254ded721f6",
     "semantic_hash": ""
   },
   "docs/api-e3.md": {
-    "mtime": 1796528788.8590496,
-    "seen": 1796529872.39926,
-    "ast_hash": "3fa35eff892eb1f648c7b02fbe029e70",
+    "mtime": 1796534898.749633,
+    "seen": 1796534951.5805037,
+    "ast_hash": "25c4c1bff844870b10b208d46929080f",
     "semantic_hash": ""
   },
   "backend/core/migrations/0004_rubric_rubriccriterion_rubricevaluation_rubriclevel_and_more.py": {
@@ -654,15 +654,15 @@
     "semantic_hash": ""
   },
   "backend/core/test_e5.py": {
-    "mtime": 1796529428.5607657,
-    "seen": 1796529872.3988936,
-    "ast_hash": "6075b6501017ee25655aa62286017b21",
+    "mtime": 1796535223.3898306,
+    "seen": 1796535317.3978462,
+    "ast_hash": "f94aec195733f1acd50debf11bda0339",
     "semantic_hash": ""
   },
   "docs/api-e5.md": {
-    "mtime": 1793541699.8975463,
-    "seen": 1793541713.306226,
-    "ast_hash": "67d99f67b689d4a16d32ac62437f9442",
+    "mtime": 1796535130.9304929,
+    "seen": 1796535317.3983307,
+    "ast_hash": "f43c6040441a393808dff060a6559f5e",
     "semantic_hash": ""
   },
   "backend/core/kanban.py": {
@@ -936,15 +936,15 @@
     "semantic_hash": ""
   },
   "backend/core/reporting.py": {
-    "mtime": 1796525575.3885703,
-    "seen": 1796525642.7273698,
-    "ast_hash": "49686371f760acc46333149897cb0a6c",
+    "mtime": 1796534463.6589458,
+    "seen": 1796534730.1490116,
+    "ast_hash": "13e50f2d9ec64137dc380e311f14ad69",
     "semantic_hash": ""
   },
   "backend/core/test_reports.py": {
-    "mtime": 1796415122.561454,
-    "seen": 1796415159.5271223,
-    "ast_hash": "fd1ea53dd98bccc037644ae32b5916c6",
+    "mtime": 1796535201.6747513,
+    "seen": 1796535317.3978677,
+    "ast_hash": "347d5bcffe333b1aa319e5a976df2347",
     "semantic_hash": ""
   },
   "frontend/src/components/reports/office-report-center.tsx": {
@@ -954,15 +954,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/reports/report-center.test.tsx": {
-    "mtime": 1796417344.5489802,
-    "seen": 1796417620.1427174,
-    "ast_hash": "6abe62b99a36c92612cb35db1d13ab8e",
+    "mtime": 1796534805.7782826,
+    "seen": 1796534951.5802405,
+    "ast_hash": "b41b77161b4eaf01c969ca2e61dbf0ae",
     "semantic_hash": ""
   },
   "frontend/src/components/reports/report-center.tsx": {
-    "mtime": 1796417377.1012108,
-    "seen": 1796417620.1427224,
-    "ast_hash": "592e9cb2aa09b7063c270d8a9290f898",
+    "mtime": 1796534799.4672587,
+    "seen": 1796534951.5802455,
+    "ast_hash": "88baeae591177398ed434dc27e8b45b0",
     "semantic_hash": ""
   },
   "frontend/src/components/reports/report-designer.tsx": {
@@ -972,9 +972,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/reports/report-settings-page.tsx": {
-    "mtime": 1796528590.1331897,
-    "seen": 1796529872.399084,
-    "ast_hash": "57924aa4871917048e3b912fcd750623",
+    "mtime": 1796534653.9106998,
+    "seen": 1796534730.1495557,
+    "ast_hash": "a531471857e518cbfa936e489edfc265",
     "semantic_hash": ""
   },
   "docs/acceptance/reportes.md": {
@@ -984,9 +984,9 @@
     "semantic_hash": ""
   },
   "docs/api-reportes.md": {
-    "mtime": 1796419464.2948384,
-    "seen": 1796419902.0173483,
-    "ast_hash": "e93b67f95c4aadf2ed676f24f9030b11",
+    "mtime": 1796534573.3513844,
+    "seen": 1796534730.149923,
+    "ast_hash": "fd6f58243ee45b73ff4c01dd5a5cd6d9",
     "semantic_hash": ""
   },
   "backend/core/migrations/0014_reportsettings_logo.py": {
@@ -1284,14 +1284,14 @@
     "semantic_hash": ""
   },
   "docs/acceptance/document-template-editor.md": {
-    "mtime": 1796422787.4211357,
-    "seen": 1796525483.9539924,
-    "ast_hash": "cd853cd462f10061b870b3e89a934b9c",
+    "mtime": 1796534668.5077565,
+    "seen": 1796534730.1498063,
+    "ast_hash": "028eee07282f31f963812e0bbc74161d",
     "semantic_hash": ""
   },
   "frontend/src/components/reports/report-settings-modal.tsx": {
-    "mtime": 1796528590.1340797,
-    "seen": 1796529872.399076,
+    "mtime": 1796531538.5727088,
+    "seen": 1796531663.0131435,
     "ast_hash": "0abba6c1faf36f3b3e042932151482cc",
     "semantic_hash": ""
   },
@@ -1320,21 +1320,21 @@
     "semantic_hash": ""
   },
   "backend/core/migrations/0020_remove_grading_rule_total_periods.py": {
-    "mtime": 1796528397.3701403,
-    "seen": 1796529872.398812,
+    "mtime": 1796531538.5686333,
+    "seen": 1796531663.0129306,
     "ast_hash": "74178a5f809c99a7557c2cba9031b694",
     "semantic_hash": ""
   },
   "docs/decisions/0005-promedio-final-por-periodos.md": {
-    "mtime": 1796528794.203719,
-    "seen": 1796529872.3993132,
-    "ast_hash": "543f6b2f17a446aa8f67c78b25d261c4",
+    "mtime": 1796534512.9571443,
+    "seen": 1796534730.1499634,
+    "ast_hash": "a618a0af75df61183ed225052bab198c",
     "semantic_hash": ""
   },
   "odd/tasks/promedio-final-por-periodos.md": {
-    "mtime": 1796529784.0955338,
-    "seen": 1796529872.3994153,
-    "ast_hash": "554f4916957271ce7e104c49d886cd72",
+    "mtime": 1796535278.4730308,
+    "seen": 1796535317.3984923,
+    "ast_hash": "92fd4b220a25855d2ef5bd3cdc83b4b3",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

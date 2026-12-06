@@ -75,6 +75,42 @@ describe('Centro de reportes', () => {
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/roster/'))).toBe(false)
   })
 
+  it('muestra PF y 0.00 para un período pendiente en notas', async () => {
+    const notesReport = {
+      kind: 'notes_section',
+      section: { id: 3, name: '1° A (2026)', academic_year_name: '2026' },
+      assignment: { id: 11, subject_name: 'Matemática' },
+      rule_version: 1,
+      periods: [{ id: 31, name: 'Trimestre 1' }, { id: 32, name: 'Trimestre 2' }],
+      students: [{
+        enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001',
+        periods: [
+          { period_id: 31, total: 8, pending: false },
+          { period_id: 32, total: null, pending: true },
+        ],
+        final: 4, passed: false,
+      }],
+      generated_at: '2026-10-31T12:00:00Z',
+    }
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/api/assignments/?page_size=100')) return json({ count: 1, next: null, previous: null, results: [assignment] })
+      if (url.includes('/api/report-settings/')) return json({ settings, blocks: {} })
+      if (url.includes('/api/report-templates/')) return json([])
+      if (url.includes('/api/reports/?')) return json({ report: notesReport, config, template: null, templates: [] })
+      throw new Error(`Solicitud inesperada: ${url}`)
+    }))
+    const user = userEvent.setup()
+    render(<ReportCenter userId={4} />)
+    await user.click(await screen.findByRole('button', { name: 'Notas de la sección' }))
+    await user.click(screen.getByRole('button', { name: 'Vista previa' }))
+
+    expect(await screen.findByRole('columnheader', { name: 'PF' })).toBeInTheDocument()
+    expect(screen.getByText('0.00')).toBeInTheDocument()
+    expect(screen.getByText('4.00')).toBeInTheDocument()
+    expect(screen.getByText('Reprobado')).toBeInTheDocument()
+  })
+
   it('abre el diseñador con opciones institucionales', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)

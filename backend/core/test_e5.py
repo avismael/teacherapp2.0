@@ -659,7 +659,7 @@ class ReportTests(E5Base):
         self.assertEqual(second["total"], 6.0)
         self.assertFalse(second["pending"])
 
-    def test_pending_period_is_explicit_and_does_not_zero_the_final(self):
+    def test_pending_period_is_explicit_and_counts_as_zero_in_pf(self):
         data = self.report().json()
         beto = self.student(data, self.enroll_a2)
         second = beto["periods"][1]
@@ -667,9 +667,8 @@ class ReportTests(E5Base):
         self.assertIsNone(second["recovery"])
         self.assertIsNone(second["total"])
         self.assertTrue(second["pending"])
-        # La final promedia solo los períodos con total (ADR 0005).
-        self.assertEqual(beto["final"], 7.0)
-        self.assertTrue(beto["passed"])
+        self.assertEqual(beto["final"], 3.5)
+        self.assertFalse(beto["passed"])
 
     def test_report_reconciles_with_results_endpoint(self):
         report_data = self.report().json()
@@ -698,11 +697,10 @@ class ReportTests(E5Base):
         lines = response.content.decode("utf-8").splitlines()
         self.assertEqual(
             lines[0],
-            "NIE,estudiante,Trimestre 1,Trimestre 2,final,estado",
+            "NIE,estudiante,Trimestre 1,Trimestre 2,PF,estado",
         )
         self.assertIn(f"{self.enroll_a.student.nie},Ana Álvarez,8.00,6.00,7.00,Aprobado", lines)
-        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,7.00,,7.00,Reprobado", lines)
-        self.assertIn(f"{self.enroll_a.student.nie},Ana Álvarez,8.00,6.00,7.00,Aprobado", lines)
+        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,7.00,0.00,3.50,Reprobado", lines)
 
     def test_report_csv_mitigates_formulas(self):
         self.enroll_a.student.first_name = "=Ana"
@@ -773,10 +771,12 @@ class SectionReportTests(E5Base):
         self.assertEqual(
             ana["finals"], {str(self.assignment_a2.pk): 6.0, str(self.assignment_a.pk): 8.0}
         )
+        self.assertEqual(ana["pending_assignments"], [])
         self.assertFalse(ana["pending"])
         self.assertEqual(
-            beto["finals"], {str(self.assignment_a2.pk): None, str(self.assignment_a.pk): 7.0}
+            beto["finals"], {str(self.assignment_a2.pk): 0.0, str(self.assignment_a.pk): 7.0}
         )
+        self.assertEqual(beto["pending_assignments"], [str(self.assignment_a2.pk)])
         self.assertTrue(beto["pending"])
 
     def test_teacher_only_sees_own_assignments(self):
@@ -809,7 +809,7 @@ class SectionReportTests(E5Base):
         lines = response.content.decode("utf-8").splitlines()
         self.assertEqual(lines[0], "NIE,estudiante,Ciencias E5,Matemática E5,estado")
         self.assertIn(f"{self.enroll_a.student.nie},Ana Álvarez,6.00,8.00,Aprobado", lines)
-        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,,7.00,Pendiente", lines)
+        self.assertIn(f"{self.enroll_a2.student.nie},Beto Benítez,0.00,7.00,Reprobado", lines)
 
     def test_section_csv_mitigates_formulas(self):
         self.enroll_a2.student.first_name = "@Beto"

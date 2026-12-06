@@ -1780,7 +1780,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
               <h3 id="results-heading">Resultados</h3>
               {resultsState.kind === 'ready' && <Badge variant="default">Regla v{resultsState.data.rule_version}</Badge>}
             </div>
-            <p className="resource-description">Subtotal por período (o «Pendiente») y nota final, ya con el efecto de la recuperación. Cuando hay recuperación se muestra su valor junto al subtotal. Se aprueba desde 6.00.</p>
+            <p className="resource-description">Subtotal por período y PF (Promedio Final), ya con el efecto de la recuperación. Un período pendiente se muestra y cuenta como 0.00 en el PF. Se aprueba desde 6.00.</p>
             {resultsState.kind === 'loading' && <LoadingPanel message="Calculando resultados…" />}
             {resultsState.kind === 'error' && (
               <ErrorPanel message={resultsState.message} onRetry={refreshResults} />
@@ -1799,7 +1799,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                     <tr>
                       <th scope="col">Estudiante</th>
                       {resultsState.data.periods.map(period => <th scope="col" key={period.id}>{period.name}</th>)}
-                      <th scope="col">Final</th>
+                      <th scope="col">PF</th>
                       <th scope="col">Aprobado</th>
                     </tr>
                   </thead>
@@ -1816,7 +1816,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                           return (
                             <td key={period.id} className={total == null ? 'grade-cell is-pending' : ''}>
                               {total == null ? (
-                                <span className="pending-label">Pendiente</span>
+                                <span className="pending-label">0.00</span>
                               ) : recovery != null ? (
                                 <span className="recovery-total">
                                   <strong>{formatGrade(total)}</strong>
@@ -1834,16 +1834,11 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                           ) : (
                             formatGrade(student.final)
                           )}
-                          {student.preliminary != null && (
-                            <small className="preliminary-final">
-                              con pendientes en 0.00: {formatGrade(student.preliminary)}
-                            </small>
-                          )}
                         </td>
                         <td>
-                          {(student.state_passed ?? student.passed) == null
+                          {student.passed == null
                             ? <span className="pending-label">—</span>
-                            : (student.state_passed ?? student.passed)
+                            : student.passed
                               ? <Badge variant="success">Aprobado</Badge>
                               : <Badge variant="development">No aprobado</Badge>}
                         </td>
@@ -2348,7 +2343,7 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
                   <tr>
                     <th scope="col">Estudiante</th>
                     {assignmentReport.periods.map(period => <th scope="col" key={period.id}>{period.name}</th>)}
-                    <th scope="col">Final</th>
+                    <th scope="col">PF</th>
                     <th scope="col">Estado</th>
                     <th scope="col">Pendientes</th>
                   </tr>
@@ -2372,7 +2367,7 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
                           return (
                             <td key={period.id} className={entry?.total == null ? 'grade-cell is-pending' : ''}>
                               {entry?.total == null ? (
-                                <span className="pending-label">Pendiente</span>
+                                <span className="pending-label">0.00</span>
                               ) : (
                                 <span className="recovery-total">
                                   <strong>{formatGrade(entry.total)}</strong>
@@ -2388,16 +2383,11 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
                           ) : (
                             formatGrade(student.final)
                           )}
-                          {student.preliminary != null && (
-                            <small className="preliminary-final">
-                              con pendientes en 0.00: {formatGrade(student.preliminary)}
-                            </small>
-                          )}
                         </td>
                         <td>
-                          {(student.state_passed ?? student.passed) == null
+                          {student.passed == null
                             ? <span className="pending-label">Pendiente</span>
-                            : (student.state_passed ?? student.passed)
+                            : student.passed
                               ? <Badge variant="success">Aprobado</Badge>
                               : <Badge variant="development">No aprobado</Badge>}
                         </td>
@@ -2443,7 +2433,7 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
                 <tbody>
                   {sectionReport.students.map(student => {
                     const pendingSubjects = sectionReport.assignments
-                      .filter(item => student.finals[String(item.id)] == null)
+                      .filter(item => student.pending_assignments.includes(String(item.id)))
                       .map(item => item.subject_name)
                     return (
                       <tr key={student.enrollment}>
@@ -2473,7 +2463,7 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
               </table>
             </div>
           )}
-          <p className="panel-note">Solo se incluyen notas finales por materia; la asistencia no forma parte de este reporte. Un final pendiente se muestra como «Pendiente».</p>
+          <p className="panel-note">Solo se incluyen los PF por materia; la asistencia no forma parte de este reporte. Si una materia todavía no tiene períodos, su PF se muestra como «Pendiente».</p>
         </div>
       )}
     </section>

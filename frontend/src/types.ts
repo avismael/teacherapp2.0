@@ -241,9 +241,6 @@ export type AssignmentResults = {
     recoveries: Record<string, number | null>
     final: number | null
     passed: boolean | null
-    preliminary?: number | null
-    preliminary_passed?: boolean | null
-    state_passed?: boolean | null
   }[]
 }
 
@@ -329,9 +326,6 @@ export type AssignmentReportStudent = {
   periods: AssignmentReportStudentPeriod[]
   final: number | null
   passed: boolean | null
-  preliminary?: number | null
-  preliminary_passed?: boolean | null
-  state_passed?: boolean | null
 }
 
 export type AssignmentReport = {
@@ -357,6 +351,7 @@ export type SectionReportStudent = {
   student_name: string
   student_nie: string
   finals: Record<string, number | null>
+  pending_assignments: string[]
   pending: boolean
 }
 
