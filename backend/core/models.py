@@ -638,6 +638,10 @@ class JournalRevisionQuerySet(models.QuerySet):
     def delete(self):
         raise ValidationError("Las revisiones son inmutables.")
 
+    def purge(self):
+        """Única vía de destrucción: la entrada la borra su propio autor (ADR 0007)."""
+        return super().delete()
+
 
 class JournalEntryRevision(models.Model):
     entry = models.ForeignKey(JournalEntry, on_delete=models.PROTECT, related_name="revisions")

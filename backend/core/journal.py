@@ -4,7 +4,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import patch_vary_headers
-from rest_framework import mixins, serializers, viewsets
+from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import BasePermission
@@ -209,7 +209,7 @@ class JournalEntryViewSet(
     permission_classes = [JournalPermission]
     serializer_class = JournalSerializer
     pagination_class = StandardPagination
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
@@ -313,6 +313,14 @@ class JournalEntryViewSet(
 
     def partial_update(self, request, pk=None):
         return self.mutate(request)
+
+    @transaction.atomic
+    def destroy(self, request, pk=None):
+        """Borra la entrada y todo su historial; solo su autor puede hacerlo (ADR 0007)."""
+        entry = self.locked_entry()
+        entry.revisions.purge()
+        entry.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"])
     def archive(self, request, pk=None):

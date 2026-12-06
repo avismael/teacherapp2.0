@@ -209,7 +209,7 @@ class JournalTests(TestCase):
             [r["action"] for r in history], ["created", "updated", "archived", "restored"]
         )
         self.assertEqual(history[0]["entry_date"], "2030-03-01")
-        self.assertEqual(self.client.delete(url).status_code, 405)
+        self.assertEqual(self.client.put(url, {}, format="json").status_code, 405)
         self.assertEqual(DeletionAudit.objects.count(), 0)
 
     def test_invalid_edit_rolls_back_without_revision(self):
@@ -492,6 +492,91 @@ class JournalTests(TestCase):
             )
         self.assertNotIn(JournalEntry, admin.site._registry)
         self.assertNotIn(JournalEntryRevision, admin.site._registry)
+
+
+class JournalDeleteTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        fixtures(cls)
+
+    def setUp(self):
+        self.client = APIClient()
+        self.client.force_authenticate(self.owner)
+
+    def entry(self, **changes):
+        data = {
+            "entry_type": "anecdotal",
+            "assignment": self.assignment.pk,
+            "student": self.student.pk,
+            "entry_date": "2030-03-01",
+            "content": "Synthetic private observation",
+            "measure": "Synthetic measure",
+            "follow_up": "Synthetic follow-up",
+        }
+        data.update(changes)
+        response = self.client.post(BASE, data, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        return response.data
+
+    def test_author_deletes_entry_with_all_revisions(self):
+        data = self.entry()
+        self.client.patch(
+            f"{BASE}{data['id']}/", {"version": 1, "content": "Synthetic edit"}, format="json"
+        )
+        self.assertEqual(JournalEntry.objects.count(), 1)
+        self.assertEqual(JournalEntryRevision.objects.count(), 2)
+        response = self.client.delete(f"{BASE}{data['id']}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(JournalEntry.objects.count(), 0)
+        self.assertEqual(JournalEntryRevision.objects.count(), 0)
+        self.assertEqual(self.client.get(f"{BASE}{data['id']}/").status_code, 404)
+        self.assertEqual(self.client.get(f"{BASE}{data['id']}/history/").status_code, 404)
+        self.assertEqual(self.client.get(BASE).json()["count"], 0)
+
+    def test_archived_entry_can_be_deleted(self):
+        data = self.entry()
+        self.client.post(f"{BASE}{data['id']}/archive/", {"version": 1}, format="json")
+        response = self.client.delete(f"{BASE}{data['id']}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(JournalEntry.objects.exists())
+
+    def test_delete_does_not_touch_other_entries(self):
+        kept = self.entry(content="Synthetic keep")
+        removed = self.entry(content="Synthetic remove", entry_date="2030-03-02")
+        response = self.client.delete(f"{BASE}{removed['id']}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual([row.pk for row in JournalEntry.objects.all()], [kept["id"]])
+        self.assertEqual(JournalEntry.objects.get().revisions.count(), 1)
+
+    def test_other_teacher_cannot_delete_and_entry_survives(self):
+        data = self.entry()
+        self.client.force_authenticate(self.other)
+        response = self.client.delete(f"{BASE}{data['id']}/")
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(JournalEntry.objects.filter(pk=data["id"]).exists())
+        self.assertEqual(JournalEntryRevision.objects.count(), 1)
+
+    def test_roles_without_teacher_and_anonymous_cannot_delete(self):
+        data = self.entry()
+        user = get_user_model().objects.create_user(
+            username="delete-outsider", is_staff=True, is_superuser=True
+        )
+        for role in (None, "director", "subdirector", "secretary"):
+            if role:
+                group, _ = Group.objects.get_or_create(name=role)
+                user.groups.add(group)
+            with self.subTest(role=role):
+                self.client.force_authenticate(user)
+                self.assertEqual(self.client.delete(f"{BASE}{data['id']}/").status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.delete(f"{BASE}{data['id']}/").status_code, 401)
+        self.assertTrue(JournalEntry.objects.filter(pk=data["id"]).exists())
+        self.assertEqual(JournalEntryRevision.objects.count(), 1)
+
+    def test_malformed_delete_ids_return_404(self):
+        for bad in ("abc", "0", "-1"):
+            with self.subTest(pk=bad):
+                self.assertEqual(self.client.delete(f"{BASE}{bad}/").status_code, 404)
 
 
 class JournalRaceTests(TransactionTestCase):

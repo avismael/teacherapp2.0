@@ -26,6 +26,7 @@ export function JournalPage({ userId, mode, onDirtyChange }: { userId: number; m
   const [editor, setEditor] = useState<{ entry: JournalEntry | null } | null>(null)
   const [history, setHistory] = useState<JournalEntry | null>(null)
   const [exportEntry, setExportEntry] = useState<JournalEntry | null>(null)
+  const [deleteEntry, setDeleteEntry] = useState<JournalEntry | null>(null)
   const [busy, setBusy] = useState(false)
   const mutationLock = useRef(false)
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
@@ -69,6 +70,17 @@ export function JournalPage({ userId, mode, onDirtyChange }: { userId: number; m
     } catch (cause) { setError(message(cause)) }
     finally { mutationLock.current = false; setBusy(false) }
   }
+  async function remove(entry: JournalEntry) {
+    if (mutationLock.current) return
+    mutationLock.current = true; setBusy(true); setError(''); setNotice('')
+    try {
+      await api.delete(`journal-entries/${entry.id}/`)
+      setDeleteEntry(null)
+      setNotice(mode === 'anecdotal' ? 'Anecdótico borrado definitivamente.' : 'Reflexión borrada definitivamente.')
+      setPageNumber(1); setAttempt(n => n + 1)
+    } catch (cause) { setError(message(cause)) }
+    finally { mutationLock.current = false; setBusy(false) }
+  }
   const contextAssignments = [...new Map([...assignments.map(row => ({ id: row.id, label: assignmentLabel(row) })), ...page.results.map(row => ({ id: row.assignment, label: `${row.subject_name} · ${row.section_name} · ${row.academic_year_name}` }))].map(row => [row.id, row])).values()]
   return <section className="content-section journal-page" aria-labelledby="journal-heading">
     <div className="section-intro"><div><p className="section-kicker">{kicker}</p><h2 id="journal-heading">{heading}</h2></div><Button disabled={sourceLoading || !!sourceError} onClick={() => { setNotice(''); setEditor({ entry: null }) }}>{newLabel}</Button></div>
@@ -89,11 +101,12 @@ export function JournalPage({ userId, mode, onDirtyChange }: { userId: number; m
       <header><span className={`journal-badge journal-badge-${entry.entry_type}`}>{typeLabel(entry.entry_type)}</span><time dateTime={entry.entry_date}>{entry.entry_date}</time>{entry.archived && <span>Archivada</span>}</header>
       <h3>{entry.subject_name} · {entry.section_name}</h3><p>{entry.academic_year_name}{entry.student_name ? ` · ${entry.student_name}` : ''}</p>{entry.content_node_title && <p>Contenido: {entry.content_node_title}</p>}
       <EntryText entry={entry} /><p className="journal-version">Versión {entry.version}</p>
-      <div className="journal-actions"><Button variant="outline" disabled={busy} onClick={() => setEditor({ entry })}>Editar</Button><Button variant="ghost" onClick={() => setHistory(entry)}>Historial</Button><Button variant="ghost" disabled={busy} onClick={() => archive(entry)}>{entry.archived ? 'Restaurar' : 'Archivar'}</Button><Button variant="ghost" onClick={() => setExportEntry(entry)}>Exportar PDF</Button></div>
+      <div className="journal-actions"><Button variant="outline" disabled={busy} onClick={() => setEditor({ entry })}>Editar</Button><Button variant="ghost" onClick={() => setHistory(entry)}>Historial</Button><Button variant="ghost" disabled={busy} onClick={() => archive(entry)}>{entry.archived ? 'Restaurar' : 'Archivar'}</Button><Button variant="ghost" onClick={() => setExportEntry(entry)}>Exportar PDF</Button><Button variant="ghost" disabled={busy} onClick={() => setDeleteEntry(entry)}>Borrar</Button></div>
     </article></li>)}</ol>}
     <nav className="journal-actions" aria-label="Paginación del diario"><Button variant="outline" disabled={loading || pageNumber === 1} onClick={() => setPageNumber(n => n - 1)}>Anterior</Button><span>Página {pageNumber}</span><Button variant="outline" disabled={loading || !page.next} onClick={() => setPageNumber(n => n + 1)}>Siguiente</Button></nav>
     {editor && <JournalEditor mode={mode} entry={editor.entry} assignments={assignments} onDirtyChange={onDirtyChange} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setNotice(mode === 'anecdotal' ? 'Anecdótico guardado.' : 'Reflexión guardada.'); setPageNumber(1); setAttempt(n => n + 1) }} />}
     {history && <JournalHistory entry={history} onClose={() => setHistory(null)} />}
+    {deleteEntry && <JournalDelete entry={deleteEntry} busy={busy} onCancel={() => setDeleteEntry(null)} onConfirm={() => remove(deleteEntry)} />}
     {exportEntry && <JournalExport entry={exportEntry} onClose={() => setExportEntry(null)} />}
   </section>
 }
@@ -116,6 +129,15 @@ function JournalHistory({ entry, onClose }: { entry: JournalEntry; onClose: () =
     {!loading && !error && !rows.length && <p>No hay revisiones disponibles.</p>}
   </FormDialog>
 }
+function JournalDelete({ entry, busy, onCancel, onConfirm }: { entry: JournalEntry; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const [ack, setAck] = useState(false)
+  return <FormDialog title="Borrar entrada definitivamente" onClose={onCancel} busy={busy} onSubmit={e => { e.preventDefault(); if (ack) onConfirm() }} footer={<><Button type="button" variant="outline" disabled={busy} onClick={onCancel}>Cancelar</Button><Button type="submit" disabled={busy || !ack}>{busy ? 'Borrando…' : 'Borrar definitivamente'}</Button></>}>
+    <Alert variant="warning" title="Esta acción no se puede deshacer">Se eliminará la entrada del {typeLabel(entry.entry_type).toLowerCase()} del {entry.entry_date} junto con su historial completo. No hay papelera ni restauración, y el sistema no conservará ninguna constancia de que existió.</Alert>
+    <EntryText entry={entry} />
+    <label className="journal-ack"><input type="checkbox" checked={ack} disabled={busy} onChange={e => setAck(e.target.checked)} />Entiendo que el contenido y su historial se destruyen de forma definitiva.</label>
+  </FormDialog>
+}
+
 function JournalExport({ entry, onClose }: { entry: JournalEntry; onClose: () => void }) {
   const [reviewedEntry, setReviewedEntry] = useState(entry)
   const [stale, setStale] = useState(false)
