@@ -6,7 +6,7 @@ Contrato de implementación en `feat/e7-diario`. El usuario aprobó acceso exclu
 
 - Solo una cuenta activa con rol docente puede operar sus propias entradas; autor fijado por la sesión.
 - Lista, detalle, historial, archivo, restauración y PDF restringidos al autor. Un ID ajeno devuelve 404; sin rol docente 403; anónimo 401.
-- No hay DELETE, purga automática ni plazo legal inventado. Archivar es reversible. Conservación institucional y responsable pendientes; aceptación de uso real no acreditada.
+- No hay purga automática ni plazo de vencimiento: la conservación es indefinida hasta el borrado del autor ([ADR 0007](decisions/0007-retencion-anecdotico.md)). `DELETE` sobre una entrada propia destruye la entrada y todas sus revisiones, sin restauración ni constancia. Nadie más puede borrar, ni siquiera dirección o soporte. Archivar sigue siendo reversible.
 - La versión `pseudonymized` oculta identificadores estructurados, no anonimiza texto libre. Debe advertirse que el autor revise nombres, detalles y contexto antes de compartir. Nunca prometer anonimización irreversible.
 - PDF generado bajo demanda, sin archivo público, nombres personales en filename ni caché compartida. Sin contenido en logs ni auditoría administrativa general.
 
