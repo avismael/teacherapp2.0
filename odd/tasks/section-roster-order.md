@@ -8,7 +8,7 @@ Branch: local feature work. Delivery: ask-on-risk; forecast ~500 authored lines.
 - Interpretation: the order applies to any traversal of one section’s students, including filtered rosters, attendance, grading and exports. Preserve standalone search, chronological event lists and aggregates. Default to surname and given name; offer automatic NIE and manual ordering. New enrollees follow the saved manual order. Use existing roster and CSV functionality without weakening its permissions.
 
 ## Tasks
-- [ ] T1 · S1–S2 · inline · Risk: items 2, 3, 4, 5 · functional and independent checks passed; native receipt unavailable; no commit
+- [x] T1 · S1–S2 · inline · Risk: items 2, 3, 4, 5 · functional and independent checks passed; commit `cd6d474`
 
 ## Log
 - L1 (2026-12-04): “deja tambien la opcion que el direeccion pueda asignar el orden en que se veran los listados de los estudiantes por seccion. ya que en algunos casos esto puede variar puedes dejar esa libertad y tener abmas opciones  de manera automatica o  manual”
@@ -19,3 +19,4 @@ Branch: local feature work. Delivery: ask-on-risk; forecast ~500 authored lines.
 - L6: Ruff and the full PostgreSQL suite passed (263/263). Independent verification launched; no commit or push.
 - L7: Independent verification identified four blockers: stale section catalog saves could clobber order, Django admin exposed order fields, explicit enrollment ordering was overridden, and scoped grade/rubric lists did not use the saved order. Added regressions (all observed RED), narrowed section catalog writes, excluded protected fields from admin, preserved valid explicit API ordering, and ordered the two remaining scoped lists. PostgreSQL focus 8/8, Ruff, docs and graph update passed. Scoped independent recheck and complete regression suite launched.
 - L8: Independent recheck resolved all four blockers. The final PostgreSQL suite passed 267/267; frontend remains 115/115 (no frontend changes in the correction). Native preflight stopped with `immutable_review_transport_unsupported`; review mode was not changed. No commit or push; retain the earlier CSV increment separately when preparing commits.
+- L9: Commit `cd6d474` (`feat(admin)`) holds T1 together with the section CSV import. Final suite re-run before committing: 280 backend tests on PostgreSQL and 122 frontend tests, TypeScript/build, Ruff and documentation pass. No push.

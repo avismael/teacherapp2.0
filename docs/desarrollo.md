@@ -22,7 +22,7 @@ npm --prefix frontend run build
 npm --prefix frontend run test
 ```
 
-`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (111 pruebas). Las 253 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1–E7 con base de pruebas; no sustituyen la integración PostgreSQL. La integración de código de `main` es `10352c2`; E7 está integrada en `main` con `5dacfe0`; Convivencia escolar está verificada en `feat/convivencia` con 253 pruebas backend y 111 frontend. La documentación de `main` se actualizó después en `c0ff0db`, `ddcb9ec` y `cd1bab4`.
+`check` frontend ejecuta TypeScript, no ESLint. Las pruebas frontend usan Vitest y respuestas HTTP simuladas (122 pruebas). Las 280 pruebas backend incluyen las 7 de E0 con `SimpleTestCase` y las de E1–E7 con base de pruebas; no sustituyen la integración PostgreSQL. La integración de código de `main` es `10352c2`; E7 está integrada en `main` con `5dacfe0`; Convivencia escolar está verificada en `feat/convivencia`, que suma además el orden de nómina por sección, la importación de matrícula y el editor de plantillas de documento: 280 pruebas backend y 122 frontend. La documentación de `main` se actualizó después en `c0ff0db`, `ddcb9ec` y `cd1bab4`.
 
 Las pruebas backend con PostgreSQL real cubren E1–E6 y las regresiones de matrícula; la UI se revisó con Playwright/Firefox en escritorio y móvil. Persistencia y HTTP se comprobaron mediante Compose. Checks en servicios ya iniciados:
 

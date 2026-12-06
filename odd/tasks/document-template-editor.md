@@ -19,3 +19,4 @@ Delivery: local development; document and renderer delivered together. Tests: Co
 - L5: Full backend suite passed 280/280 on PostgreSQL. Personal template creation is now restricted to teachers and Direction. Legacy block templates open in the new editor through conversion while untouched ones keep their old layout. Ruff, checks, migrations, TypeScript/build and documentation passed.
 
 - L6: Added an always-available editor preview with sample data and a toggle, responsive table scrolling, and configuration modal WYSIWYG preview. Final frontend suite 121/121, TypeScript/build and docs pass.
+- L7: Commit `96d7734` (`feat(reportes)`) holds T1 together with the academic notes PDF and the Direction-configured total of periods. Final suite re-run before committing: 280 backend tests on PostgreSQL and 122 frontend tests, TypeScript/build, Ruff and documentation pass. No push.

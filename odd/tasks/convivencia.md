@@ -29,3 +29,4 @@ Estado: implementado y verificado técnicamente en `feat/convivencia`; aceptaci�
 
 L1: El usuario aportó los instrumentos 001 y 002 y precisó: módulo separado de E7, todos los docentes registran, Dirección/Subdirección supervisan y corrigen, 002 por sección agregando a todos los docentes, en “Nombre del docente” solo el orientador del grupo, y en 001 el nombre de quien registra.
 L2: 2026-11-04 — Implementado en `feat/convivencia`; 253 pruebas backend PostgreSQL, 111 frontend, build 480.87 kB; PDFs 001/002 y navegador real. Retención, firma digital y aceptación de uso pendientes.
+- L3: 2026-12-04 — `can_access_section` comparaba el id de la sección contra el `pk` de asignaciones, así que un docente podía abrir una sección ajena cuando su id coincidía con el de una asignación propia. Corregido a `section_id` con regresión en `core.test_convivencia`; commit `ff04d67`.
