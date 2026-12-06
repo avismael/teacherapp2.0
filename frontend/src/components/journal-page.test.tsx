@@ -179,7 +179,7 @@ describe('Diario privado E7', () => {
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => String(url).includes('entry_type=diary') && String(url).includes('academic_year=1') && String(url).includes('date_from=2020-01-01'))).toBe(true))
     expect(screen.getByText('Página 1')).toBeInTheDocument()
   })
-  it('reads revision history and archives/restores with version, never deletes', async () => {
+  it('reads revision history and archives/restores with version', async () => {
     let archived = false
     const fetch = setup((url, init) => {
       if (url.pathname.endsWith('/history/')) return json([{ ...entry, id: 1, action: 'updated', actor_name: 'Autor', created_at: '2026-11-03' }])
@@ -197,6 +197,25 @@ describe('Diario privado E7', () => {
     const mutations = fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
     expect(mutations.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ version: 3 }, { version: 4 }])
   })
+  it('requires explicit confirmation before deleting an entry forever', async () => {
+    const fetch = setup((url, init) => {
+      if (url.pathname === '/api/journal-entries/7/' && init?.method === 'DELETE') return new Response(null, { status: 204 })
+    })
+    render(<JournalPage userId={4} mode="reflection" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Borrar' }))
+    expect(screen.getByText(/no se puede deshacer/i)).toBeInTheDocument()
+    const confirm = screen.getByRole('button', { name: 'Borrar definitivamente' })
+    expect(confirm).toBeDisabled()
+    expect(fetch.mock.calls.filter(([, call]) => call?.method === 'DELETE')).toHaveLength(0)
+    await user.click(screen.getByLabelText(/Entiendo que el contenido/))
+    await user.click(confirm)
+    await screen.findByText('Reflexión borrada definitivamente.')
+    const deletions = fetch.mock.calls.filter(([, call]) => call?.method === 'DELETE')
+    expect(deletions).toHaveLength(1)
+    expect(String(deletions[0][0])).toContain('/api/journal-entries/7/')
+  })
+
   it('defaults PDF to pseudonymized, requires review, and retains download errors for retry', async () => {
     setup(); const download = vi.spyOn(api, 'download').mockRejectedValueOnce(new Error('Sin conexión')).mockResolvedValue(undefined)
     render(<JournalPage userId={4} mode="reflection" />); const user = userEvent.setup()
