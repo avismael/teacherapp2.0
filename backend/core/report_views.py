@@ -12,6 +12,7 @@ from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -80,6 +81,20 @@ def selected_template(request, kind):
         template = get_object_or_404(
             accessible_templates(request.user).filter(kind=kind), pk=template_id
         )
+        if "document" in template.config:
+            from core.report_documents import validate_document
+
+            try:
+                validate_document(
+                    template.config["document"],
+                    kind,
+                    settings["allowed_blocks"],
+                    settings["required_blocks"],
+                )
+            except ValueError as error:
+                raise serializers.ValidationError(
+                    {"template": "Ajusta la plantilla a la configuración institucional vigente."}
+                ) from error
         return template, normalize_template_config(template.config, settings)
     return None, normalize_template_config({}, settings)
 
@@ -392,6 +407,19 @@ class ReportTemplateSerializer(serializers.ModelSerializer):
                 {"is_institutional": "Solo Dirección publica plantillas institucionales."}
             )
         config = attrs.get("config", self.instance.config if self.instance else {})
+        if isinstance(config, dict) and "document" in config:
+            from core.report_documents import validate_document
+
+            kind = attrs.get("kind", self.instance.kind if self.instance else "")
+            try:
+                validate_document(
+                    config["document"],
+                    kind,
+                    settings["allowed_blocks"],
+                    settings["required_blocks"],
+                )
+            except ValueError as error:
+                raise serializers.ValidationError({"config": str(error)}) from error
         attrs["config"] = normalize_template_config(config, settings)
         return attrs
 
@@ -415,7 +443,10 @@ class ReportTemplateViewSet(viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        user = self.request.user
+        if not (is_teacher(user) or ROLE_DIRECTOR in user_roles(user)):
+            raise PermissionDenied("Solo docentes y Dirección crean plantillas personales.")
+        serializer.save(owner=user)
 
     def _can_edit(self, instance):
         user = self.request.user
@@ -534,16 +565,21 @@ class ReportDataView(APIView):
         if error:
             return error
         template, config = selected_template(request, kind)
-        return Response(
-            {
-                "report": report,
-                "config": config,
-                "template": ReportTemplateSerializer(template).data if template else None,
-                "templates": ReportTemplateSerializer(
-                    accessible_templates(request.user).filter(kind=kind), many=True
-                ).data,
-            }
-        )
+        payload = {
+            "report": report,
+            "config": config,
+            "template": ReportTemplateSerializer(template).data if template else None,
+            "templates": ReportTemplateSerializer(
+                accessible_templates(request.user).filter(kind=kind), many=True
+            ).data,
+        }
+        if config.get("document"):
+            from core.report_documents import resolve_document
+
+            payload["document"] = resolve_document(config["document"], report, config)
+            if any(node["type"] == "logo" for node in payload["document"]):
+                payload["document_logo_url"] = settings_payload()["logo_url"]
+        return Response(payload)
 
 
 class ReportExportView(APIView):

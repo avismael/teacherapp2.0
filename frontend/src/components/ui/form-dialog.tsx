@@ -8,6 +8,7 @@ type FormDialogProps = {
   description?: string
   busy?: boolean
   dirty?: boolean
+  className?: string
   onClose: () => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   children: ReactNode
@@ -19,6 +20,7 @@ export function FormDialog({
   description,
   busy = false,
   dirty = false,
+  className = '',
   onClose,
   onSubmit,
   children,
@@ -62,7 +64,7 @@ export function FormDialog({
 
   return <dialog
     ref={dialog}
-    className="form-dialog"
+    className={`form-dialog${className ? ` ${className}` : ''}`}
     aria-modal="true"
     aria-labelledby={`${id}-title`}
     aria-describedby={description ? `${id}-description` : undefined}

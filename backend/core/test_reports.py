@@ -1,11 +1,13 @@
 import json
 from datetime import date
+from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.urls import reverse
 
 from core.models import (
+    Assignment,
     AttendanceEntry,
     AttendanceJustification,
     AttendanceSession,
@@ -15,6 +17,40 @@ from core.test_e5 import E5Base
 
 
 class ReportApiTests(E5Base):
+    def test_teacher_section_pdf_preserves_assignment_scope(self):
+        Assignment.objects.create(
+            teacher=self.teacher_b, subject=self.language, section=self.section_a
+        )
+        self.login("docente.e5.a")
+        with patch("reportlab.rl_config.pageCompression", 0):
+            response = self.client.get(
+                reverse("section-report-export", args=[self.section_a.pk]),
+                {"export_format": "pdf"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn(b"tica E5", response.content)
+        self.assertNotIn(b"Lengua E5", response.content)
+
+    def test_notes_pdfs_include_academic_heading_and_page_number(self):
+        self.login("docente.e5.a")
+        for kind in ("notes_section", "notes_individual"):
+            with self.subTest(kind=kind), patch("reportlab.rl_config.pageCompression", 0):
+                response = self.client.get(
+                    reverse("report-export"),
+                    {
+                        "kind": kind,
+                        "assignment": self.assignment_a.pk,
+                        "student": self.enroll_a.pk if kind == "notes_individual" else "",
+                        "export_format": "pdf",
+                    },
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertTrue(response.content.startswith(b"%PDF"))
+                self.assertIn(b"REGISTRO ACAD", response.content)
+                self.assertIn(b"Emitido", response.content)
+                self.assertRegex(response.content, rb"P.*gina 1")
+
     def setUp(self):
         self.session_present = AttendanceSession.objects.create(
             assignment=self.assignment_a,

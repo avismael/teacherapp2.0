@@ -2247,8 +2247,27 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
     }
   }
 
-  function printReport() {
-    if (typeof window.print === 'function') window.print()
+  async function downloadAcademicPdf() {
+    const scope = kind === 'assignment' ? assignment?.id : sectionId
+    if (!scope || exporting) return
+    setExporting(true)
+    setExportMessage(null)
+    const params = new URLSearchParams({
+      kind: 'notes_section',
+      [kind]: String(scope),
+      export_format: 'pdf',
+    })
+    try {
+      const pdfPath = kind === 'assignment'
+        ? `reports/export/?${params}`
+        : `sections/${scope}/report/export/?export_format=pdf`
+      await api.download(pdfPath, `calificaciones-${scope}.pdf`)
+      setExportMessage({ kind: 'saved', text: 'PDF académico generado. Abre la descarga para imprimirlo.' })
+    } catch (cause) {
+      setExportMessage({ kind: 'error', text: describeError(cause) })
+    } finally {
+      setExporting(false)
+    }
   }
 
   const assignmentReport = state.kind === 'ready' && kind === 'assignment' ? state.data as AssignmentReport : null
@@ -2277,7 +2296,9 @@ function ReportView({ kind, assignment, sectionId, sectionName, backLabel = 'Vol
           <h2 id="report-heading">{heading}</h2>
         </div>
         <div className="report-actions print-hide">
-          <Button variant="outline" onClick={printReport}><Printer aria-hidden="true" />Imprimir</Button>
+          <Button variant="outline" onClick={downloadAcademicPdf} disabled={exporting || state.kind !== 'ready'}>
+            <Printer aria-hidden="true" />Descargar PDF académico
+          </Button>
           <Button variant="outline" onClick={exportReport} disabled={exporting || !exportPath}>
             {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
             {exporting ? 'Exportando…' : 'Exportar CSV'}

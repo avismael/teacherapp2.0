@@ -61,6 +61,22 @@ class GradingCalculationTests(SimpleTestCase):
         self.assertIsNone(grading.assignment_final([Decimal("8.00"), None]))
         self.assertIsNone(grading.assignment_final([]))
 
+    def test_assignment_final_uses_configured_total_periods(self):
+        self.assertEqual(
+            grading.assignment_final([Decimal("8.00"), Decimal("9.00")], total_periods=3),
+            None,
+        )
+        self.assertEqual(
+            grading.assignment_final(
+                [Decimal("8.00"), Decimal("9.00"), Decimal("7.00")], total_periods=3
+            )[0],
+            Decimal("8.00"),
+        )
+        self.assertEqual(
+            grading.assignment_final([Decimal("8.00"), Decimal("9.00")], total_periods=0)[0],
+            Decimal("8.50"),
+        )
+
     def test_passing_exact_600(self):
         self.assertEqual(grading.assignment_final([Decimal("6.00")]), (Decimal("6.00"), True))
         self.assertFalse(grading.assignment_final([Decimal("5.99")])[1])
@@ -525,3 +541,42 @@ class IntegrityTests(E3Base):
         self.assertEqual(rule.passing_grade, Decimal("6.00"))
         self.assertEqual(rule.weighting_scheme, "period_100_equal_average")
         self.assertEqual(rule.rounding_scheme, "final_only_half_up")
+
+
+class GradingRuleApiTests(E3Base):
+    def setUp(self):
+        self.client.force_login(self.director)
+
+    def patch_total(self, value, user=None):
+        if user:
+            self.client.force_login(user)
+        return self.client.patch(
+            reverse("grading-rule"),
+            {"total_periods": value},
+            content_type="application/json",
+        )
+
+    def test_director_sets_total_periods_and_others_are_denied(self):
+        response = self.patch_total(3)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["total_periods"], 3)
+        self.assertEqual(GradingRule.current().total_periods, 3)
+        self.assertEqual(self.patch_total(4, user=self.teacher_a).status_code, 403)
+        self.client.force_login(self.director)
+        for bad in (-1, 51, "3", True):
+            self.assertEqual(self.patch_total(bad).status_code, 400)
+
+    def test_results_final_divides_by_configured_total_periods(self):
+        rule = GradingRule.current()
+        rule.total_periods = 3
+        rule.save(update_fields=["total_periods"])
+        period = self.make_period()
+        evaluation = self.make_evaluation(period, weight="100")
+        Grade.objects.create(evaluation=evaluation, enrollment=self.enroll_a, value=Decimal("9.00"))
+        self.client.force_login(self.teacher_a)
+        response = self.client.get(reverse("assignment-results", args=[self.assignment_a.pk]))
+        self.assertEqual(response.status_code, 200)
+        student = next(
+            item for item in response.json()["students"] if item["enrollment"] == self.enroll_a.pk
+        )
+        self.assertIsNone(student["final"])

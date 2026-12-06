@@ -477,6 +477,7 @@ export type ReportConfig = {
   blocks: ReportElement[]
   show_gender: boolean
   show_justifications: boolean
+  document?: import('@/components/reports/document-template-model').TemplateDocument
 }
 
 export type ReportSettings = {
@@ -522,6 +523,8 @@ export type ReportDataResponse = {
   config: ReportConfig
   template: ReportTemplate | null
   templates: ReportTemplate[]
+  document?: import('@/components/reports/document-template-model').ResolvedDocument
+  document_logo_url?: string | null
 }
 
 export type AttendanceJustification = {

@@ -673,8 +673,13 @@ describe('E5 — reportes', () => {
   it('muestra pendientes explícitos y exporta el reporte por asignación', async () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     let exportRequest: { url: string; method?: string } | undefined
+    let pdfUrl = ''
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+      if (url.includes('/api/reports/export/')) {
+        pdfUrl = url
+        return new Response('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
+      }
       if (url.includes('/assignments/11/report/export/')) {
         exportRequest = { url, method: init?.method }
         return new Response('NIE,estudiante,Trimestre 1,final,estado\n9001,Ana Martínez,8.50,8.50,Aprobado\n', {
@@ -701,13 +706,22 @@ describe('E5 — reportes', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('CSV del reporte generado')
     expect(exportRequest?.url).toContain('/api/assignments/11/report/export/')
     expect(exportRequest?.method).toBe('GET')
+    await user.click(screen.getByRole('button', { name: 'Descargar PDF académico' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('PDF académico generado')
+    expect(pdfUrl).toContain('assignment=11')
+    expect(pdfUrl).toContain('export_format=pdf')
   })
 
   it('abre el consolidado por sección desde la vista de notas y exporta con GET', async () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     let exportUrl = ''
+    let sectionPdfUrl = ''
     vi.stubGlobal('fetch', mockGradebook(async input => {
       const url = String(input)
+      if (url.includes('/sections/3/report/export/?export_format=pdf')) {
+        sectionPdfUrl = url
+        return new Response('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
+      }
       if (url.includes('/sections/3/report/export/')) {
         exportUrl = url
         return new Response('NIE,estudiante,Matemática,Ciencias\n', { status: 200 })
@@ -725,6 +739,9 @@ describe('E5 — reportes', () => {
     await user.click(screen.getByRole('button', { name: 'Exportar CSV' }))
     expect(await screen.findByRole('status')).toHaveTextContent('CSV del reporte generado')
     expect(exportUrl).toContain('/api/sections/3/report/export/')
+    await user.click(screen.getByRole('button', { name: 'Descargar PDF académico' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('PDF académico generado')
+    expect(sectionPdfUrl).toContain('/api/sections/3/report/export/?export_format=pdf')
   })
 })
 

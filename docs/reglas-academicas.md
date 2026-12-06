@@ -27,7 +27,7 @@ Las reglas de asistencia E2, notas E3, rúbricas/recuperación/CSV E4 y reportes
 - La nota ausente/pendiente se representa sin valor (`null`) y **no equivale a cero**; nunca se materializa como un resultado.
 - Períodos evaluativos **por materia** (una asignación), con nombre y fechas opcionales.
 - Cada período contiene evaluaciones con **peso (ponderación)** en porcentaje. La suma no puede superar 100%; un período solo publica totales cuando sus pesos suman exactamente 100%.
-- Nota del período = suma de `nota × peso / 100`, y solo se calcula si **todas** las evaluaciones del período tienen nota; si falta alguna, el período queda pendiente. Los períodos **promedian igual** en la nota final de la materia.
+- Nota del período = suma de `nota × peso / 100`, y solo se calcula si **todas** las evaluaciones del período tienen nota; si falta alguna, el período queda pendiente. La **nota final de la materia** es la suma de los promedios de período dividida entre el **total de períodos** que define Dirección (0 usa los períodos del año); si faltan períodos, la final queda pendiente.
 - Redondeo **solo al total final**, a 2 decimales, **mitad hacia arriba**; los subtotales intermedios se conservan con precisión completa.
 - Aprobado = total final `>= 6.00` (informativo en E3; no es publicación oficial).
 - La regla se identifica por **versión** (`GradingRule` v1); cambios posteriores no recalculan historia silenciosamente (a completar con cierres en E5).

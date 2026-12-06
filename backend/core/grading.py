@@ -87,6 +87,7 @@ def assignment_final(
     period_totals,
     passing_grade=DEFAULT_PASSING_GRADE,
     decimal_places=DEFAULT_DECIMAL_PLACES,
+    total_periods=None,
 ):
     """Promedia los totales de los períodos y redondea solo aquí.
 
@@ -94,11 +95,20 @@ def assignment_final(
     `(final, passed)` con el promedio redondeado a `decimal_places` (mitad
     hacia arriba) y el resultado informativo de aprobación, o `None` si falta
     algún período o no hay períodos.
+
+    `total_periods` fija el denominador (el total de períodos que define
+    Dirección); el promedio es Σ(totales) / total_periods. Si es None o 0 se
+    usa la cantidad de períodos presentes.
     """
     totals = list(period_totals)
-    if not totals or any(total is None for total in totals):
+    if not totals:
         return None
-    average = sum((Decimal(total) for total in totals), Decimal("0")) / Decimal(len(totals))
+    periods = int(total_periods or 0) or len(totals)
+    if len(totals) != periods:
+        return None
+    if any(total is None for total in totals):
+        return None
+    average = sum((Decimal(total) for total in totals), Decimal("0")) / Decimal(periods)
     final = quantize_places(average, decimal_places)
     passed = final >= Decimal(passing_grade)
     return final, passed

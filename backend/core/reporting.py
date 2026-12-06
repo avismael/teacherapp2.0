@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import os
+from collections import Counter
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from xml.sax.saxutils import escape
@@ -193,7 +194,7 @@ def normalize_template_config(config, settings=None):
     orientation = config.get("orientation", "portrait")
     if orientation not in settings["allowed_orientations"]:
         orientation = settings["allowed_orientations"][0]
-    return {
+    result = {
         "title": str(config.get("title", ""))[:160],
         "subtitle": str(config.get("subtitle", ""))[:240],
         "institution_name": settings["institution_name"],
@@ -203,6 +204,9 @@ def normalize_template_config(config, settings=None):
         "show_gender": bool(config.get("show_gender", True)),
         "show_justifications": bool(config.get("show_justifications", True)),
     }
+    if "document" in config:
+        result["document"] = config["document"]
+    return result
 
 
 def block_types(config):
@@ -399,6 +403,8 @@ def notes_report(*, section=None, assignment=None, enrollment_id=None):
             "name": assignment.section.__str__(),
             "academic_year_name": assignment.academic_year.name,
         }
+        data["rule_version"] = rule.version
+        data["passing_grade"] = str(rule.passing_grade)
     else:
         data = build_section_report(
             section, list(section.assignments.select_related("subject")), rule
@@ -447,6 +453,37 @@ def _context_lines(report):
 
 def markdown_report(report, config):
     config = normalize_template_config(config)
+    if config.get("document"):
+        from core.report_documents import resolve_document
+
+        def literal(value):
+            text = escape("—" if value is None else str(value))
+            return "".join(f"\\{c}" if c in r"\*`_|[]#" else c for c in text)
+
+        lines = []
+        for node in resolve_document(config["document"], report, config):
+            if node["type"] == "paragraph":
+                prefix = {"title": "# ", "heading": "## "}.get(node.get("style"), "")
+                parts = []
+                for run in node["runs"]:
+                    text = literal(run["text"])
+                    for mark, token in (("bold", "**"), ("italic", "*")):
+                        if mark in run["marks"]:
+                            text = f"{token}{text}{token}"
+                    parts.append(text)
+                lines.extend([prefix + "".join(parts), ""])
+            elif node["type"] == "table" and node["headers"]:
+                table = [node["headers"], ["---"] * len(node["headers"]), *node["rows"]]
+                lines.extend(
+                    "| " + " | ".join(literal(cell).replace("\n", " ") for cell in row) + " |"
+                    for row in table
+                )
+                lines.append("")
+            elif node["type"] == "signature":
+                lines.extend(["Firma y sello: ____________________________", ""])
+            elif node["type"] in {"divider", "page_break"}:
+                lines.extend(["---", ""])
+        return "\n".join(lines).strip() + "\n"
     lines = [f"# {config['title'] or _title(report)}", "", config["institution_name"], ""]
     for block in config["blocks"]:
         block_type = block["type"]
@@ -871,11 +908,159 @@ def _pdf_table(headers, rows, styles, available_width, accent):
     return table
 
 
+def _academic_accent_uses_dark_ink(accent):
+    color = colors.HexColor(accent)
+    channels = (color.red, color.green, color.blue)
+    linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels]
+    luminance = sum(v * weight for v, weight in zip(linear, (0.2126, 0.7152, 0.0722), strict=True))
+    return (1.05 / (luminance + 0.05)) < 4.5
+
+
+def _academic_note_rows(report):
+    headers, rows = _notes_rows(report)
+    if not rows:
+        return headers, rows
+    individual = report["kind"] == "notes_individual"
+    if "periods" not in report:
+        assignments = report.get("assignments", [])
+        totals = Counter(item["subject_name"] for item in assignments)
+        labels = [
+            f"{item['subject_name']} ({item['id']})"
+            if totals[item["subject_name"]] > 1
+            else item["subject_name"]
+            for item in assignments
+        ]
+        if individual:
+            rows = [[label, *row[1:]] for label, row in zip(labels, rows, strict=True)]
+        else:
+            headers = [*headers[:2], *labels, headers[-1]]
+    return headers, rows
+
+
+def _academic_notes_tables(report, styles, width, accent, *, data=None):
+    headers, rows = data if data is not None else _academic_note_rows(report)
+    if not rows:
+        yield Paragraph("No hay datos para esta selección.", styles["body"])
+        return
+    individual = report["kind"].endswith("individual")
+    header_style = ParagraphStyle(
+        "AcademicTableHeader",
+        parent=styles["small"],
+        fontName="Helvetica-Bold",
+        textColor=colors.black if _academic_accent_uses_dark_ink(accent) else colors.white,
+    )
+    # Repeat student identification when a wide group matrix spans several tables.
+    groups = (
+        [list(range(len(headers)))]
+        if individual or len(headers) <= 8
+        else [
+            [0, 1, *range(offset, min(offset + 5, len(headers) - 1)), len(headers) - 1]
+            for offset in range(2, len(headers) - 1, 5)
+        ]
+    )
+    for columns in groups:
+        weights = (
+            [3, *([1] * (len(columns) - 1))]
+            if individual
+            else [1.4, 3, *([1] * (len(columns) - 2))]
+        )
+        table = Table(
+            [
+                [Paragraph(escape(str(headers[i])), header_style) for i in columns],
+                *[
+                    [
+                        Paragraph(
+                            escape(
+                                str(row[i])
+                                if row[i] is not None
+                                else ("—" if headers[i] == "Recuperación" else "Pendiente")
+                            ),
+                            styles["small"],
+                        )
+                        for i in columns
+                    ]
+                    for row in rows
+                ],
+            ],
+            colWidths=[width * weight / sum(weights) for weight in weights],
+            repeatRows=1,
+        )
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(accent)),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#f1f5f7")],
+                    ),
+                    ("LINEBELOW", (0, 1), (-1, -1), 0.35, colors.HexColor("#d6e0e6")),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        yield table
+        yield Spacer(1, 4 * mm)
+
+
+def _document_pdf_story(report, config, styles, width):
+    from core.report_documents import resolve_document
+
+    alignments = {"left": TA_LEFT, "center": TA_CENTER, "right": TA_RIGHT}
+    for node in resolve_document(config["document"], report, config):
+        kind = node["type"]
+        if kind == "paragraph":
+            parts = []
+            for run in node["runs"]:
+                text = escape(run["text"]).replace("\n", "<br/>")
+                for mark, tag in (("bold", "b"), ("italic", "i"), ("underline", "u")):
+                    if mark in run["marks"]:
+                        text = f"<{tag}>{text}</{tag}>"
+                parts.append(text)
+            style = ParagraphStyle(
+                "DocumentParagraph",
+                parent=styles[node.get("style", "body")],
+                alignment=alignments[node.get("align", "left")],
+                spaceAfter=5,
+            )
+            yield Paragraph("".join(parts) or "&#160;", style)
+        elif kind == "table":
+            yield from _academic_notes_tables(
+                report, styles, width, config["accent_color"], data=(node["headers"], node["rows"])
+            )
+        elif kind == "logo":
+            if logo := institution_logo_path():
+                yield Image(logo, width=35 * mm, height=18 * mm, kind="proportional")
+        elif kind == "signature":
+            yield Spacer(1, 12 * mm)
+            yield Paragraph("____________________________<br/>Firma y sello", styles["body"])
+        elif kind == "page_break":
+            yield PageBreak()
+        elif kind == "divider":
+            yield HRFlowable(width="100%", thickness=0.6, color=colors.HexColor("#cbd6df"))
+        elif kind == "space":
+            yield Spacer(1, 6 * mm)
+
+
 def export_pdf(report, config):
     config = normalize_template_config(config)
-    styles = _pdf_styles(config["accent_color"])
+    notes = report["kind"].startswith("notes")
+    accent = config["accent_color"]
+    heading_ink = "#334155" if notes and _academic_accent_uses_dark_ink(accent) else accent
+    styles = _pdf_styles(heading_ink)
     orientation = landscape(A4) if config["orientation"] == "landscape" else A4
     buffer = io.BytesIO()
+    individual = report["kind"] == "notes_individual"
+    title = config["title"] or (
+        "Boleta individual de calificaciones"
+        if individual
+        else "Informe de calificaciones"
+        if notes
+        else _title(report)
+    )
     document = SimpleDocTemplate(
         buffer,
         pagesize=orientation,
@@ -884,10 +1069,39 @@ def export_pdf(report, config):
         topMargin=14 * mm,
         bottomMargin=14 * mm,
     )
-    story = [
-        Paragraph(config["institution_name"], styles["body"]),
-        Paragraph(config["title"] or _title(report), styles["title"]),
-    ]
+    if config.get("document"):
+        document.title = title
+        document.author = config["institution_name"]
+
+        def document_footer(canvas, doc):
+            canvas.saveState()
+            canvas.setStrokeColor(colors.HexColor("#d6e0e6"))
+            canvas.line(14 * mm, 11 * mm, orientation[0] - 14 * mm, 11 * mm)
+            canvas.setFont("Helvetica", 8)
+            canvas.setFillColor(colors.HexColor("#334155"))
+            canvas.drawString(14 * mm, 7 * mm, config["institution_name"])
+            canvas.drawRightString(orientation[0] - 14 * mm, 7 * mm, f"Página {doc.page}")
+            canvas.restoreState()
+
+        document.build(
+            list(_document_pdf_story(report, config, styles, orientation[0] - 31 * mm)),
+            onFirstPage=document_footer,
+            onLaterPages=document_footer,
+        )
+        return buffer.getvalue()
+    if notes:
+        story = [
+            Paragraph("REGISTRO ACADÉMICO", styles["heading"]),
+            Paragraph(escape(config["institution_name"]), styles["body"]),
+            Paragraph(escape(title), styles["title"]),
+        ]
+        document.title = title
+        document.author = config["institution_name"]
+    else:
+        story = [
+            Paragraph(config["institution_name"], styles["body"]),
+            Paragraph(title, styles["title"]),
+        ]
     alignments = {"left": TA_LEFT, "center": TA_CENTER, "right": TA_RIGHT}
     for block in config["blocks"]:
         block_type = block["type"]
@@ -895,15 +1109,45 @@ def export_pdf(report, config):
             logo = institution_logo_path()
             if logo:
                 story.append(Image(logo, width=35 * mm, height=18 * mm, kind="proportional"))
-            else:
+            elif not notes:
                 story.append(Paragraph("Logotipo institucional", styles["small"]))
             story.append(Spacer(1, 3 * mm))
         elif block_type == "header":
-            for line in _context_lines(report):
+            lines = _context_lines(report)
+            if notes:
+                issued = timezone.localtime(datetime.fromisoformat(report["generated_at"]))
+                lines = [
+                    f"Año lectivo: {report['section']['academic_year_name']}",
+                    f"Sección: {report['section']['name']}",
+                    *[line for line in lines if line.startswith("Materia:")],
+                    f"Emitido: {issued:%d/%m/%Y}",
+                ]
+                if individual and report["students"]:
+                    student = report["students"][0]
+                    lines += [
+                        f"Estudiante: {student['student_name']}",
+                        f"NIE: {student['student_nie']}",
+                    ]
+            for line in lines:
                 story.append(Paragraph(escape(line), styles["body"]))
             story.append(Spacer(1, 5 * mm))
         elif block_type == "summary":
-            if not report["kind"].startswith("notes"):
+            if notes:
+                summary_lines = []
+                if not individual:
+                    summary_lines.append(f"Estudiantes: {len(report['students'])}")
+                elif report["students"] and "final" in report["students"][0]:
+                    final = report["students"][0]["final"]
+                    summary_lines.append(
+                        f"Nota final: {final if final is not None else 'Pendiente'}"
+                    )
+                if report.get("passing_grade") is not None:
+                    summary_lines.append(f"Nota mínima de aprobación: {report['passing_grade']}")
+                summary_lines.append("Pendiente indica que aún no hay una calificación definitiva.")
+                story.append(Paragraph("Resumen académico", styles["heading"]))
+                story.extend(Paragraph(escape(line), styles["body"]) for line in summary_lines)
+                story.append(Spacer(1, 4 * mm))
+            else:
                 summary = report["summary"]
                 story.append(Paragraph("Resumen", styles["heading"]))
                 percentage = (
@@ -931,11 +1175,15 @@ def export_pdf(report, config):
         elif block_type in {"roster", "details"}:
             if block_type == "details" and report["kind"] != "attendance_individual":
                 continue
-            headers, rows = (
-                _notes_rows(report)
-                if report["kind"].startswith("notes")
-                else _attendance_rows(report)
-            )
+            if notes:
+                story.append(Paragraph("Calificaciones", styles["heading"]))
+                story.extend(
+                    _academic_notes_tables(
+                        report, styles, orientation[0] - 28 * mm, config["accent_color"]
+                    )
+                )
+                continue
+            headers, rows = _attendance_rows(report)
             table = _pdf_table(
                 headers, rows, styles, orientation[0] - 28 * mm, config["accent_color"]
             )
@@ -975,17 +1223,36 @@ def export_pdf(report, config):
                 [
                     Spacer(1, 12 * mm),
                     Paragraph("____________________________", styles["body"]),
-                    Paragraph("Firma", styles["small"]),
+                    Paragraph("Firma y sello" if notes else "Firma", styles["small"]),
                 ]
             )
         elif block_type == "footer":
             story.extend(
                 [
                     Spacer(1, 4 * mm),
-                    Paragraph(f"Generado por {config['institution_name']}.", styles["small"]),
+                    Paragraph(
+                        escape(f"Generado por {config['institution_name']}.")
+                        if notes
+                        else f"Generado por {config['institution_name']}.",
+                        styles["small"],
+                    ),
                 ]
             )
-    document.build(story)
+    if notes:
+
+        def page_footer(canvas, doc):
+            canvas.saveState()
+            canvas.setStrokeColor(colors.HexColor("#d6e0e6"))
+            canvas.line(14 * mm, 11 * mm, orientation[0] - 14 * mm, 11 * mm)
+            canvas.setFont("Helvetica", 8)
+            canvas.setFillColor(colors.HexColor("#334155"))
+            canvas.drawString(14 * mm, 7 * mm, "Registro académico")
+            canvas.drawRightString(orientation[0] - 14 * mm, 7 * mm, f"Página {doc.page}")
+            canvas.restoreState()
+
+        document.build(story, onFirstPage=page_footer, onLaterPages=page_footer)
+    else:
+        document.build(story)
     return buffer.getvalue()
 
 

@@ -8,7 +8,7 @@ Contrato implementado sobre la sesión/CSRF y convenciones de [API E1](api-e1.md
 - Nota pendiente = `value: null`; distinta de cero y nunca convertida en resultado.
 - Períodos por materia (asignación); evaluaciones con `weight` (porcentaje).
 - Nota del período = `Σ(nota × weight) / 100` solo si **todas** las evaluaciones tienen nota; si falta alguna, el período queda pendiente (`null`).
-- Nota final de la materia = promedio de los períodos; redondeo solo aquí, a 2 decimales, mitad hacia arriba.
+- Nota final de la materia = suma de los promedios de período dividida entre el **total de períodos** que define Dirección (`grading-rule/`); si no se define, divide entre los períodos del año. Si faltan períodos, la final queda pendiente. Redondeo solo aquí, a 2 decimales, mitad hacia arriba.
 - Un período publica totales solo cuando sus pesos suman exactamente 100; en otro caso se muestra como configuración incompleta y no calcula.
 
 El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se prueba con ejemplos de frontera. La regla se expone como `rule_version` y proviene del modelo `GradingRule` (singleton versionado, sembrado en migración).
@@ -74,3 +74,7 @@ El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se pr
 - Recurso fuera del ámbito docente devuelve 404 para no revelar existencia; anónimo/CSRF siguen E1.
 
 Los totales y la regla son información autorizada de interfaz; no copiar payloads completos a logs/evidencias. E3 no define publicación oficial ni cierres (E5).
+
+## Regla de calificación
+
+`GET /api/grading-rule/` y `PATCH /api/grading-rule/` (solo Dirección) exponen `total_periods` (entero 0–50) y `passing_grade`. `total_periods` en 0 conserva el cálculo por períodos del año. Cualquier otro rol recibe 403.

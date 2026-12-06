@@ -81,3 +81,9 @@ Cada bloque usa `type`: `header`, `logo`, `summary`, `roster`, `details`, `text`
 - **CSV:** se conserva compatibilidad con el contrato anterior.
 
 Los justificantes se reportan por estado; las imágenes no se incrustan en los reportes generales por defecto.
+
+## Plantillas de documento
+
+Las plantillas nuevas guardan `config.document: {version: 1, content: [...]}`. El editor permite escribir directamente en una hoja, aplicar estilos de párrafo (título, subtítulo, pequeño), negrita, cursiva, subrayado y alineación, e insertar campos en el cursor. Los campos que aparecen dependen del tipo de reporte y las opciones institucionales. Las plantillas de bloques guardadas antes de este cambio se siguen editando y exportando con su formato original.
+
+El documento guarda párrafos con texto o identificadores de campo, y elementos de datos como tablas. No admite HTML ni rutas arbitrarias. `GET /api/reports/` devuelve `document` con los campos ya resueltos para una plantilla de documento; el PDF usa el mismo orden. Markdown conserva el orden y el formato básico; Excel y CSV conservan el formato tabular para análisis de datos. Solo docentes y Dirección crean plantillas personales; Dirección publica las institucionales.

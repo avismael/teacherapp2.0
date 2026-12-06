@@ -14,6 +14,7 @@ import type {
   ReportTemplate,
 } from '@/types'
 import { ReportTemplateDesigner } from './report-designer'
+import { DocumentReportPreview } from './document-report-preview'
 import { RosterStudentCombobox } from './roster-student-combobox'
 
 type Action = { assignment: Assignment; kind: ReportKind }
@@ -316,6 +317,7 @@ export function ReportPreview({ data }: { data: ReportDataResponse }) {
   const individual = report.kind.endsWith('individual')
   const sectionName = report.section?.name ?? report.assignment?.section_name ?? 'Sección'
   const summary = report.summary
+  if (data.document) return <DocumentReportPreview document={data.document} logoUrl={data.document_logo_url} />
   return <article className="report-preview" aria-labelledby="report-preview-heading">
     <header>
       <p className="section-kicker">{config.institution_name}</p>

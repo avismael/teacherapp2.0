@@ -17,6 +17,7 @@
 13. [Formularios buscables y modales](acceptance/formularios-ui.md): combobox accesible, modales administrativos y búsqueda de matrícula en reportes; integrada en `main` con `10352c2`.
 14. [Anecdótico y diario](acceptance/E7.md): registro privado del autor con apartados separados de anecdótico y diario reflexivo, historial y PDF identificado/seudonimizado; integrada en `main` con `5dacfe0`.
 15. [Convivencia escolar](acceptance/convivencia.md): instrumentos 001/002, orientador de sección, eventos auditables y PDFs; verificada técnicamente en `feat/convivencia`.
+16. [Editor de plantillas de documento](acceptance/document-template-editor.md): hoja editable con formato, campos insertables, persistencia y PDF/Markdown; cambio local verificado técnicamente.
 
 `graph.md` y `context/**` se mantienen fuera de esta documentación por sus responsables. Ante contradicciones, registrar la discrepancia y confirmar con el coordinador; no dar por implementado un requisito solo porque está escrito.
 

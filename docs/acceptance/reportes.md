@@ -1,5 +1,7 @@
 # Evidencia — reportes académicos, justificantes y diseñador
 
+Actualización 2026-12-04: el diseñador visual de bloques fue reemplazado por el [editor de plantillas de documento](document-template-editor.md); las plantillas antiguas se conservan y se convierten al abrirlas.
+
 - Fecha: 2026-10-31.
 - Rama original: `feat/reportes-academicos`, desde `feat/roster-grupo`; integrada en `main` con `c9fe5eb`.
 - Entorno: Docker Compose dev, PostgreSQL, Django/DRF, React/Vite, Chromium automatizado.
