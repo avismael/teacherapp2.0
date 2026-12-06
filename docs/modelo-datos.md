@@ -58,7 +58,7 @@ Reglas de cálculo E3:
 
 - La nota pendiente se representa sin fila `Grade` (`value: null` en serialización) y no equivale a cero; escribir `0.00` sí es una nota real.
 - La suma de pesos de las evaluaciones de un período no puede superar 100%; un período publica totales solo cuando sus pesos suman exactamente 100 y todas sus evaluaciones tienen nota.
-- El cálculo usa aritmética decimal (`Decimal`/`ROUND_HALF_UP`) y redondea únicamente el total final a 2 decimales; los subtotales conservan precisión completa. La regla se identifica por `GradingRule.version`.
+- El cálculo usa aritmética decimal (`Decimal`/`ROUND_HALF_UP`) y redondea únicamente el PF a 2 decimales; los subtotales conservan precisión completa. PF promedia todos los períodos creados y cada total pendiente aporta 0.00. La regla se identifica por `GradingRule.version`.
 - [CRUD](api-crud.md) permite DELETE solo de períodos/evaluaciones vacíos y abiertos; las cascadas `Period` → `Evaluation` → `Grade` no autorizan perder historia. La corrección de notas se hace por `grades/bulk/` con la versión optimista del período, sin DELETE individual.
 
 Reglas E4:

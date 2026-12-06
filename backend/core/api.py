@@ -24,7 +24,6 @@ from core.grading import (
     apply_recovery,
     assignment_final,
     period_total,
-    preliminary_final,
     rubric_score,
     validate_grade_value,
     validate_weight,
@@ -512,14 +511,6 @@ def build_assignment_report(assignment, rule):
             decimal_places=rule.decimal_places,
         )
         final, passed = result if result is not None else (None, None)
-        preliminary_result = preliminary_final(
-            totals,
-            passing_grade=rule.passing_grade,
-            decimal_places=rule.decimal_places,
-        )
-        preliminary, preliminary_passed = (
-            preliminary_result if preliminary_result is not None else (None, None)
-        )
         students.append(
             {
                 "enrollment": enrollment.pk,
@@ -528,8 +519,6 @@ def build_assignment_report(assignment, rule):
                 "periods": period_values,
                 "final": final,
                 "passed": passed,
-                "preliminary": preliminary,
-                "preliminary_passed": preliminary_passed,
             }
         )
 
@@ -552,11 +541,11 @@ def format_report_value(value):
 
 def assignment_report_csv(assignment, report):
     periods = report["periods"]
-    header = ["NIE", "estudiante", *[period["name"] for period in periods], "final", "estado"]
+    header = ["NIE", "estudiante", *[period["name"] for period in periods], "PF", "estado"]
     rows = []
     for student in report["students"]:
         values = {item["period_id"]: item["total"] for item in student["periods"]}
-        if student["final"] is None:
+        if student["passed"] is None:
             state = "Pendiente"
         elif student["passed"]:
             state = "Aprobado"
@@ -566,7 +555,12 @@ def assignment_report_csv(assignment, report):
             [
                 student["student_nie"],
                 student["student_name"],
-                *[format_report_value(values[period["id"]]) for period in periods],
+                *[
+                    format_report_value(
+                        values[period["id"]] if values[period["id"]] is not None else 0
+                    )
+                    for period in periods
+                ],
                 format_report_value(student["final"]),
                 state,
             ]
@@ -598,10 +592,15 @@ def build_section_report(section, assignments, rule):
         )
     )
     finals_by_assignment = {}
+    pending_by_assignment = {}
     for assignment in assignments:
         report = build_assignment_report(assignment, rule)
         finals_by_assignment[assignment.pk] = {
             student["enrollment"]: student["final"] for student in report["students"]
+        }
+        pending_by_assignment[assignment.pk] = {
+            student["enrollment"]: any(period["pending"] for period in student["periods"])
+            for student in report["students"]
         }
 
     students = []
@@ -610,15 +609,19 @@ def build_section_report(section, assignments, rule):
             str(assignment.pk): finals_by_assignment[assignment.pk].get(enrollment.pk)
             for assignment in assignments
         }
+        pending_assignments = [
+            str(assignment.pk)
+            for assignment in assignments
+            if pending_by_assignment[assignment.pk].get(enrollment.pk, False)
+        ]
         students.append(
             {
                 "enrollment": enrollment.pk,
                 "student_name": enrollment.student.full_name,
                 "student_nie": enrollment.student.nie,
                 "finals": finals,
-                "pending": (
-                    any(value is None for value in finals.values()) if assignments else False
-                ),
+                "pending_assignments": pending_assignments,
+                "pending": bool(pending_assignments),
             }
         )
 
@@ -759,14 +762,6 @@ class AssignmentViewSet(BaseResourceViewSet):
                 decimal_places=rule.decimal_places,
             )
             final, passed = result if result is not None else (None, None)
-            preliminary_result = preliminary_final(
-                recovered_totals,
-                passing_grade=rule.passing_grade,
-                decimal_places=rule.decimal_places,
-            )
-            preliminary, preliminary_passed = (
-                preliminary_result if preliminary_result is not None else (None, None)
-            )
             students.append(
                 {
                     "enrollment": enrollment.pk,
@@ -778,8 +773,6 @@ class AssignmentViewSet(BaseResourceViewSet):
                     },
                     "final": final,
                     "passed": passed,
-                    "preliminary": preliminary,
-                    "preliminary_passed": preliminary_passed,
                 }
             )
         return Response(

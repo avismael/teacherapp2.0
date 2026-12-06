@@ -59,7 +59,7 @@ export function ReportSettingsPage() {
           <p className="section-kicker">Configuración institucional</p>
           <h3>{settings.institution_name}</h3>
           <p className="resource-description">
-            {[settings.center_code, settings.department, settings.municipality, settings.district].filter(Boolean).join(' · ') || 'Sin código ni ubicación'} · {settings.allowed_orientations.map(item => item === 'portrait' ? 'Vertical' : 'Horizontal').join(' / ')} · Nota final: promedio de los períodos evaluados
+            {[settings.center_code, settings.department, settings.municipality, settings.district].filter(Boolean).join(' · ') || 'Sin código ni ubicación'} · {settings.allowed_orientations.map(item => item === 'portrait' ? 'Vertical' : 'Horizontal').join(' / ')} · PF: promedio de todos los períodos; pendientes en 0.00
           </p>
         </div>
         <Button variant="outline" onClick={() => setSettingsOpen(true)}><Settings aria-hidden="true" />Editar configuración</Button>

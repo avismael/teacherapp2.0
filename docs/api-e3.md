@@ -5,10 +5,10 @@ Contrato implementado sobre la sesión/CSRF y convenciones de [API E1](api-e1.md
 ## Regla de cálculo (versión 1)
 
 - Escala 0.00–10.00, 2 decimales, aprobación 6.00.
-- Nota pendiente = `value: null`; distinta de cero y nunca convertida en resultado.
+- Nota de evaluación pendiente = `value: null`; no se almacena un cero falso. Al calcular el PF, un período cuyo total sigue pendiente aporta `0.00`.
 - Períodos por materia (asignación); evaluaciones con `weight` (porcentaje).
 - Nota del período = `Σ(nota × weight) / 100` solo si **todas** las evaluaciones tienen nota; si falta alguna, el período queda pendiente (`null`).
-- Nota final de la materia = suma de los totales de período dividida entre la cantidad de períodos que **ya tienen total**. Un período pendiente no bloquea la final; sin ningún período con total, la final queda pendiente. No existe configuración de cantidad de períodos. Cuando algún período está pendiente, la respuesta incluye además `preliminary` y `preliminary_passed`: promedio informativo que cuenta los pendientes como `0.00` y divide entre todos los períodos; con todo evaluado esos campos son `null`. Redondeo solo aquí, a 2 decimales, mitad hacia arriba.
+- **PF (Promedio Final)** = suma de los totales de período, sustituyendo cada período pendiente por `0.00`, dividida entre la cantidad total de períodos creados. Si existen períodos pero todos están pendientes, PF es `0.00`; si todavía no existe ningún período, PF es `null`. No existe configuración institucional de cantidad de períodos ni un promedio preliminar separado. `passed` sale directamente de PF. Redondeo solo aquí, a 2 decimales, mitad hacia arriba.
 - Un período publica totales solo cuando sus pesos suman exactamente 100; en otro caso se muestra como configuración incompleta y no calcula.
 
 El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se prueba con ejemplos de frontera. La regla se expone como `rule_version` y proviene del modelo `GradingRule` (singleton versionado, sembrado en migración).
@@ -52,19 +52,22 @@ El cálculo vive en un módulo Python puro con `Decimal`/`ROUND_HALF_UP` y se pr
 ```json
 {
   "rule_version": 1,
-  "periods": [{"id": 1, "name": "Trimestre 1", "complete": true}],
+  "periods": [
+    {"id": 1, "name": "Trimestre 1", "complete": true},
+    {"id": 2, "name": "Trimestre 2", "complete": true}
+  ],
   "students": [{
     "enrollment": 4,
     "student_name": "Estudiante sintético",
     "student_nie": "900000000",
     "period_totals": {"1": 8.25, "2": null},
-    "final": null,
-    "passed": null
+    "final": 4.13,
+    "passed": false
   }]
 }
 ```
 
-`period_totals` mapea `period_id → total o null (pendiente/incompleto)`. `final` es `null` si falta algún período; `passed` solo se informa cuando `final` no es pendiente.
+`period_totals` mapea `period_id → total o null (pendiente/incompleto)`. El cliente muestra cada total `null` como `0.00`, pero conserva el `null` para identificar el período faltante. `final` contiene el PF; solo es `null` cuando la asignación todavía no tiene períodos. `passed` se informa siempre que exista PF.
 
 ## Permisos y ámbito
 
@@ -77,4 +80,4 @@ Los totales y la regla son información autorizada de interfaz; no copiar payloa
 
 ## Regla de calificación
 
-No hay endpoint de configuración de la regla ni cantidad de períodos institucional. El denominador de la nota final sale de los períodos que el docente crea en cada asignación; ver [ADR 0005](decisions/0005-promedio-final-por-periodos.md).
+No hay endpoint de configuración de la regla ni cantidad de períodos institucional. El denominador del PF sale de todos los períodos que el docente crea en cada asignación; los pendientes aportan 0.00. Ver [ADR 0005](decisions/0005-promedio-final-por-periodos.md).

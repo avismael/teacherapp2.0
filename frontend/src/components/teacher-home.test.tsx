@@ -477,6 +477,37 @@ describe('E4 — recuperación', () => {
   })
 })
 
+describe('E3/E5 — PF con pendientes en cero', () => {
+  it('muestra 0.00 en el período pendiente y un único PF', async () => {
+    const projected = {
+      rule_version: 1,
+      periods: [
+        { id: 31, name: 'Trimestre 1', complete: true },
+        { id: 32, name: 'Trimestre 2', complete: false },
+      ],
+      students: [
+        {
+          enrollment: 21,
+          student_name: 'Ana Martínez',
+          student_nie: '9001',
+          period_totals: { '31': 8, '32': null },
+          recoveries: {},
+          final: 4,
+          passed: false,
+        },
+      ],
+    }
+    vi.stubGlobal('fetch', mockGradebook(async () => json({}), { results: projected }))
+    await openGrades()
+
+    expect(await screen.findByRole('columnheader', { name: 'PF' })).toBeInTheDocument()
+    expect(screen.getByText('No aprobado')).toBeInTheDocument()
+    expect(screen.getAllByText('0.00').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('4.00').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/con pendientes en 0.00/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('E4 — CSV', () => {
   it('previsualiza el archivo y confirma la importación de forma atómica', async () => {
     let uploaded: FormData | undefined
@@ -665,8 +696,8 @@ describe('E5 — reportes', () => {
       { id: 12, subject_name: 'Ciencias' },
     ],
     students: [
-      { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', finals: { '11': 8.5, '12': 7 }, pending: false },
-      { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', finals: { '11': null, '12': null }, pending: true },
+      { enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', finals: { '11': 8.5, '12': 7 }, pending_assignments: [], pending: false },
+      { enrollment: 22, student_name: 'Luis Pérez', student_nie: '9002', finals: { '11': 0, '12': 0 }, pending_assignments: ['11', '12'], pending: true },
     ],
   }
 
@@ -682,7 +713,7 @@ describe('E5 — reportes', () => {
       }
       if (url.includes('/assignments/11/report/export/')) {
         exportRequest = { url, method: init?.method }
-        return new Response('NIE,estudiante,Trimestre 1,final,estado\n9001,Ana Martínez,8.50,8.50,Aprobado\n', {
+        return new Response('NIE,estudiante,Trimestre 1,PF,estado\n9001,Ana Martínez,8.50,8.50,Aprobado\n', {
           status: 200,
           headers: { 'Content-Type': 'text/csv' },
         })
@@ -734,7 +765,8 @@ describe('E5 — reportes', () => {
     await user.click(screen.getByRole('button', { name: 'Consolidado de la sección' }))
     expect(await screen.findByRole('heading', { name: '1° A' })).toBeInTheDocument()
     expect(screen.getByText('Ciencias')).toBeInTheDocument()
-    expect(screen.getAllByText('Pendiente').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('0.00').length).toBeGreaterThan(0)
+    expect(screen.getByText('Matemática, Ciencias')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Exportar CSV' }))
     expect(await screen.findByRole('status')).toHaveTextContent('CSV del reporte generado')

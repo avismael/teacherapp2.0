@@ -53,9 +53,9 @@ La lectura (GET/reportes) sigue permitida. Crear un período nuevo en el mismo a
 }
 ```
 
-`raw` = subtotal sin recuperación; `total` = con recuperación aplicada (o `null` si pendiente); `pending` indica período incompleto. Los pendientes se muestran explícitamente; no se inventan totales.
+`raw` = subtotal sin recuperación; `total` = con recuperación aplicada (o `null` si pendiente); `pending` identifica el período incompleto. La API conserva ese `null`, mientras la interfaz y las exportaciones lo presentan como 0.00 para el PF.
 
-`GET assignments/<id>/report/export/` descarga CSV (`NIE,estudiante,<periodos>,final,estado`), con mitigación de fórmulas.
+`GET assignments/<id>/report/export/` descarga CSV (`NIE,estudiante,<periodos>,PF,estado`), con mitigación de fórmulas. Cada período pendiente se exporta como `0.00`; PF y estado aplican la regla del [ADR 0005](decisions/0005-promedio-final-por-periodos.md).
 
 ### `GET sections/<id>/report/`
 
@@ -65,12 +65,12 @@ La lectura (GET/reportes) sigue permitida. Crear un período nuevo en el mismo a
   "assignments": [{"id": 2, "subject_name": "Matemática"}],
   "students": [{
     "enrollment": 4, "student_name": "...", "student_nie": "...",
-    "finals": {"2": 6.00}, "pending": false
+    "finals": {"2": 6.00}, "pending_assignments": [], "pending": false
   }]
 }
 ```
 
-`GET sections/<id>/report/export/` descarga la matriz en CSV con mitigación de fórmulas.
+`pending_assignments` contiene los IDs de las materias que todavía tienen algún período pendiente, aunque su PF ya sea numérico. `GET sections/<id>/report/export/` descarga la matriz en CSV con mitigación de fórmulas; el estado se calcula con los PF.
 
 ## Permisos y ámbito
 

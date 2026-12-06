@@ -183,6 +183,24 @@ class ReportApiTests(E5Base):
         )
         self.assertEqual(office_consolidated.status_code, 200, office_consolidated.content)
 
+    def test_notes_markdown_uses_pf_and_zero_for_pending_period(self):
+        period = self.make_period(self.assignment_a, "Trimestre 1")
+        evaluation = self.make_evaluation(period, "Examen", "100.00")
+        self.set_grade(evaluation, self.enroll_a, "8.00")
+        self.login("docente.e5.a")
+        response = self.client.get(
+            reverse("report-export"),
+            {
+                "kind": "notes_section",
+                "assignment": self.assignment_a.pk,
+                "export_format": "md",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        content = response.content.decode("utf-8")
+        self.assertIn("| PF | Estado |", content)
+        self.assertIn("| 0.00 |", content)
+
     def test_export_pdf_markdown_and_xlsx(self):
         for export_format, content_type in [
             ("pdf", "application/pdf"),

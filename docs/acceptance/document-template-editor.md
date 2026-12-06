@@ -6,7 +6,7 @@
 
 ## Flujo comprobado
 
-- **Plantillas de reportes** muestra un resumen compacto y un botón de **Configuración** con icono; la configuración institucional se edita en un modal organizado por identidad, marca, estructura y **nota final** (total de períodos para el promedio), con vista previa WYSIWYG que se actualiza mientras se escribe.
+- **Plantillas de reportes** muestra un resumen compacto y un botón de **Configuración** con icono; la configuración institucional se edita en un modal organizado por identidad, marca y estructura, con vista previa WYSIWYG que se actualiza mientras se escribe. El control histórico de cantidad de períodos fue retirado posteriormente por el [ADR 0005](../decisions/0005-promedio-final-por-periodos.md).
 - **Nueva plantilla institucional** abre una hoja editable con barra de formato: deshacer, rehacer, negrita, cursiva, subrayado, alineación izquierda/centro/derecha y estilos de párrafo (título, subtítulo, pequeño y normal).
 - El editor incluye una **vista previa** con datos de ejemplo debajo de la hoja; se actualiza al escribir y puede ocultarse desde **Ocultar vista previa**.
 - **Insertar datos** coloca en el cursor campos de institución, sección, año lectivo, materia, fecha de emisión, estudiante, NIE, nota mínima, porcentaje de asistencia, tablas de calificaciones/asistencia, logotipo, firma, pie, línea, espacio y salto de página.
