@@ -174,8 +174,8 @@
     "semantic_hash": ""
   },
   "backend/pyproject.toml": {
-    "mtime": 1796526360.3632555,
-    "seen": 1796526383.7073631,
+    "mtime": 1796526540.484221,
+    "seen": 1796526903.8931048,
     "ast_hash": "a64682119bcac46048e4a9de6ffedbce",
     "semantic_hash": ""
   },
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "docs/INDEX.md": {
-    "mtime": 1796418480.188501,
-    "seen": 1796419902.017092,
-    "ast_hash": "139a6c836da735020ca9df9c4a37c165",
+    "mtime": 1796526894.1219752,
+    "seen": 1796526903.8934233,
+    "ast_hash": "00432682a69e62fe0a3af6bd98f5ac72",
     "semantic_hash": ""
   },
   "docs/acceptance/E0.md": {
@@ -444,8 +444,8 @@
     "semantic_hash": ""
   },
   "docs/desarrollo.md": {
-    "mtime": 1796526368.4385476,
-    "seen": 1796526383.7078197,
+    "mtime": 1796526540.484221,
+    "seen": 1796526903.893576,
     "ast_hash": "30a3f744224ef60bb0fd879b2ac04a04",
     "semantic_hash": ""
   },
@@ -1305,6 +1305,18 @@
     "mtime": 1796525417.6805403,
     "seen": 1796525483.9535213,
     "ast_hash": "a23776cdd464c04f8bc479a98ddc75f4",
+    "semantic_hash": ""
+  },
+  "docs/acceptance/acta-aceptacion-uso.md": {
+    "mtime": 1796526894.1219752,
+    "seen": 1796526917.8628278,
+    "ast_hash": "b4263211c751b53662b1e3dc62e10da5",
+    "semantic_hash": ""
+  },
+  "docs/decisions/0004-aceptacion-de-uso.md": {
+    "mtime": 1796526894.1219752,
+    "seen": 1796526917.8629434,
+    "ast_hash": "8cf753d6e77a2069afe647fd721a0fd7",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {
