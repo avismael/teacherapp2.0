@@ -1,6 +1,8 @@
-# Acta de aceptación de uso — plantilla
+# Acta de aceptación de uso
 
-Estado: **plantilla sin firmar**. Los criterios están en el [ADR 0004](../decisions/0004-aceptacion-de-uso.md). Mientras no haya acta firmada no se usan datos reales.
+> **Documento retirado.** El [ADR 0006](../decisions/0006-aceptacion-por-autorizacion.md) eliminó el requisito de acta firmada. Este documento se conserva solo como material histórico: no debe completarse, firmarse ni usarse como evidencia de aceptación. La habilitación vigente es la autorización del propietario registrada en Engram y en `docs/context/STATE.md`.
+
+Estado: **retirada**. Los criterios históricos están en el [ADR 0004](../decisions/0004-aceptacion-de-uso.md) y el reemplazo vigente en el [ADR 0006](../decisions/0006-aceptacion-por-autorizacion.md).
 
 ## Datos del acta
 

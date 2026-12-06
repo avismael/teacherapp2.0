@@ -1,6 +1,6 @@
 # ADR 0004 — Aceptación de uso del centro
 
-Estado: **criterios aprobados por el usuario el 2026-12-04**. El acta firmada por la Dirección del centro todavía no existe; hasta que exista, E1–E7 y Convivencia escolar siguen verificadas técnicamente pero **no aceptadas**.
+Estado: **reemplazada el 2026-12-06 por el [ADR 0006](0006-aceptacion-por-autorizacion.md)**. El usuario decidió que no habrá actas: la habilitación de uso y de datos reales pasa a una autorización del propietario registrada. Se conserva este documento como historial de la decisión anterior; su requisito de acta firmada ya no está vigente.
 
 ## Contexto
 

@@ -20,4 +20,4 @@ Inventariar con autorización cada fuente: custodio, fecha, versión, formato, a
 
 Conservar respaldo previo y trazabilidad de lotes. Si se revierte tras nuevas escrituras, conciliar esas escrituras antes de volver al sistema anterior; no perderlas restaurando a ciegas. Evitar doble captura indefinida: definir quién registra dónde durante el piloto y cómo se resuelven divergencias.
 
-Evidencia requerida: inventario de fuentes sin datos sensibles, mapeo versionado, acta de conflictos, resultados de ensayos y conciliación, aceptación docente, responsable y fecha de corte. Retención y eliminación de copias temporales quedan sujetas a la política aprobada del centro.
+Evidencia requerida: inventario de fuentes sin datos sensibles, mapeo versionado, registro de conflictos, resultados de ensayos y conciliación, aceptación docente, responsable y fecha de corte. Retención y eliminación de copias temporales quedan sujetas a la política aprobada del centro.
