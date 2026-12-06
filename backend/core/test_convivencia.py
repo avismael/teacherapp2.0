@@ -3,6 +3,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+from core.conduct import can_access_section
 from core.models import (
     AcademicYear,
     Assignment,
@@ -98,6 +99,14 @@ class ConductBase(TestCase):
         self.assertEqual(self.create().status_code, 403)
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get(BASE).status_code, 401)
+
+    def test_section_access_does_not_confuse_assignment_id_with_section_id(self):
+        section = Section.objects.create(academic_year=self.year, grade="2°", name="C")
+        decoy = Section.objects.create(academic_year=self.year, grade="2°", name="D")
+        Assignment.objects.create(teacher=self.other_teacher, subject=self.subject, section=decoy)
+        Assignment.objects.create(teacher=self.teacher, subject=self.subject, section=section)
+        self.assertTrue(can_access_section(self.teacher, section.pk))
+        self.assertFalse(can_access_section(self.teacher, decoy.pk))
 
     def test_codes_context_and_active_enrollment(self):
         self.assertEqual(self.create(code="D").status_code, 201)

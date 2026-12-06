@@ -56,7 +56,7 @@ def can_access_section(user, section_id):
         return True
     return (
         ROLE_TEACHER in user_roles(user)
-        and teacher_section_ids(user).filter(pk=section_id).exists()
+        and teacher_section_ids(user).filter(section_id=section_id).exists()
     )
 
 
