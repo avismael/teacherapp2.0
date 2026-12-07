@@ -255,6 +255,36 @@
   border-radius: 10px;
 }
 .gradebook-block:first-of-type { margin-top: 0; }
+
+.gradebook-accordion .accordion-heading { margin: 0; }
+.gradebook-accordion .accordion-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.gradebook-accordion .accordion-toggle:hover { color: var(--primary); }
+.gradebook-accordion .accordion-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gradebook-accordion .accordion-body { margin-top: 16px; }
+.gradebook-accordion .accordion-body .resource-heading { align-items: center; }
+.gradebook-accordion .accordion-body .resource-description { margin: 0; flex: 1 1 260px; }
 .gradebook-form { margin-top: 16px; }
 .gradebook-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .gradebook-form-grid .field { margin-bottom: 12px; }

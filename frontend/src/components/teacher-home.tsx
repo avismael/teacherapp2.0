@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -1150,6 +1150,8 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null)
 
   const [showPeriodForm, setShowPeriodForm] = useState(false)
+  const [periodsOpen, setPeriodsOpen] = useState(false)
+  const periodsExpanded = periodsOpen || baseState.kind !== 'ready' || baseState.data.periods.length === 0
   const [periodName, setPeriodName] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
@@ -1508,14 +1510,33 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
       )}
       {baseState.kind === 'ready' && (
         <>
-          <section className="gradebook-block" aria-labelledby="periods-heading">
-            <div className="resource-heading">
-              <h3 id="periods-heading">Períodos evaluativos</h3>
-              <Button variant="outline" onClick={openPeriodForm} disabled={periodSaving}>
-                <Plus aria-hidden="true" />Nuevo período
-              </Button>
-            </div>
-            <p className="resource-description">Cada período agrupa evaluaciones con pesos que deben sumar 100% para publicar totales.</p>
+          <section className="gradebook-block gradebook-accordion" aria-labelledby="periods-heading">
+            <h3 id="periods-heading" className="accordion-heading">
+              <button
+                type="button"
+                className="accordion-toggle"
+                aria-expanded={periodsExpanded}
+                aria-controls="periods-panel"
+                onClick={() => setPeriodsOpen(!periodsExpanded)}
+              >
+                <span>Períodos evaluativos</span>
+                <span className="accordion-meta">
+                  {baseState.data.periods.length === 0
+                    ? 'Sin períodos'
+                    : `${baseState.data.periods.length} ${baseState.data.periods.length === 1 ? 'período' : 'períodos'}${selectedPeriod ? ` · ${selectedPeriod.name}` : ''}`}
+                </span>
+                {periodsExpanded
+                  ? <ChevronDown aria-hidden="true" size={18} />
+                  : <ChevronRight aria-hidden="true" size={18} />}
+              </button>
+            </h3>
+            {periodsExpanded && <div id="periods-panel" className="accordion-body">
+              <div className="resource-heading">
+                <p className="resource-description">Cada período agrupa evaluaciones con pesos que deben sumar 100% para publicar totales.</p>
+                <Button variant="outline" onClick={openPeriodForm} disabled={periodSaving}>
+                  <Plus aria-hidden="true" />Nuevo período
+                </Button>
+              </div>
 
             {showPeriodForm && (
               <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createPeriod() }}>
@@ -1582,6 +1603,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                 })}
               </ul>
             )}
+            </div>}
           </section>
 
           {selectedPeriod && (

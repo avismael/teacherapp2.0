@@ -59,7 +59,7 @@ No existe eliminación de jornadas. Dirección/subdirección pueden corregir y r
 ## E3 — Registrar notas
 
 1. Abra **Notas** y elija el grupo cuyas calificaciones quiere gestionar.
-2. Cree un **período** (nombre y fechas opcionales) y, dentro de él, **evaluaciones** con su **peso**. La suma de pesos debe llegar a 100% para publicar totales; hasta entonces el período aparece como «Configuración incompleta».
+2. El apartado **Períodos evaluativos** es un acordeón: pulsa su título para desplegarlo y ver los períodos; plegado muestra cuántos hay y cuál está seleccionado. Dentro, cree un **período** (nombre y fechas opcionales) y, dentro de él, **evaluaciones** con su **peso**. La suma de pesos debe llegar a 100% para publicar totales; hasta entonces el período aparece como «Configuración incompleta».
 3. En la cuadrícula, escriba la nota de cada estudiante en cada evaluación (escala 0.00–10.00, 2 decimales). Deje la celda **vacía** para que quede **Pendiente**: pendiente no equivale a 0.00, y escribir 0.00 sí es una nota real de cero.
 4. Revise y pulse **Guardar notas**. Espere la confirmación del servidor; el botón queda bloqueado mientras se envía y no se repite el envío por error.
 5. En **Resultados** verá, por estudiante, el subtotal de cada período y el **PF (Promedio Final)**. Un período pendiente se muestra y cuenta como **0.00**; la columna Pendientes indica cuál falta. El estado Aprobado exige PF >= 6.00. Si todavía no creó ningún período, PF queda pendiente.

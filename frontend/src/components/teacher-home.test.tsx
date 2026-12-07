@@ -231,6 +231,7 @@ async function openGrades() {
   render(<TeacherHome userId={4} mode="grades" />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+  await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
   await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
   await screen.findByLabelText('Nota de Ana Martínez en Examen 1')
   return user
@@ -558,6 +559,28 @@ const reopenedPeriod = {
     { action: 'reopened', actor_name: 'Docente A', reason: 'Corregir nota de Ana', created_at: '2026-10-31T02:00:00Z' },
   ],
 }
+
+describe('Acordeón de períodos', () => {
+  it('arranca plegado, informa cuántos períodos hay y despliega al pulsar el título', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    render(<TeacherHome userId={4} mode="grades" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+
+    const toggle = await screen.findByRole('button', { name: /Períodos evaluativos/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveTextContent('1 período')
+    expect(screen.queryByRole('button', { name: /^Trimestre 1/ })).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('button', { name: /^Trimestre 1/ })).toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: /^Trimestre 1/ })).not.toBeInTheDocument()
+  })
+})
 
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
