@@ -384,7 +384,7 @@ describe('E4 — rúbricas', () => {
     }, { rubrics: [rubric] }))
     const user = await openGrades()
 
-    await user.click(screen.getByRole('button', { name: 'Rúbrica' }))
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
     expect(await screen.findByText('Versión 1')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Valoraciones' }))
@@ -404,7 +404,7 @@ describe('E4 — rúbricas', () => {
     vi.stubGlobal('fetch', mockGradebook(async () => json({})))
     const user = await openGrades()
 
-    await user.click(screen.getByRole('button', { name: 'Rúbrica' }))
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
     await screen.findByRole('tab', { name: 'Definición' })
 
     await user.click(screen.getByRole('button', { name: 'Añadir criterio' }))
@@ -522,7 +522,7 @@ describe('E4 — CSV', () => {
     }))
     const user = await openGrades()
 
-    await user.click(screen.getByRole('button', { name: 'CSV' }))
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
     expect(await screen.findByText(/UTF-8/)).toBeInTheDocument()
 
     const file = new File(['NIE,nota\n9001,8.5\n9999,6.0\n'], 'notas.csv', { type: 'text/csv' })
@@ -602,6 +602,30 @@ describe('Acciones de período en iconos', () => {
   })
 })
 
+describe('Evaluaciones como lista', () => {
+  it('muestra cada evaluación en una fila con acciones de icono', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    render(<TeacherHome userId={4} mode="grades" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+    await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
+    await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
+
+    const rubric = await screen.findByRole('button', { name: 'Rúbrica de la evaluación Examen 1' })
+    const csv = screen.getByRole('button', { name: 'Importar CSV de la evaluación Examen 1' })
+    const edit = screen.getByRole('button', { name: 'Editar evaluación Examen 1' })
+    const remove = screen.getByRole('button', { name: 'Eliminar evaluación Examen 1' })
+    for (const button of [rubric, csv, edit, remove]) {
+      expect(button).toHaveTextContent('')
+      expect(button.closest('li')).toHaveClass('eval-row')
+    }
+    // Las acciones dejan de ocupar botones de texto: solo quedan los iconos.
+    expect(screen.queryByRole('button', { name: 'Rúbrica' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'CSV' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+  })
+})
+
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
     let closeUrl = ''
@@ -634,7 +658,7 @@ describe('E5 — cierres', () => {
     expect(screen.getByText('Cerrado por Docente A')).toBeInTheDocument()
     expect(screen.getByText(/Historial de cierre/)).toBeInTheDocument()
     expect(screen.getByLabelText('Nota de Ana Martínez en Examen 1')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Rúbrica' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Guardar notas' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Nueva evaluación' })).toBeDisabled()
   })

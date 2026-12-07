@@ -1678,24 +1678,34 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                   </div>
                   <ul className="eval-list">
                     {detailState.data.evaluations.map(evaluation => (
-                      <li key={evaluation.id} className="eval-row eval-row-actions">
+                      <li key={evaluation.id} className="eval-row">
                         <span className="eval-name">{evaluation.name}</span>
                         <Badge variant="default">{formatGrade(evaluation.weight)}%</Badge>
-                        <RecordActions label={`evaluación ${evaluation.name}`} endpoint={`evaluations/${evaluation.id}/`} disabled={saving || selectedPeriodClosed} beforeAction={confirmDiscard} fields={[
-                          { name: 'name', label: 'Nombre de la evaluación', value: evaluation.name, required: true },
-                          { name: 'weight', label: 'Peso (%)', value: evaluation.weight, type: 'number', required: true },
-                        ]} onSaved={() => setAttempt(a => a + 1)} />
-                        <Button
-                          variant="outline"
-                          onClick={() => openRubric(evaluation)}
-                          disabled={selectedPeriodClosed}
-                          title={selectedPeriodClosed ? 'El período está cerrado. Reábrelo para editar la rúbrica.' : undefined}
-                        >
-                          <ClipboardList aria-hidden="true" />Rúbrica
-                        </Button>
-                        <Button variant="outline" onClick={() => openCsv(evaluation)}>
-                          <FileSpreadsheet aria-hidden="true" />CSV
-                        </Button>
+                        <div className="eval-actions">
+                          <Button
+                            variant="ghost"
+                            className="icon-button"
+                            aria-label={`Rúbrica de la evaluación ${evaluation.name}`}
+                            onClick={() => openRubric(evaluation)}
+                            disabled={selectedPeriodClosed}
+                            title={selectedPeriodClosed ? 'El período está cerrado. Reábrelo para editar la rúbrica.' : 'Rúbrica'}
+                          >
+                            <ClipboardList aria-hidden="true" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            className="icon-button"
+                            aria-label={`Importar CSV de la evaluación ${evaluation.name}`}
+                            onClick={() => openCsv(evaluation)}
+                            title="Importar CSV"
+                          >
+                            <FileSpreadsheet aria-hidden="true" />
+                          </Button>
+                          <RecordActions iconOnly label={`evaluación ${evaluation.name}`} endpoint={`evaluations/${evaluation.id}/`} disabled={saving || selectedPeriodClosed} beforeAction={confirmDiscard} fields={[
+                            { name: 'name', label: 'Nombre de la evaluación', value: evaluation.name, required: true },
+                            { name: 'weight', label: 'Peso (%)', value: evaluation.weight, type: 'number', required: true },
+                          ]} onSaved={() => setAttempt(a => a + 1)} />
+                        </div>
                       </li>
                     ))}
                   </ul>

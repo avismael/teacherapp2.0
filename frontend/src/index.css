@@ -345,17 +345,21 @@
 .eval-summary strong { color: var(--foreground); font-size: 15px; font-variant-numeric: tabular-nums; }
 .eval-summary small { color: var(--muted-foreground); font-size: 11px; }
 
-.eval-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.eval-list { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .eval-row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 12px;
+  padding: 8px 10px 8px 15px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--card);
 }
-.eval-name { font-size: 12px; font-weight: 650; }
+.eval-name { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 650; }
+.eval-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.eval-row .record-actions { display: contents; }
+.eval-row .record-actions .kanban-controls { display: inline-flex; gap: 2px; margin: 0; }
+.eval-row .record-actions .resource-form { flex: 1 1 100%; margin-top: 8px; }
 
 .weight-summary { margin: 4px 0 14px; font-size: 12px; color: var(--muted-foreground); line-height: 1.6; }
 .weight-summary strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
@@ -840,16 +844,7 @@
 }
 
 /* E4 — rúbricas, recuperación y CSV */
-.eval-row-actions {
-  flex-direction: column;
-  align-items: stretch;
-  border-radius: 10px;
-  gap: 8px;
-  padding: 12px 14px;
-  min-width: 190px;
-}
-.eval-row-actions .eval-name { font-size: 13px; }
-.eval-row-actions button { width: 100%; min-height: 38px; font-size: 11px; }
+
 
 .modal-overlay {
   position: fixed;
