@@ -1149,10 +1149,12 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   const [detailState, setDetailState] = useState<RequestState<{ evaluations: Evaluation[]; grades: Grade[] }>>({ kind: 'ready', data: { evaluations: [], grades: [] } })
   const [attempt, setAttempt] = useState(0)
   const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null)
+  const loadedPeriod = useRef<number | null>(null)
 
   const [showPeriodForm, setShowPeriodForm] = useState(false)
   const [rubricsByEvaluation, setRubricsByEvaluation] = useState<Record<number, Rubric>>({})
   const [rubricTarget, setRubricTarget] = useState<{ evaluation: Evaluation; enrollment: Enrollment } | null>(null)
+  const [institution, setInstitution] = useState<{ name: string; centerCode?: string; location?: string }>({ name: 'Institución educativa' })
   const [periodsOpen, setPeriodsOpen] = useState(false)
   const periodsExpanded = periodsOpen || baseState.kind !== 'ready' || baseState.data.periods.length === 0
   const [periodName, setPeriodName] = useState('')
@@ -1180,8 +1182,9 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
 
   useEffect(() => {
     let active = true
-    setBaseState({ kind: 'loading' })
-    setResultsState({ kind: 'loading' })
+    // Refresco conservador: con datos en pantalla no se desmonta nada, así no se pierde el foco.
+    setBaseState(current => (current.kind === 'ready' ? current : { kind: 'loading' }))
+    setResultsState(current => (current.kind === 'ready' ? current : { kind: 'loading' }))
     setSaveResult('idle')
     setSaveMessage('')
     Promise.all([
@@ -1210,7 +1213,14 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
       return
     }
     let active = true
-    setDetailState({ kind: 'loading' })
+    // Al cambiar de período se limpia; al refrescar el mismo período se conserva la tabla
+    // montada para no perder foco ni posición de lectura.
+    if (loadedPeriod.current !== selectedPeriodId) {
+      loadedPeriod.current = selectedPeriodId
+      setDetailState({ kind: 'loading' })
+    } else {
+      setDetailState(current => (current.kind === 'ready' ? current : { kind: 'loading' }))
+    }
     Promise.all([
       api.get<Paginated<Evaluation>>(evaluationsPath(selectedPeriodId)),
       api.get<Paginated<Grade>>(gradesPath(selectedPeriodId)),
@@ -1310,10 +1320,37 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   }
 
   function refreshResults() {
-    setResultsState({ kind: 'loading' })
+    setResultsState(current => (current.kind === 'ready' ? current : { kind: 'loading' }))
     api.get<AssignmentResults>(`assignments/${assignment.id}/results/`)
       .then(data => setResultsState({ kind: 'ready', data }))
       .catch(cause => setResultsState({ kind: 'error', message: describeError(cause) }))
+  }
+
+  useEffect(() => {
+    let active = true
+    api.get<{ settings?: Record<string, string> }>('report-settings/')
+      .then(payload => {
+        if (!active) return
+        const settings = (payload?.settings ?? payload ?? {}) as Record<string, string>
+        const location = [settings.department, settings.municipality].filter(Boolean).join(' · ')
+        setInstitution({
+          name: settings.institution_name?.trim() || 'Institución educativa',
+          centerCode: settings.center_code?.trim() || undefined,
+          location: location || undefined,
+        })
+      })
+      .catch(() => { /* sin configuración institucional se imprime con el respaldo */ })
+    return () => { active = false }
+  }, [])
+
+  const printMeta = {
+    institution: institution.name,
+    centerCode: institution.centerCode,
+    location: institution.location,
+    subject: assignment.subject_name,
+    section: assignment.section_name,
+    year: assignment.academic_year_name,
+    periodName: selectedPeriod?.name,
   }
 
   const evaluationIdsKey = detailState.kind === 'ready'
@@ -1938,6 +1975,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
           evaluation={rubricTarget.evaluation}
           enrollment={rubricTarget.enrollment}
           rubric={rubricsByEvaluation[rubricTarget.evaluation.id]}
+          meta={printMeta}
           onClose={() => setRubricTarget(null)}
           onApplied={(score, enrollmentId) => {
             setRubricTarget(null)
@@ -1956,6 +1994,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
       {rubricEvaluation && (
         <RubricPanel
           evaluation={rubricEvaluation}
+          meta={printMeta}
           roster={baseState.kind === 'ready' ? baseState.data.roster : []}
           onClose={() => setRubricEvaluation(null)}
           onChanged={reloadAfterRubric}
@@ -2688,10 +2727,201 @@ function useEscape(onClose: () => void) {
   }, [onClose])
 }
 
-function StudentRubricDialog({ evaluation, enrollment, rubric, onClose, onApplied }: {
+function escapePrint(value: string): string {
+  return value.replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char] as string))
+}
+
+type PrintRubricMeta = {
+  institution?: string
+  centerCode?: string
+  location?: string
+  subject?: string
+  section?: string
+  year?: string
+  periodName?: string
+}
+
+type PrintOrientation = 'landscape' | 'portrait'
+type PrintPageSize = 'a4' | 'letter' | 'legal' | 'oficio'
+
+const PRINT_PAGE_SIZES: Record<PrintPageSize, { label: string; landscape: string; portrait: string }> = {
+  a4: { label: 'A4', landscape: '297mm 210mm', portrait: '210mm 297mm' },
+  letter: { label: 'Carta', landscape: '279mm 216mm', portrait: '216mm 279mm' },
+  legal: { label: 'Legal', landscape: '356mm 216mm', portrait: '216mm 356mm' },
+  oficio: { label: 'Oficio', landscape: '330mm 216mm', portrait: '216mm 330mm' },
+}
+
+/** Hoja institucional de la rúbrica, lista para imprimir o guardar como PDF. */
+function printRubric({ evaluation, rubric, meta, student, selected, score, pageSize = 'a4', orientation = 'landscape' }: {
+  evaluation: Evaluation
+  rubric: Rubric
+  meta: PrintRubricMeta
+  student?: { name: string; nie: string }
+  selected?: Record<number, number>
+  score?: number | null
+  pageSize?: PrintPageSize
+  orientation?: PrintOrientation
+}) {
+  const win = window.open('', '_blank', 'width=1100,height=900')
+  if (!win) return
+  const today = new Date().toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const levels = [...new Set(rubric.criteria.flatMap(criterion => criterion.levels.map(level => level.name)))]
+  const headCells = levels.map(name => `<th scope="col">${escapePrint(name)}</th>`).join('')
+  const rows = rubric.criteria.map(criterion => {
+    const cells = levels.map(name => {
+      const level = criterion.levels.find(item => item.name === name)
+      if (!level) return '<td class="empty"></td>'
+      const chosen = selected?.[criterion.id] === level.id
+      return `<td class="${chosen ? 'chosen' : ''}">
+        <p class="points">${formatGrade(level.points)} pts${chosen ? ' <span class="tick">✓</span>' : ''}</p>
+        ${level.description ? `<p class="desc">${escapePrint(level.description)}</p>` : ''}
+      </td>`
+    }).join('')
+    return `<tr>
+      <th scope="row">${escapePrint(criterion.name)}</th>
+      <td class="weight">${formatGrade(criterion.weight)}%</td>
+      ${cells}
+    </tr>`
+  }).join('')
+  const dataRow = (label: string, value?: string) =>
+    `<tr><th scope="row">${escapePrint(label)}</th><td>${escapePrint(value ?? '—')}</td></tr>`
+  const institution = meta.institution?.trim() || 'Institución educativa'
+  const result = score == null
+    ? '<p class="result-empty">Sin valoración registrada.</p>'
+    : `<div class="result">
+        <p><span>Nota obtenida</span><strong>${formatGrade(score)}</strong><span>/ 10.00</span></p>
+        <p class="result-state">${score >= 6 ? 'Aprobado' : 'No aprobado'}</p>
+      </div>`
+  win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8">
+    <title>Rúbrica · ${escapePrint(evaluation.name)}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Georgia, serif; margin: 0; color: #111; font-size: 11pt; }
+      .sheet { padding: ${orientation === 'landscape' ? '8mm 10mm' : '16mm 14mm'}; }
+      header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #1f3a5f; padding-bottom: 10px; }
+      .institution { display: flex; flex-direction: column; gap: 2px; }
+      .institution strong { font-size: 13pt; letter-spacing: .02em; }
+      .institution span { font-size: 9.5pt; color: #444; }
+      .code { text-align: right; font-size: 9.5pt; color: #444; line-height: 1.5; }
+      .code b { display: block; color: #1f3a5f; font-size: 10pt; }
+      h1 { font-size: 13pt; margin: 16px 0 4px; text-transform: uppercase; letter-spacing: .06em; text-align: center; }
+      .subtitle { margin: 0 0 14px; text-align: center; font-size: 10.5pt; color: #333; }
+      table { width: 100%; border-collapse: collapse; }
+      .data th, .data td { border: 1px solid #9aa7b4; padding: 5px 7px; font-size: 9.5pt; text-align: left; }
+      .data th { background: #f1f4f8; width: 18%; font-weight: 600; }
+      .rubric { margin-top: 14px; }
+      .rubric th, .rubric td { border: 1px solid #9aa7b4; padding: 6px 7px; vertical-align: top; font-size: 9pt; }
+      .rubric thead th { background: #1f3a5f; color: #fff; font-size: 9pt; text-align: center; }
+      .rubric thead th:first-child, .rubric thead th:nth-child(2) { text-align: left; }
+      .rubric tbody th { background: #f1f4f8; text-align: left; width: 18%; font-weight: 600; }
+      .rubric td.weight { text-align: center; width: 8%; background: #f7f9fb; font-variant-numeric: tabular-nums; }
+      .rubric td.empty { background: #fafafa; }
+      .rubric td.chosen { background: #eaf3f1; outline: 2px solid #176b63; outline-offset: -2px; }
+      .points { margin: 0 0 3px; font-weight: 700; font-size: 9pt; }
+      .tick { color: #176b63; }
+      .desc { margin: 0; color: #333; line-height: 1.4; }
+      .result { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #1f3a5f; padding: 9px 14px; }
+      .result p { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 10pt; }
+      .result strong { font-size: 15pt; color: #1f3a5f; font-variant-numeric: tabular-nums; }
+      .result-state { text-transform: uppercase; letter-spacing: .08em; font-size: 9.5pt; font-weight: 700; }
+      .result-empty { margin-top: 14px; border: 1px dashed #9aa7b4; padding: 9px 14px; font-size: 10pt; color: #555; }
+      .signatures { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; margin-top: 46px; }
+      .signatures div { border-top: 1px solid #333; padding-top: 6px; text-align: center; font-size: 9.5pt; }
+      footer { margin-top: 22px; border-top: 1px solid #c8d1da; padding-top: 7px; display: flex; justify-content: space-between; font-size: 8.5pt; color: #555; }
+      @page { margin: 10mm; size: ${PRINT_PAGE_SIZES[pageSize][orientation]}; }
+    </style></head><body>
+    <div class="sheet">
+      <header>
+        <div class="institution">
+          <strong>${escapePrint(institution)}</strong>
+          <span>${escapePrint(meta.location ?? 'Registro académico')}</span>
+        </div>
+        <div class="code">
+          <b>Rúbrica de evaluación</b>
+          ${meta.centerCode ? `Código de centro: ${escapePrint(meta.centerCode)}` : ''}
+          <br>Emitido: ${today}
+        </div>
+      </header>
+
+      <h1>${escapePrint(evaluation.name)}</h1>
+      <p class="subtitle">Instrumento de evaluación con criterios, niveles de desempeño y valoración</p>
+
+      <table class="data">
+        <tbody>
+          <tr>${dataRow('Materia', meta.subject)}${dataRow('Sección', meta.section)}</tr>
+          <tr>${dataRow('Año lectivo', meta.year)}${dataRow('Período', meta.periodName)}</tr>
+          ${student ? `<tr>${dataRow('Estudiante', student.name)}${dataRow('NIE', student.nie)}</tr>` : ''}
+          <tr>${dataRow('Versión de la rúbrica', String(rubric.version))}${dataRow('Peso de la evaluación', `${formatGrade(evaluation.weight)}%`)}</tr>
+        </tbody>
+      </table>
+
+      <table class="rubric">
+        <thead><tr><th scope="col">Criterio</th><th scope="col">Peso</th>${headCells}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      ${result}
+
+      <div class="signatures">
+        <div>Docente</div>
+        <div>Estudiante</div>
+      </div>
+
+      <footer>
+        <span>Documento generado por TeacherApp · ${today}</span>
+        <span>La valoración conserva la versión ${rubric.version} de la rúbrica</span>
+      </footer>
+    </div>
+    </body></html>`)
+  win.document.close()
+  win.focus()
+  win.print()
+}
+
+function PrintOptionsDialog({ onCancel, onConfirm }: {
+  onCancel: () => void
+  onConfirm: (options: { orientation: PrintOrientation; pageSize: PrintPageSize }) => void
+}) {
+  const [orientation, setOrientation] = useState<PrintOrientation>('landscape')
+  const [pageSize, setPageSize] = useState<PrintPageSize>('a4')
+  return <FormDialog
+    title="Opciones de impresión"
+    description="Elige la orientación y el tamaño de la hoja antes de imprimir o guardar como PDF."
+    onClose={onCancel}
+    onSubmit={event => { event.preventDefault(); onConfirm({ orientation, pageSize }) }}
+    footer={<>
+      <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+      <Button type="submit"><Printer aria-hidden="true" />Imprimir</Button>
+    </>}
+  >
+    <div className="gradebook-form-grid">
+      <div className="field">
+        <label htmlFor="print-orientation">Orientación</label>
+        <select id="print-orientation" value={orientation} onChange={event => setOrientation(event.target.value as PrintOrientation)}>
+          <option value="landscape">Horizontal</option>
+          <option value="portrait">Vertical</option>
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="print-page-size">Tamaño de página</label>
+        <select id="print-page-size" value={pageSize} onChange={event => setPageSize(event.target.value as PrintPageSize)}>
+          {(Object.entries(PRINT_PAGE_SIZES) as [PrintPageSize, { label: string }][]).map(([value, item]) => (
+            <option key={value} value={value}>{item.label}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+    <p className="panel-note">El diálogo del navegador permite además ajustar márgenes y escala.</p>
+  </FormDialog>
+}
+
+function StudentRubricDialog({ evaluation, enrollment, rubric, meta, onClose, onApplied }: {
   evaluation: Evaluation
   enrollment: Enrollment
   rubric: Rubric
+  meta: PrintRubricMeta
   onClose: () => void
   onApplied: (score: number, enrollmentId: number) => void
 }) {
@@ -2699,6 +2929,7 @@ function StudentRubricDialog({ evaluation, enrollment, rubric, onClose, onApplie
   const [loadingPrevious, setLoadingPrevious] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [printOptions, setPrintOptions] = useState(false)
 
   useEscape(onClose)
 
@@ -2743,58 +2974,89 @@ function StudentRubricDialog({ evaluation, enrollment, rubric, onClose, onApplie
     }
   }
 
-  return <FormDialog
-    title={`Rúbrica · ${enrollment.student_name}`}
-    description={`${evaluation.name} · versión ${rubric.version}. Al aplicar, la nota calculada queda registrada en esta evaluación.`}
+  return <>
+  {printOptions && <PrintOptionsDialog
+    onCancel={() => setPrintOptions(false)}
+    onConfirm={options => {
+      setPrintOptions(false)
+      printRubric({
+        evaluation,
+        rubric,
+        meta,
+        student: { name: enrollment.student_name, nie: enrollment.student_nie },
+        selected,
+        score,
+        ...options,
+      })
+    }}
+  />}
+  <FormDialog
+    className="rubric-dialog"
+    title={evaluation.name}
+    description={`${enrollment.student_name} · Selecciona el nivel de desempeño de cada criterio.`}
     busy={saving}
     onClose={onClose}
     onSubmit={event => { event.preventDefault(); void apply() }}
-    footer={<>
-      <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancelar</Button>
-      <Button type="submit" disabled={saving || !complete || loadingPrevious}>
-        {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <ClipboardList aria-hidden="true" />}
-        {saving ? 'Aplicando…' : 'Aplicar rúbrica'}
-      </Button>
-    </>}
+    footer={<div className="rubric-footer">
+      <p className="rubric-score">
+        <span>Nota resultante</span>
+        <strong>{score == null ? '—' : formatGrade(score)}</strong>
+      </p>
+      <div className="form-dialog-actions">
+        <Button type="button" variant="outline" disabled={saving} onClick={() => setPrintOptions(true)}>
+          <Printer aria-hidden="true" />Imprimir
+        </Button>
+        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancelar</Button>
+        <Button type="submit" disabled={saving || !complete || loadingPrevious}>
+          {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
+          {saving ? 'Guardando…' : 'Guardar evaluación'}
+        </Button>
+      </div>
+    </div>}
   >
     {error && <Alert variant="danger" className="alert-form">{error}</Alert>}
     {loadingPrevious && <p role="status">Cargando la valoración anterior…</p>}
-    <div className="rubric-selection">
-      {rubric.criteria.map(criterion => (
-        <fieldset className="rubric-criterion" key={criterion.id}>
-          <legend>{criterion.name} <span className="rubric-weight">{formatGrade(criterion.weight)}%</span></legend>
+    {rubric.criteria.map(criterion => (
+      <section className="rubric-criterion-card" key={criterion.id} aria-labelledby={`criterion-${criterion.id}-title`}>
+        <h4 id={`criterion-${criterion.id}-title`}>
+          {criterion.name}
+          <span className="rubric-criterion-weight">{formatGrade(criterion.weight)}%</span>
+        </h4>
+        <div className="rubric-level-grid">
           {criterion.levels.map(level => {
             const id = `rubric-${rubric.id}-${criterion.id}-${level.id}`
-            return <label className="rubric-level" htmlFor={id} key={level.id}>
+            const isSelected = selected[criterion.id] === level.id
+            return <label className={`rubric-level-card${isSelected ? ' is-selected' : ''}`} htmlFor={id} key={level.id}>
               <input
                 id={id}
                 type="radio"
+                className="rubric-level-radio"
                 name={`criterion-${criterion.id}`}
-                checked={selected[criterion.id] === level.id}
+                checked={isSelected}
                 disabled={saving}
                 onChange={() => setSelected(current => ({ ...current, [criterion.id]: level.id }))}
               />
-              <span className="rubric-level-body">
+              <span className="rubric-level-head">
                 <strong>{level.name}</strong>
-                <small>{formatGrade(level.points)} puntos</small>
-                {level.description && <span className="rubric-level-description">{level.description}</span>}
+                <span className="rubric-points-badge">{formatGrade(level.points)} pts</span>
               </span>
+              {level.description && <span className="rubric-level-description">{level.description}</span>}
             </label>
           })}
-        </fieldset>
-      ))}
-    </div>
-    <div className="eval-summary" aria-live="polite">
-      <span>Nota con la rúbrica</span>
-      <strong>{score == null ? '—' : formatGrade(score)}</strong>
-      <small>{complete ? 'Elige «Aplicar rúbrica» para guardarla en la evaluación.' : 'Elige un nivel en cada criterio.'}</small>
-    </div>
+        </div>
+      </section>
+    ))}
+    <p className="panel-note" aria-live="polite">
+      {complete ? 'Al guardar, la nota queda registrada en esta evaluación.' : 'Elige un nivel en cada criterio para calcular la nota.'}
+    </p>
   </FormDialog>
+  </>
 }
 
-function RubricPanel({ evaluation, roster, onClose, onChanged }: {
+function RubricPanel({ evaluation, roster, meta, onClose, onChanged }: {
   evaluation: Evaluation
   roster: Enrollment[]
+  meta: PrintRubricMeta
   onClose: () => void
   onChanged: () => void
 }) {
@@ -2809,6 +3071,9 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
   const [selections, setSelections] = useState<Record<number, Record<number, number>>>({})
   const [savingStudent, setSavingStudent] = useState<number | null>(null)
   const [gradingMessage, setGradingMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null)
+  const [printOptions, setPrintOptions] = useState(false)
+  const [importingRubric, setImportingRubric] = useState(false)
+  const [importMessage, setImportMessage] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null)
 
   useEscape(onClose)
 
@@ -2916,6 +3181,27 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
     }
   }
 
+  async function importRubricFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null
+    event.target.value = ''
+    if (!file) return
+    setImportingRubric(true)
+    setImportMessage(null)
+    const body = new FormData()
+    body.append('file', file)
+    try {
+      await api.upload<unknown>(`evaluations/${evaluation.id}/import-rubric/`, body)
+      setImportMessage({ kind: 'saved', text: 'Rúbrica importada desde el CSV.' })
+      draftInitialized.current = false
+      setAttempt(value => value + 1)
+      onChanged()
+    } catch (cause) {
+      setImportMessage({ kind: 'error', text: describeActionError(cause) })
+    } finally {
+      setImportingRubric(false)
+    }
+  }
+
   async function saveGrading(enrollment: number) {
     if (!rubric) return
     const studentSelections = selections[enrollment] ?? {}
@@ -2949,18 +3235,30 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
   }
 
   return (
+    <>
+    {printOptions && rubric && <PrintOptionsDialog
+      onCancel={() => setPrintOptions(false)}
+      onConfirm={options => { setPrintOptions(false); printRubric({ evaluation, rubric, meta, ...options }) }}
+    />}
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`Rúbrica de ${evaluation.name}`}>
       <div className="modal">
         <div className="modal-header">
           <div>
-            <p className="section-kicker">Rúbrica</p>
+            <p className="section-kicker">Constructor de rúbrica</p>
             <h3>{evaluation.name}</h3>
             {rubric && <Badge variant="default">Versión {rubric.version}</Badge>}
             {rubric && <ConfirmDelete label={`rúbrica de ${evaluation.name}`} disabled={saving || savingStudent !== null} onDelete={() => api.delete(`rubrics/${rubric.id}/`)} onDeleted={() => {
               setDraft([]); draftInitialized.current = false; setAttempt(a => a + 1); onChanged()
             }} />}
           </div>
-          <Button variant="ghost" onClick={onClose} aria-label="Cerrar rúbrica"><X aria-hidden="true" /></Button>
+          <div className="kanban-controls">
+            {rubric && (
+              <Button variant="outline" onClick={() => setPrintOptions(true)}>
+                <Printer aria-hidden="true" />Imprimir rúbrica
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onClose} aria-label="Cerrar rúbrica"><X aria-hidden="true" /></Button>
+          </div>
         </div>
 
         <div className="admin-tabs" role="tablist" aria-label="Rúbrica">
@@ -2977,7 +3275,27 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
 
         {state.kind === 'ready' && tab === 'definition' && (
           <div className="rubric-body">
-            <p className="resource-description">Los pesos de los criterios suman 100%. La nota se calcula como la suma de (nivel × peso) dividida entre 100.</p>
+            <p className="resource-description">Diseña los criterios y sus niveles. Los pesos de los criterios deben sumar 100%: la nota es la suma de (nivel × peso) dividida entre 100.</p>
+
+            <div className="rubric-import">
+              <div>
+                <h4>Importar desde CSV</h4>
+                <p>Archivo UTF-8 separado por coma, con o sin encabezado, con las columnas <code>criterio,peso,nivel,puntos,descripcion</code>. Reemplaza la rúbrica actual y crea una versión nueva.</p>
+              </div>
+              <label className={`csv-file-label${importingRubric ? ' is-disabled' : ''}`} htmlFor={`rubric-csv-${evaluation.id}`}>
+                <Upload aria-hidden="true" />{importingRubric ? 'Importando…' : 'Cargar CSV'}
+                <input id={`rubric-csv-${evaluation.id}`} type="file" accept=".csv,text/csv" onChange={importRubricFile} disabled={importingRubric} />
+              </label>
+            </div>
+            {importMessage && (
+              <Alert
+                variant={importMessage.kind === 'saved' ? 'success' : 'danger'}
+                title={importMessage.kind === 'saved' ? 'Rúbrica importada' : 'No se pudo importar'}
+                className="alert-form"
+              >
+                <p>{importMessage.text}</p>
+              </Alert>
+            )}
             {draft.map((criterion, criterionIndex) => (
               <fieldset key={criterion.key} className="rubric-criterion">
                 <legend className="sr-only">Criterio {criterionIndex + 1}</legend>
@@ -3007,7 +3325,12 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
                       </div>
                       <div className="field">
                         <label htmlFor={`level-desc-${level.key}`}>Descripción (opcional)</label>
-                        <input id={`level-desc-${level.key}`} value={level.description} onChange={event => updateLevel(criterionIndex, levelIndex, { description: event.target.value })} autoComplete="off" />
+                        <textarea
+                          id={`level-desc-${level.key}`}
+                          value={level.description}
+                          rows={3}
+                          onChange={event => updateLevel(criterionIndex, levelIndex, { description: event.target.value })}
+                        />
                       </div>
                       <Button variant="ghost" onClick={() => removeLevel(criterionIndex, levelIndex)} aria-label={`Quitar nivel ${levelIndex + 1}`}>
                         <Trash2 aria-hidden="true" />
@@ -3071,15 +3394,16 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
                         {rubric.criteria.map(criterion => (
                           <div key={criterion.id} className="rubric-grading-criterion">
                             <span className="rubric-grading-name">{criterion.name} <small>{formatGrade(criterion.weight)}%</small></span>
-                            <div className="status-options rubric-options">
+                            <div className="rubric-level-grid">
                               {criterion.levels.map(level => {
                                 const id = `rubric-${enrollment.id}-${criterion.id}-${level.id}`
                                 const checked = studentSelections[criterion.id] === level.id
                                 return (
-                                  <label key={id} htmlFor={id} className="status-option">
+                                  <label key={id} htmlFor={id} className={`rubric-level-card${checked ? ' is-selected' : ''}`}>
                                     <input
                                       id={id}
                                       type="radio"
+                                      className="rubric-level-radio"
                                       name={`rubric-${enrollment.id}-${criterion.id}`}
                                       checked={checked}
                                       onChange={() => setSelections(current => ({
@@ -3087,7 +3411,11 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
                                         [enrollment.id]: { ...current[enrollment.id], [criterion.id]: level.id },
                                       }))}
                                     />
-                                    <span>{level.name} · {formatGrade(level.points)}</span>
+                                    <span className="rubric-level-head">
+                                      <strong>{level.name}</strong>
+                                      <span className="rubric-points-badge">{formatGrade(level.points)} pts</span>
+                                    </span>
+                                    {level.description && <span className="rubric-level-description">{level.description}</span>}
                                   </label>
                                 )
                               })}
@@ -3122,6 +3450,7 @@ function RubricPanel({ evaluation, roster, onClose, onChanged }: {
         )}
       </div>
     </div>
+    </>
   )
 }
 

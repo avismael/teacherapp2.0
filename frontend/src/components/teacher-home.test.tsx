@@ -183,6 +183,13 @@ describe('Asistencia E2', () => {
   })
 })
 
+const institutionSettings = {
+  institution_name: 'Centro Escolar Prueba',
+  center_code: '12345',
+  department: 'San Salvador',
+  municipality: 'San Salvador Centro',
+}
+
 const period = {
   id: 31, assignment: 11, name: 'Trimestre 1', start_date: null, end_date: null, version: 1,
   weight_total: 100, complete: true, created_at: '2026-10-30T14:00:00Z', updated_at: '2026-10-30T14:00:00Z',
@@ -221,6 +228,7 @@ function mockGradebook(
     if (url.includes('/recoveries/') && (!init?.method || init.method === 'GET')) return json(page(extra.recoveries ?? []))
     if (url.includes('/api/rubrics/') && (!init?.method || init.method === 'GET')) return json(extra.rubrics ?? [])
     if (url.includes('/api/rubric-evaluations/') && (!init?.method || init.method === 'GET')) return json(page(extra.rubricEvaluations ?? []))
+    if (url.includes('/api/report-settings/')) return json({ settings: institutionSettings })
     if (url.includes('/results/')) return json(extra.results ?? results)
     if (url.includes('/api/assignments/')) return json(page([assignment]))
     return save(input, init)
@@ -330,8 +338,8 @@ const rubric = {
   version: 1,
   criteria: [
     { id: 61, name: 'Presentación', weight: 60, levels: [
-      { id: 71, name: 'Básico', description: '', points: 6 },
-      { id: 72, name: 'Excelente', description: '', points: 10 },
+      { id: 71, name: 'Básico', description: 'Cumple lo mínimo', points: 6 },
+      { id: 72, name: 'Excelente', description: 'Demuestra dominio del tema', points: 10 },
     ] },
     { id: 62, name: 'Contenido', weight: 40, levels: [
       { id: 73, name: 'Regular', description: '', points: 5 },
@@ -372,6 +380,32 @@ describe('E4 — funciones puras', () => {
 })
 
 describe('E4 — rúbricas', () => {
+  it('importa la rúbrica desde el constructor con CSV', async () => {
+    let uploaded: FormData | undefined
+    let importedUrl = ''
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/import-rubric/') && init?.method === 'POST') {
+        importedUrl = url
+        uploaded = init.body as FormData
+        return json({ id: 7, evaluation: 41, version: 2, criteria: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric] }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
+    expect(await screen.findByText('Importar desde CSV')).toBeInTheDocument()
+    expect(screen.getByText(/criterio,peso,nivel,puntos,descripcion/)).toBeInTheDocument()
+
+    const file = new File(['criterio,peso,nivel,puntos,descripcion\nPresentación,100,Excelente,10,Claro\n'], 'rubrica.csv', { type: 'text/csv' })
+    await user.upload(screen.getByLabelText('Cargar CSV'), file)
+
+    expect(await screen.findByText('Rúbrica importada desde el CSV.')).toBeInTheDocument()
+    expect(importedUrl).toContain('/api/evaluations/41/import-rubric/')
+    expect(uploaded?.get('file')).toBeInstanceOf(File)
+  })
+
   it('valora por rúbrica y guarda la nota calculada', async () => {
     let payload: Record<string, unknown> | undefined
     vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
@@ -388,8 +422,10 @@ describe('E4 — rúbricas', () => {
     expect(await screen.findByText('Versión 1')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Valoraciones' }))
-    await user.click(screen.getAllByRole('radio', { name: 'Excelente · 10.00' })[0])
-    await user.click(screen.getAllByRole('radio', { name: 'Regular · 5.00' })[0])
+    // La descripción del nivel acompaña a la opción en Valoraciones.
+    expect(screen.getAllByText(/Demuestra dominio/)[0]).toBeInTheDocument()
+    await user.click(screen.getAllByRole('radio', { name: /Excelente.*10\.00 pts/ })[0])
+    await user.click(screen.getAllByRole('radio', { name: /Regular.*5\.00 pts/ })[0])
 
     expect(screen.getByText('Nota: 8.00')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Guardar valoración' })[0])
@@ -840,19 +876,20 @@ describe('Rúbrica dentro de la grilla', () => {
     const user = await openGrades()
 
     await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
-    const dialog = await screen.findByRole('dialog', { name: /Rúbrica · Ana Martínez/ })
-    expect(within(dialog).getByText(/versión 2/)).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Examen 1' })
+    expect(within(dialog).getByText(/Ana Martínez · Selecciona el nivel/)).toBeInTheDocument()
     expect(within(dialog).getByText('Presentación')).toBeInTheDocument()
     expect(within(dialog).getByText('40.00%')).toBeInTheDocument()
     expect(within(dialog).getByText('Claro y ordenado')).toBeInTheDocument()
     expect(within(dialog).getByText('Dominio completo del tema')).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: /Aplicar rúbrica/ })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: /Guardar evaluación/ })).toBeDisabled()
+    expect(within(dialog).getByText('—')).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('radio', { name: /Básico.*Presenta omisiones/ }))
     await user.click(within(dialog).getByRole('radio', { name: /Excelente.*Dominio completo del tema/ }))
     expect(within(dialog).getByText('7.60')).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: /Aplicar rúbrica/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Guardar evaluación/ }))
     await waitFor(() => expect(posted).toEqual([{
       evaluation: 41,
       enrollment: 21,
@@ -861,7 +898,118 @@ describe('Rúbrica dentro de la grilla', () => {
         { criterion: 72, level: 721 },
       ],
     }]))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Rúbrica · Ana Martínez/ })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Examen 1' })).not.toBeInTheDocument())
+  })
+})
+
+describe('Refresco sin perder el foco', () => {
+  it('no desmonta la grilla cuando una acción obliga a refrescar', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (String(input).includes('/rubric-evaluations/') && init?.method === 'POST') {
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 1, score: 8, selections: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric] }))
+    const user = await openGrades()
+
+    const field = screen.getByLabelText('Nota de Ana Martínez en Examen 1')
+    field.focus()
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Valoraciones' }))
+    await user.click(screen.getAllByRole('radio', { name: /Excelente.*10\.00 pts/ })[0])
+    await user.click(screen.getAllByRole('radio', { name: /Regular.*5\.00 pts/ })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Guardar valoración' })[0])
+    expect(await screen.findByText(/Nota calculada: 8\.00\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar rúbrica' }))
+
+    // El nodo de la celda sobrevive al refresco: la tabla no se desmontó ni volvió a cargar.
+    expect(document.body.contains(field)).toBe(true)
+    expect(screen.queryByText('Cargando evaluaciones y notas…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Cargando asignaciones…')).not.toBeInTheDocument()
+  })
+})
+
+describe('Imprimir rúbrica', () => {
+  it('genera una hoja con el estudiante, los niveles elegidos y la nota', async () => {
+    let written = ''
+    const print = vi.fn()
+    const fakeWindow = {
+      document: {
+        write: (html: string) => { written += html },
+        close: vi.fn(),
+      },
+      focus: vi.fn(),
+      print,
+    }
+    vi.stubGlobal('open', vi.fn(() => fakeWindow))
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (String(input).includes('/rubric-evaluations/') && init?.method === 'POST') {
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 1, score: 7.6, selections: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric], rubricEvaluations: [] }))
+    const user = await openGrades()
+
+    await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Examen 1' })
+    await user.click(within(dialog).getByRole('radio', { name: /Excelente.*10\.00 pts/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Regular.*5\.00 pts/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Imprimir/ }))
+
+    // Las opciones arrancan en horizontal y A4, con cambio a vertical y otros tamaños.
+    const options = await screen.findByRole('dialog', { name: 'Opciones de impresión' })
+    expect(within(options).getByLabelText('Orientación')).toHaveValue('landscape')
+    expect(within(options).getByLabelText('Tamaño de página')).toHaveValue('a4')
+    await user.selectOptions(within(options).getByLabelText('Tamaño de página'), 'letter')
+    await user.click(within(options).getByRole('button', { name: 'Imprimir' }))
+
+    expect(print).toHaveBeenCalledTimes(1)
+    expect(written).toContain('size: 279mm 216mm')
+    // Encabezado institucional y datos del documento
+    expect(written).toContain('Centro Escolar Prueba')
+    expect(written).toContain('San Salvador')
+    expect(written).toContain('Código de centro: 12345')
+    expect(written).toContain('Rúbrica de evaluación')
+    expect(written).toContain('Instrumento de evaluación con criterios')
+    expect(written).toContain('Ana Martínez')
+    expect(written).toContain('9001')
+    expect(written).toContain('Matemática')
+    // Matriz: criterio, peso y celdas por nivel con su descripción
+    expect(written).toContain('Presentación')
+    expect(written).toContain('60.00%')
+    expect(written).toContain('Demuestra dominio del tema')
+    // Nivel elegido resaltado y resultado
+    expect(written).toMatch(/class="chosen"/)
+    expect(written).toContain('<strong>8.00</strong>')
+    expect(written).toContain('Aprobado')
+    // Firmas y pie
+    expect(written).toContain('Docente')
+    expect(written).toContain('Estudiante')
+    // Solo firman docente y estudiante: coordinación no participa del instrumento.
+    expect(written).not.toContain('Coordinación')
+    expect(written).toContain('Documento generado por TeacherApp')
+  })
+})
+
+describe('Opciones de impresión', () => {
+  it('permite imprimir en vertical con tamaño oficio', async () => {
+    let written = ''
+    const fakeWindow = { document: { write: (html: string) => { written += html }, close: vi.fn() }, focus: vi.fn(), print: vi.fn() }
+    vi.stubGlobal('open', vi.fn(() => fakeWindow))
+    vi.stubGlobal('fetch', mockGradebook(async () => json({}), { rubrics: [rubric], rubricEvaluations: [] }))
+    const user = await openGrades()
+
+    await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Examen 1' })
+    await user.click(within(dialog).getByRole('button', { name: /Imprimir/ }))
+    const options = await screen.findByRole('dialog', { name: 'Opciones de impresión' })
+    await user.selectOptions(within(options).getByLabelText('Orientación'), 'portrait')
+    await user.selectOptions(within(options).getByLabelText('Tamaño de página'), 'oficio')
+    await user.click(within(options).getByRole('button', { name: 'Imprimir' }))
+
+    expect(written).toContain('size: 216mm 330mm')
+    // Sin niveles elegidos no se inventa una nota.
+    expect(written).toContain('Sin valoración registrada.')
   })
 })
 

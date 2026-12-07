@@ -361,17 +361,72 @@
 .grade-cell-input input { flex: 1 1 auto; min-width: 0; }
 .grade-rubric-button { flex: 0 0 auto; }
 
-.rubric-selection { display: grid; gap: 14px; margin-bottom: 14px; }
-.rubric-criterion { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 0; }
-.rubric-criterion legend { padding: 0 6px; font-weight: 650; font-size: 13px; }
-.rubric-weight { color: var(--muted-foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
-.rubric-level { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-radius: 6px; cursor: pointer; }
-.rubric-level:hover { background: var(--muted); }
-.rubric-level input { margin-top: 3px; }
-.rubric-level-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rubric-level-body strong { font-size: 13px; }
-.rubric-level-body small { color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; }
-.rubric-level-description { color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.rubric-import {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+}
+.rubric-import h4 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
+.rubric-import p { margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; max-width: 60ch; }
+.rubric-import code { font-size: 11px; background: var(--card); padding: 1px 5px; border-radius: 4px; }
+
+.rubric-criterion-card { margin-bottom: 18px; }
+.rubric-criterion-card h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #eef2f9;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rubric-criterion-weight { color: var(--muted-foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rubric-level-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.rubric-level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  cursor: pointer;
+  position: relative;
+}
+.rubric-level-card:hover { border-color: var(--muted-foreground); }
+.rubric-level-card.is-selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: #f4f8f7; }
+.rubric-level-radio { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rubric-level-card:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.rubric-level-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rubric-level-head strong { font-size: 13px; font-weight: 700; }
+.rubric-points-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1f2937;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rubric-level-description { color: var(--muted-foreground); font-size: 12px; line-height: 1.55; }
+.rubric-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rubric-score { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+.rubric-score span { color: var(--muted-foreground); font-size: 12px; }
+.rubric-score strong { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); }
+@media (max-width: 700px) {
+  .rubric-level-grid { grid-template-columns: 1fr; }
+  .rubric-footer .form-dialog-actions { flex: 1 1 100%; }
+}
 .eval-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
 .eval-row .record-actions { display: contents; }
 .eval-row .record-actions .kanban-controls { display: inline-flex; gap: 2px; margin: 0; }
@@ -919,6 +974,20 @@
   align-items: end;
 }
 .rubric-level .field input { font-size: 13px; }
+.rubric-level .field textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.rubric-level .field textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 .rubric-grading {
   border: 1px solid var(--border);
@@ -940,7 +1009,8 @@
 .rubric-grading-name { font-size: 12px; font-weight: 650; }
 .rubric-grading-name small { color: var(--muted-foreground); font-weight: 500; }
 .rubric-options { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.rubric-options .status-option span { font-size: 10px; min-height: 40px; }
+.rubric-grading-criterion .rubric-level-grid { margin-bottom: 4px; }
+.rubric-grading-criterion .rubric-level-card { padding: 10px 12px; }
 .rubric-grading-foot {
   display: flex;
   align-items: center;
@@ -1573,6 +1643,8 @@
 /* Diálogo reutilizable para formularios administrativos */
 .form-dialog { width: min(620px, calc(100% - 32px)); max-height: 90dvh; margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); color: var(--foreground); overflow: hidden; }
 .form-dialog::backdrop { background: rgb(15 30 40 / .55); }
+dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
+.rubric-dialog .form-dialog-body { padding: 1.1rem 1.4rem; }
 .form-dialog-form { display: flex; flex-direction: column; max-height: 90dvh; }
 .form-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid var(--border); }
 .form-dialog-header h3 { font-size: 1.15rem; font-weight: 700; }
