@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Trash2 } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 
 /** Confirmación modal nativa: foco en Cancelar y retorno al disparador. */
-export function ConfirmDelete({ label, onDelete, disabled = false, onDeleted, description, beforeOpen }: {
+export function ConfirmDelete({ label, onDelete, disabled = false, onDeleted, description, beforeOpen, iconOnly = false }: {
   label: string; onDelete: () => Promise<unknown>; disabled?: boolean
   onDeleted?: () => void; description?: string
-  beforeOpen?: () => boolean
+  beforeOpen?: () => boolean; iconOnly?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
@@ -43,10 +44,10 @@ export function ConfirmDelete({ label, onDelete, disabled = false, onDeleted, de
   }
 
   return <>
-    <Button ref={trigger} variant="outline" className="delete-trigger" disabled={disabled} aria-label={`Eliminar ${label}`} onClick={() => {
+    <Button ref={trigger} variant="outline" className={iconOnly ? 'delete-trigger icon-button' : 'delete-trigger'} disabled={disabled} aria-label={`Eliminar ${label}`} onClick={() => {
       if (beforeOpen && !beforeOpen()) return
       setError(''); setBlockers([]); setOpen(true)
-    }}>Eliminar</Button>
+    }}>{iconOnly ? <Trash2 aria-hidden="true" /> : 'Eliminar'}</Button>
     {open && <dialog ref={dialog} className="delete-dialog" role="alertdialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} onCancel={event => {
       event.preventDefault(); if (!pending) setOpen(false)
     }}>

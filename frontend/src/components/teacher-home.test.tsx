@@ -183,6 +183,13 @@ describe('Asistencia E2', () => {
   })
 })
 
+const institutionSettings = {
+  institution_name: 'Centro Escolar Prueba',
+  center_code: '12345',
+  department: 'San Salvador',
+  municipality: 'San Salvador Centro',
+}
+
 const period = {
   id: 31, assignment: 11, name: 'Trimestre 1', start_date: null, end_date: null, version: 1,
   weight_total: 100, complete: true, created_at: '2026-10-30T14:00:00Z', updated_at: '2026-10-30T14:00:00Z',
@@ -221,6 +228,7 @@ function mockGradebook(
     if (url.includes('/recoveries/') && (!init?.method || init.method === 'GET')) return json(page(extra.recoveries ?? []))
     if (url.includes('/api/rubrics/') && (!init?.method || init.method === 'GET')) return json(extra.rubrics ?? [])
     if (url.includes('/api/rubric-evaluations/') && (!init?.method || init.method === 'GET')) return json(page(extra.rubricEvaluations ?? []))
+    if (url.includes('/api/report-settings/')) return json({ settings: institutionSettings })
     if (url.includes('/results/')) return json(extra.results ?? results)
     if (url.includes('/api/assignments/')) return json(page([assignment]))
     return save(input, init)
@@ -231,6 +239,7 @@ async function openGrades() {
   render(<TeacherHome userId={4} mode="grades" />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+  await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
   await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
   await screen.findByLabelText('Nota de Ana Martínez en Examen 1')
   return user
@@ -329,8 +338,8 @@ const rubric = {
   version: 1,
   criteria: [
     { id: 61, name: 'Presentación', weight: 60, levels: [
-      { id: 71, name: 'Básico', description: '', points: 6 },
-      { id: 72, name: 'Excelente', description: '', points: 10 },
+      { id: 71, name: 'Básico', description: 'Cumple lo mínimo', points: 6 },
+      { id: 72, name: 'Excelente', description: 'Demuestra dominio del tema', points: 10 },
     ] },
     { id: 62, name: 'Contenido', weight: 40, levels: [
       { id: 73, name: 'Regular', description: '', points: 5 },
@@ -371,6 +380,32 @@ describe('E4 — funciones puras', () => {
 })
 
 describe('E4 — rúbricas', () => {
+  it('importa la rúbrica desde el constructor con CSV', async () => {
+    let uploaded: FormData | undefined
+    let importedUrl = ''
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/import-rubric/') && init?.method === 'POST') {
+        importedUrl = url
+        uploaded = init.body as FormData
+        return json({ id: 7, evaluation: 41, version: 2, criteria: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric] }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
+    expect(await screen.findByText('Importar desde CSV')).toBeInTheDocument()
+    expect(screen.getByText(/criterio,peso,nivel,puntos,descripcion/)).toBeInTheDocument()
+
+    const file = new File(['criterio,peso,nivel,puntos,descripcion\nPresentación,100,Excelente,10,Claro\n'], 'rubrica.csv', { type: 'text/csv' })
+    await user.upload(screen.getByLabelText('Cargar CSV'), file)
+
+    expect(await screen.findByText('Rúbrica importada desde el CSV.')).toBeInTheDocument()
+    expect(importedUrl).toContain('/api/evaluations/41/import-rubric/')
+    expect(uploaded?.get('file')).toBeInstanceOf(File)
+  })
+
   it('valora por rúbrica y guarda la nota calculada', async () => {
     let payload: Record<string, unknown> | undefined
     vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
@@ -383,12 +418,14 @@ describe('E4 — rúbricas', () => {
     }, { rubrics: [rubric] }))
     const user = await openGrades()
 
-    await user.click(screen.getByRole('button', { name: 'Rúbrica' }))
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
     expect(await screen.findByText('Versión 1')).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: 'Valoraciones' }))
-    await user.click(screen.getAllByRole('radio', { name: 'Excelente · 10.00' })[0])
-    await user.click(screen.getAllByRole('radio', { name: 'Regular · 5.00' })[0])
+    // La descripción del nivel acompaña a la opción en Valoraciones.
+    expect(screen.getAllByText(/Demuestra dominio/)[0]).toBeInTheDocument()
+    await user.click(screen.getAllByRole('radio', { name: /Excelente.*10\.00 pts/ })[0])
+    await user.click(screen.getAllByRole('radio', { name: /Regular.*5\.00 pts/ })[0])
 
     expect(screen.getByText('Nota: 8.00')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'Guardar valoración' })[0])
@@ -403,7 +440,7 @@ describe('E4 — rúbricas', () => {
     vi.stubGlobal('fetch', mockGradebook(async () => json({})))
     const user = await openGrades()
 
-    await user.click(screen.getByRole('button', { name: 'Rúbrica' }))
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
     await screen.findByRole('tab', { name: 'Definición' })
 
     await user.click(screen.getByRole('button', { name: 'Añadir criterio' }))
@@ -508,6 +545,90 @@ describe('E3/E5 — PF con pendientes en cero', () => {
   })
 })
 
+describe('E4 — exportación y plantillas CSV', () => {
+  function readBlob(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsText(blob)
+    })
+  }
+
+  function stubDownloads() {
+    let captured: Blob | null = null
+    const clicked: string[] = []
+    // jsdom no implementa estas APIs de descarga.
+    Object.assign(URL, {
+      createObjectURL: vi.fn((blob: Blob) => { captured = blob; return 'blob:plantilla' }),
+      revokeObjectURL: vi.fn(),
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download)
+    })
+    return { clicked, blob: () => captured }
+  }
+
+  it('exporta las notas de la evaluación y no revoca la descarga antes de tiempo', async () => {
+    const { clicked } = stubDownloads()
+    const revoke = URL.revokeObjectURL as unknown as ReturnType<typeof vi.fn>
+    let exportUrl = ''
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/export-grades/')) {
+        exportUrl = url
+        return new Response('NIE,nota\n9001,8.00\n', { headers: { 'Content-Type': 'text/csv' } })
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
+    await user.click(await screen.findByRole('button', { name: 'Exportar notas' }))
+
+    expect(exportUrl).toContain('/api/evaluations/41/export-grades/')
+    expect(clicked).toContain('notas-evaluacion-41.csv')
+    // Revocar en el mismo tick cancela la descarga en varios navegadores.
+    expect(revoke).not.toHaveBeenCalled()
+  })
+
+  it('entrega una plantilla de notas con el encabezado y la nómina', async () => {
+    const { clicked, blob } = stubDownloads()
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
+    await user.click(await screen.findByRole('button', { name: 'Plantilla de ejemplo' }))
+
+    expect(clicked).toContain('plantilla-notas-41.csv')
+    const text = await readBlob(blob()!)
+    expect(text.split('\n')[0]).toBe('NIE,nota')
+    expect(text).toContain('9001,')
+    expect(text).toContain('9002,')
+  })
+
+  it('entrega una plantilla de rúbrica con cinco columnas y pesos que suman 100', async () => {
+    const { clicked, blob } = stubDownloads()
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Rúbrica' }))
+    await user.click(screen.getByRole('button', { name: 'Plantilla de ejemplo' }))
+
+    expect(clicked).toContain('plantilla-rubrica-41.csv')
+    const lines = (await readBlob(blob()!)).split('\n')
+    expect(lines[0]).toBe('criterio,peso,nivel,puntos,descripcion')
+    expect(lines.every(line => line.split(',').length === 5)).toBe(true)
+    const weights = new Map<string, number>()
+    for (const line of lines.slice(1)) {
+      const [criterion, weight] = line.split(',')
+      weights.set(criterion, Number(weight))
+    }
+    expect([...weights.values()].reduce((sum, value) => sum + value, 0)).toBe(100)
+  })
+})
+
 describe('E4 — CSV', () => {
   it('previsualiza el archivo y confirma la importación de forma atómica', async () => {
     let uploaded: FormData | undefined
@@ -521,7 +642,7 @@ describe('E4 — CSV', () => {
     }))
     const user = await openGrades()
 
-    await user.click(screen.getByRole('button', { name: 'CSV' }))
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
     expect(await screen.findByText(/UTF-8/)).toBeInTheDocument()
 
     const file = new File(['NIE,nota\n9001,8.5\n9999,6.0\n'], 'notas.csv', { type: 'text/csv' })
@@ -559,6 +680,339 @@ const reopenedPeriod = {
   ],
 }
 
+describe('Acordeón de períodos', () => {
+  it('arranca plegado, informa cuántos períodos hay y despliega al pulsar el título', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    render(<TeacherHome userId={4} mode="grades" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+
+    const toggle = await screen.findByRole('button', { name: /Períodos evaluativos/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveTextContent('1 período')
+    expect(screen.queryByRole('button', { name: /^Trimestre 1/ })).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('button', { name: /^Trimestre 1/ })).toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: /^Trimestre 1/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Acciones de período en iconos', () => {
+  it('muestra editar y eliminar como iconos con nombre accesible dentro de la fila', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    render(<TeacherHome userId={4} mode="grades" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+    await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
+
+    const edit = await screen.findByRole('button', { name: 'Editar período Trimestre 1' })
+    const remove = screen.getByRole('button', { name: 'Eliminar período Trimestre 1' })
+    expect(edit).toHaveTextContent('')
+    expect(remove).toHaveTextContent('')
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Eliminar')).not.toBeInTheDocument()
+
+    await user.click(remove)
+    expect(await screen.findByRole('alertdialog', { name: 'Eliminar período Trimestre 1' })).toBeInTheDocument()
+  })
+})
+
+describe('Evaluaciones como lista', () => {
+  it('muestra cada evaluación en una fila con acciones de icono', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    render(<TeacherHome userId={4} mode="grades" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+    await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
+    await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
+
+    const rubric = await screen.findByRole('button', { name: 'Rúbrica de la evaluación Examen 1' })
+    const csv = screen.getByRole('button', { name: 'Importar CSV de la evaluación Examen 1' })
+    const edit = screen.getByRole('button', { name: 'Editar evaluación Examen 1' })
+    const remove = screen.getByRole('button', { name: 'Eliminar evaluación Examen 1' })
+    for (const button of [rubric, csv, edit, remove]) {
+      expect(button).toHaveTextContent('')
+      expect(button.closest('li')).toHaveClass('eval-row')
+    }
+    // Las acciones dejan de ocupar botones de texto: solo quedan los iconos.
+    expect(screen.queryByRole('button', { name: 'Rúbrica' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'CSV' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Nueva evaluación en modal', () => {
+  const openEmptyPeriod = async () => {
+    const user = userEvent.setup()
+    render(<TeacherHome userId={4} mode="grades" />)
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+    await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
+    await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
+    return user
+  }
+  const freePeriod = [{ ...period, weight_total: 0, complete: false }]
+
+  it('abre el formulario en un diálogo y crea la evaluación', async () => {
+    const bodies: unknown[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (String(input).includes('/api/evaluations/') && init?.method === 'POST') {
+        bodies.push(JSON.parse(String(init.body)))
+        return json({ id: 99, period: 31, name: 'Proyecto', weight: 20 }, 201)
+      }
+      return json({})
+    }, { periods: freePeriod, evaluations: [] }))
+    const user = await openEmptyPeriod()
+
+    expect(screen.queryByRole('dialog', { name: /Nueva evaluación/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nueva evaluación' }))
+
+    const dialog = await screen.findByRole('dialog', { name: /Nueva evaluación · Trimestre 1/ })
+    await user.type(within(dialog).getByLabelText(/Nombre/), 'Proyecto')
+    await user.type(within(dialog).getByLabelText(/Peso \(%\)/), '20')
+    expect(within(dialog).getByText(/Suma de pesos con esta evaluación/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Crear evaluación' }))
+    await waitFor(() => expect(bodies).toEqual([{ period: 31, name: 'Proyecto', weight: 20 }]))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Nueva evaluación/ })).not.toBeInTheDocument())
+  })
+
+  it('permite cancelar sin crear nada', async () => {
+    const posts: unknown[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (init?.method === 'POST') posts.push(String(input))
+      return json({})
+    }, { periods: freePeriod, evaluations: [] }))
+    const user = await openEmptyPeriod()
+
+    await user.click(screen.getByRole('button', { name: 'Nueva evaluación' }))
+    const dialog = await screen.findByRole('dialog', { name: /Nueva evaluación/ })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Nueva evaluación/ })).not.toBeInTheDocument())
+    expect(posts).toHaveLength(0)
+  })
+})
+
+describe('Editar evaluación en modal', () => {
+  it('abre la edición en un diálogo, guarda con PATCH y no desordena la fila', async () => {
+    const patches: { url: string; body: unknown }[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (init?.method === 'PATCH' && String(input).includes('/evaluations/41/')) {
+        patches.push({ url: String(input), body: JSON.parse(String(init.body)) })
+        return json({ ...evaluation, name: 'Examen final' })
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    const edit = screen.getByRole('button', { name: 'Editar evaluación Examen 1' })
+    expect(edit.closest('li')).toHaveClass('eval-row')
+    await user.click(edit)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar evaluación Examen 1' })
+    // La fila conserva su estructura: la edición no se dibuja dentro de ella.
+    expect(within(dialog).getByLabelText('Nombre de la evaluación')).toHaveValue('Examen 1')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    await waitFor(() => expect(patches).toHaveLength(1))
+    expect(patches[0].body).toEqual({ name: 'Examen 1', weight: 100 })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar evaluación Examen 1' })).not.toBeInTheDocument())
+  })
+
+  it('permite cancelar la edición sin enviar cambios', async () => {
+    const patches: unknown[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (init?.method === 'PATCH') patches.push(String(input))
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'Editar evaluación Examen 1' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar evaluación Examen 1' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar edición' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar evaluación Examen 1' })).not.toBeInTheDocument())
+    expect(patches).toHaveLength(0)
+  })
+})
+
+describe('Rúbrica dentro de la grilla', () => {
+  const rubric = {
+    id: 7, evaluation: 41, version: 2, criteria: [
+      { id: 71, name: 'Presentación', weight: 40, levels: [
+        { id: 711, name: 'Excelente', description: 'Claro y ordenado', points: 10 },
+        { id: 712, name: 'Básico', description: 'Presenta omisiones', points: 4 },
+      ] },
+      { id: 72, name: 'Contenido', weight: 60, levels: [
+        { id: 721, name: 'Excelente', description: 'Dominio completo del tema', points: 10 },
+        { id: 722, name: 'Básico', description: 'Desarrollo parcial', points: 4 },
+      ] },
+    ],
+  }
+
+  function withRubric(extra?: { onPost?: (body: unknown) => void }) {
+    return mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/rubric-evaluations/') && init?.method === 'POST') {
+        extra?.onPost?.(JSON.parse(String(init.body)))
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 2, score: 7.6, selections: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric], rubricEvaluations: [] })
+  }
+
+  it('solo muestra el botón de rúbrica cuando la evaluación tiene una', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    await openGrades()
+    expect(screen.queryByRole('button', { name: /Usar rúbrica de Examen 1/ })).not.toBeInTheDocument()
+  })
+
+  it('abre la rúbrica del estudiante con descripciones y aplica la nota calculada', async () => {
+    const posted: unknown[] = []
+    vi.stubGlobal('fetch', withRubric({ onPost: body => posted.push(body) }))
+    const user = await openGrades()
+
+    await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Examen 1' })
+    expect(within(dialog).getByText(/Ana Martínez · Selecciona el nivel/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Presentación')).toBeInTheDocument()
+    expect(within(dialog).getByText('40.00%')).toBeInTheDocument()
+    expect(within(dialog).getByText('Claro y ordenado')).toBeInTheDocument()
+    expect(within(dialog).getByText('Dominio completo del tema')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Guardar evaluación/ })).toBeDisabled()
+    expect(within(dialog).getByText('—')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('radio', { name: /Básico.*Presenta omisiones/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Excelente.*Dominio completo del tema/ }))
+    expect(within(dialog).getByText('7.60')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: /Guardar evaluación/ }))
+    await waitFor(() => expect(posted).toEqual([{
+      evaluation: 41,
+      enrollment: 21,
+      selections: [
+        { criterion: 71, level: 712 },
+        { criterion: 72, level: 721 },
+      ],
+    }]))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Examen 1' })).not.toBeInTheDocument())
+  })
+})
+
+describe('Refresco sin perder el foco', () => {
+  it('no desmonta la grilla cuando una acción obliga a refrescar', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (String(input).includes('/rubric-evaluations/') && init?.method === 'POST') {
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 1, score: 8, selections: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric] }))
+    const user = await openGrades()
+
+    const field = screen.getByLabelText('Nota de Ana Martínez en Examen 1')
+    field.focus()
+    await user.click(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Valoraciones' }))
+    await user.click(screen.getAllByRole('radio', { name: /Excelente.*10\.00 pts/ })[0])
+    await user.click(screen.getAllByRole('radio', { name: /Regular.*5\.00 pts/ })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Guardar valoración' })[0])
+    expect(await screen.findByText(/Nota calculada: 8\.00\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar rúbrica' }))
+
+    // El nodo de la celda sobrevive al refresco: la tabla no se desmontó ni volvió a cargar.
+    expect(document.body.contains(field)).toBe(true)
+    expect(screen.queryByText('Cargando evaluaciones y notas…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Cargando asignaciones…')).not.toBeInTheDocument()
+  })
+})
+
+describe('Imprimir rúbrica', () => {
+  it('genera una hoja con el estudiante, los niveles elegidos y la nota', async () => {
+    let written = ''
+    const print = vi.fn()
+    const fakeWindow = {
+      document: {
+        write: (html: string) => { written += html },
+        close: vi.fn(),
+      },
+      focus: vi.fn(),
+      print,
+    }
+    vi.stubGlobal('open', vi.fn(() => fakeWindow))
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (String(input).includes('/rubric-evaluations/') && init?.method === 'POST') {
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 1, score: 7.6, selections: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric], rubricEvaluations: [] }))
+    const user = await openGrades()
+
+    await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Examen 1' })
+    await user.click(within(dialog).getByRole('radio', { name: /Excelente.*10\.00 pts/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Regular.*5\.00 pts/ }))
+    await user.click(within(dialog).getByRole('button', { name: /Imprimir/ }))
+
+    // Las opciones arrancan en horizontal y A4, con cambio a vertical y otros tamaños.
+    const options = await screen.findByRole('dialog', { name: 'Opciones de impresión' })
+    expect(within(options).getByLabelText('Orientación')).toHaveValue('landscape')
+    expect(within(options).getByLabelText('Tamaño de página')).toHaveValue('a4')
+    await user.selectOptions(within(options).getByLabelText('Tamaño de página'), 'letter')
+    await user.click(within(options).getByRole('button', { name: 'Imprimir' }))
+
+    expect(print).toHaveBeenCalledTimes(1)
+    expect(written).toContain('size: 279mm 216mm')
+    // Encabezado institucional y datos del documento
+    expect(written).toContain('Centro Escolar Prueba')
+    expect(written).toContain('San Salvador')
+    expect(written).toContain('Código de centro: 12345')
+    expect(written).toContain('Rúbrica de evaluación')
+    expect(written).toContain('Instrumento de evaluación con criterios')
+    expect(written).toContain('Ana Martínez')
+    expect(written).toContain('9001')
+    expect(written).toContain('Matemática')
+    // Matriz: criterio, peso y celdas por nivel con su descripción
+    expect(written).toContain('Presentación')
+    expect(written).toContain('60.00%')
+    expect(written).toContain('Demuestra dominio del tema')
+    // Nivel elegido resaltado y resultado
+    expect(written).toMatch(/class="chosen"/)
+    expect(written).toContain('<strong>8.00</strong>')
+    expect(written).toContain('Aprobado')
+    // Firmas y pie
+    expect(written).toContain('Docente')
+    expect(written).toContain('Estudiante')
+    // Solo firman docente y estudiante: coordinación no participa del instrumento.
+    expect(written).not.toContain('Coordinación')
+    expect(written).toContain('Documento generado por TeacherApp')
+  })
+})
+
+describe('Opciones de impresión', () => {
+  it('permite imprimir en vertical con tamaño oficio', async () => {
+    let written = ''
+    const fakeWindow = { document: { write: (html: string) => { written += html }, close: vi.fn() }, focus: vi.fn(), print: vi.fn() }
+    vi.stubGlobal('open', vi.fn(() => fakeWindow))
+    vi.stubGlobal('fetch', mockGradebook(async () => json({}), { rubrics: [rubric], rubricEvaluations: [] }))
+    const user = await openGrades()
+
+    await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Examen 1' })
+    await user.click(within(dialog).getByRole('button', { name: /Imprimir/ }))
+    const options = await screen.findByRole('dialog', { name: 'Opciones de impresión' })
+    await user.selectOptions(within(options).getByLabelText('Orientación'), 'portrait')
+    await user.selectOptions(within(options).getByLabelText('Tamaño de página'), 'oficio')
+    await user.click(within(options).getByRole('button', { name: 'Imprimir' }))
+
+    expect(written).toContain('size: 216mm 330mm')
+    // Sin niveles elegidos no se inventa una nota.
+    expect(written).toContain('Sin valoración registrada.')
+  })
+})
+
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
     let closeUrl = ''
@@ -591,7 +1045,7 @@ describe('E5 — cierres', () => {
     expect(screen.getByText('Cerrado por Docente A')).toBeInTheDocument()
     expect(screen.getByText(/Historial de cierre/)).toBeInTheDocument()
     expect(screen.getByLabelText('Nota de Ana Martínez en Examen 1')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Rúbrica' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /^Rúbrica de la evaluación/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Guardar notas' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Nueva evaluación' })).toBeDisabled()
   })
