@@ -1593,7 +1593,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                             {period.complete ? 'Completo' : 'Configuración incompleta'}
                           </Badge>
                         </button>
-                        <RecordActions iconOnly label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
+                        <RecordActions iconOnly editForm="dialog" label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
                         { name: 'name', label: 'Nombre del período', value: period.name, required: true },
                         { name: 'start_date', label: 'Inicio del período', value: period.start_date, type: 'date' },
                         { name: 'end_date', label: 'Fin del período', value: period.end_date, type: 'date' },
@@ -1713,7 +1713,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                           >
                             <FileSpreadsheet aria-hidden="true" />
                           </Button>
-                          <RecordActions iconOnly label={`evaluación ${evaluation.name}`} endpoint={`evaluations/${evaluation.id}/`} disabled={saving || selectedPeriodClosed} beforeAction={confirmDiscard} fields={[
+                          <RecordActions iconOnly editForm="dialog" label={`evaluación ${evaluation.name}`} endpoint={`evaluations/${evaluation.id}/`} disabled={saving || selectedPeriodClosed} beforeAction={confirmDiscard} fields={[
                             { name: 'name', label: 'Nombre de la evaluación', value: evaluation.name, required: true },
                             { name: 'weight', label: 'Peso (%)', value: evaluation.weight, type: 'number', required: true },
                           ]} onSaved={() => setAttempt(a => a + 1)} />

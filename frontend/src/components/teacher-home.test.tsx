@@ -761,6 +761,48 @@ describe('Nueva evaluación en modal', () => {
   })
 })
 
+describe('Editar evaluación en modal', () => {
+  it('abre la edición en un diálogo, guarda con PATCH y no desordena la fila', async () => {
+    const patches: { url: string; body: unknown }[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (init?.method === 'PATCH' && String(input).includes('/evaluations/41/')) {
+        patches.push({ url: String(input), body: JSON.parse(String(init.body)) })
+        return json({ ...evaluation, name: 'Examen final' })
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    const edit = screen.getByRole('button', { name: 'Editar evaluación Examen 1' })
+    expect(edit.closest('li')).toHaveClass('eval-row')
+    await user.click(edit)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar evaluación Examen 1' })
+    // La fila conserva su estructura: la edición no se dibuja dentro de ella.
+    expect(within(dialog).getByLabelText('Nombre de la evaluación')).toHaveValue('Examen 1')
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
+
+    await waitFor(() => expect(patches).toHaveLength(1))
+    expect(patches[0].body).toEqual({ name: 'Examen 1', weight: 100 })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar evaluación Examen 1' })).not.toBeInTheDocument())
+  })
+
+  it('permite cancelar la edición sin enviar cambios', async () => {
+    const patches: unknown[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (init?.method === 'PATCH') patches.push(String(input))
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: 'Editar evaluación Examen 1' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar evaluación Examen 1' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar edición' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar evaluación Examen 1' })).not.toBeInTheDocument())
+    expect(patches).toHaveLength(0)
+  })
+})
+
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
     let closeUrl = ''
