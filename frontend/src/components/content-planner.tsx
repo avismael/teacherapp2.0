@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowDown, ArrowUp, BookOpen, GripVertical, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowDown, ArrowUp, BookOpen, GripVertical, RefreshCw, ChevronRight, Plus, NotebookPen, History } from 'lucide-react'
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors,
   type DragEndEvent,
@@ -10,6 +10,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { FormDialog } from '@/components/ui/form-dialog'
 import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api } from '@/lib/api'
 import { isNoopMove, orderedColumn, resolveDrop } from '@/lib/board-order'
@@ -214,12 +215,14 @@ function PlanView({ id, onBack, onDirtyChange }: {
   const [nodeDescription, setNodeDescription] = useState('')
   const [editing, setEditing] = useState<Node | null>(null)
   const [following, setFollowing] = useState<number | null>(null)
+  const [viewingFollow, setViewingFollow] = useState<number | null>(null)
   const [followStatus, setFollowStatus] = useState<Status>('pending')
   const [note, setNote] = useState('')
   const [nextStep, setNextStep] = useState('')
-  const [configOpen, setConfigOpen] = useState(false)
+  const [pathUnit, setPathUnit] = useState<number | null>(null)
+  const [pathTopic, setPathTopic] = useState<number | null>(null)
+  const [creating, setCreating] = useState<Kind | null>(null)
   const [dropping, setDropping] = useState<{ node: number; status: Status; position: number } | null>(null)
-  const configInitialized = useRef(false)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -239,10 +242,6 @@ function PlanView({ id, onBack, onDirtyChange }: {
     setLoading(true)
     api.get<Plan>(`content-plans/${id}/`).then(data => {
       if (!active) return
-      if (!configInitialized.current) {
-        setConfigOpen(data.nodes.length === 0)
-        configInitialized.current = true
-      }
       setPlan(data); setAssignmentId(current => data.assignments.some(a => a.id === current) ? current : (data.assignments[0]?.id ?? 0)); setError(''); setConflict(false)
     }).catch(cause => { if (active) setError(errorText(cause)) })
       .finally(() => { if (active) setLoading(false) })
@@ -291,6 +290,62 @@ function PlanView({ id, onBack, onDirtyChange }: {
       throw cause
     } finally { lock.current = false; setBusy(false) }
   }
+  function openCreator(kind: Kind, parentId: number | null) {
+    if (dirtyNode && !window.confirm('Hay un contenido sin guardar. ¿Descartarlo?')) return
+    setEditing(null)
+    setNodeKind(kind)
+    setParent(parentId == null ? '' : String(parentId))
+    setNodeTitle('')
+    setNodeDescription('')
+    setCreating(kind)
+    window.setTimeout(() => nodeTitleRef.current?.focus(), 0)
+  }
+
+  function closeCreator() {
+    setCreating(null)
+    clearNode()
+  }
+
+  function goToUnit(unitId: number | null) {
+    if (dirtyNode && !window.confirm('Hay un contenido sin guardar. ¿Descartarlo?')) return
+    setPathUnit(unitId)
+    setPathTopic(null)
+    setCreating(null)
+    clearNode()
+  }
+
+  function goToTopic(topicId: number | null) {
+    if (dirtyNode && !window.confirm('Hay un contenido sin guardar. ¿Descartarlo?')) return
+    setPathTopic(topicId)
+    setCreating(null)
+    clearNode()
+  }
+
+  const activeNodes = (parentId: number | null, kind: Kind) => (plan?.nodes ?? [])
+    .filter(node => node.kind === kind && node.parent === parentId && !node.effective_archived)
+    .sort((a, b) => a.position - b.position || a.id - b.id)
+
+  function nodeActions(node: Node) {
+    const siblings = (plan?.nodes ?? []).filter(n => n.parent === node.parent).sort((a, b) => a.position - b.position || a.id - b.id)
+    const index = siblings.findIndex(n => n.id === node.id)
+    return <>
+      <Button variant="ghost" disabled={blocked} aria-label={`Editar ${node.title}`} onClick={() => {
+        if (dirtyNode && !window.confirm('Hay un contenido sin guardar. ¿Descartarlo?')) return
+        setCreating(node.kind)
+        setEditing(node)
+        setNodeKind(node.kind)
+        setParent(node.parent == null ? '' : String(node.parent))
+        setNodeTitle(node.title)
+        setNodeDescription(node.description)
+        window.setTimeout(() => nodeTitleRef.current?.focus(), 0)
+      }}>Editar</Button>
+      <Button variant="ghost" disabled={blocked || index === 0} aria-label={`Subir ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'up' }, 'patch', undefined, node.id)}><ArrowUp aria-hidden="true" />Subir</Button>
+      <Button variant="ghost" disabled={blocked || index === siblings.length - 1} aria-label={`Bajar ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'down' }, 'patch', undefined, node.id)}><ArrowDown aria-hidden="true" />Bajar</Button>
+      <Button variant="ghost" disabled={blocked || (node.effective_archived && !node.archived)} onClick={() => void mutate(`nodes/${node.id}/`, { archived: !node.archived }, 'patch', undefined, node.id)}>{node.archived ? 'Restaurar' : node.effective_archived ? 'Restaura el superior' : 'Archivar'}</Button>
+      <ConfirmDelete label={node.title} disabled={blocked} beforeOpen={canDiscard} onDelete={() => deleteNode(node)} description="Solo se eliminan contenidos sin hijos ni seguimiento en ninguna sección. Si tienen historial, usa Archivar." />
+    </>
+  }
+
   function clearNode() { setEditing(null); setNodeTitle(''); setNodeDescription('') }
   function selectFollow(node: Node) {
     if (dirtyFollow && !window.confirm('Hay un seguimiento sin guardar. ¿Descartarlo?')) return
@@ -396,17 +451,6 @@ function PlanView({ id, onBack, onDirtyChange }: {
     void moveNode(activeId, target.status, target.position)
   }
 
-  function parentLabel(node: Node) {
-    const parts = [node.title]
-    let current = node
-    while (current.parent !== null) {
-      const ancestor = plan?.nodes.find(item => item.id === current.parent)
-      if (!ancestor) break
-      parts.unshift(ancestor.title)
-      current = ancestor
-    }
-    return parts.join(' / ')
-  }
 
   function progressBrief(node: Node) {
     const p = plan?.progress.find(item => item.node === node.id && item.assignment === assignmentId)
@@ -427,26 +471,52 @@ function PlanView({ id, onBack, onDirtyChange }: {
           void mutate('follow-up/', { node: node.id, assignment: assignmentId, status: nextStatus }, 'post', () => { if (following === node.id) setFollowStatus(nextStatus) }, node.id)
         }}>
           {statuses.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select><Button variant="outline" disabled={blocked} onClick={() => selectFollow(node)}>Seguimiento</Button></div>
+        </select><Button variant="outline" disabled={blocked} onClick={() => selectFollow(node)}><NotebookPen aria-hidden="true" />Seguimiento</Button><Button variant="ghost" disabled={blocked} onClick={() => setViewingFollow(node.id)}><History aria-hidden="true" />Ver seguimiento</Button></div>
       : <span className={`content-state content-${summary(node.id).status}`}>{node.effective_archived ? 'Archivado' : statusLabel(summary(node.id).status)}{!node.trackable && !node.effective_archived && ` · ${summary(node.id).completed}/${summary(node.id).total}`}</span>
   }
 
-  function followPanel(node: Node) {
-    return <form className="kanban-form content-followup" aria-labelledby="followup-heading" onSubmit={event => {
-      event.preventDefault()
-      void mutate('follow-up/', { node: node.id, assignment: assignmentId, status: followStatus, note, next_step: nextStep }, 'post', () => setNote(''))
-    }}>
-      <h3 id="followup-heading">Seguimiento de {node.title}</h3>
-      <p className="panel-note">Sección: {sectionName} · Inicio: {currentProgress?.started_on ?? 'Sin iniciar'} · Finalización: {currentProgress?.finished_on ?? 'Sin finalizar'}</p>
-      <div className="field"><label htmlFor="follow-status">Estado del desarrollo</label><select ref={followRef} id="follow-status" disabled={blocked} value={followStatus} onChange={e => setFollowStatus(e.target.value as Status)}>{statuses.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
-      <div className="field"><label htmlFor="follow-note">Anotación de seguimiento</label><textarea id="follow-note" disabled={blocked} maxLength={10000} value={note} onChange={e => setNote(e.target.value)} /></div>
-      <div className="field"><label htmlFor="follow-next">Próximo paso</label><textarea id="follow-next" disabled={blocked} maxLength={10000} value={nextStep} onChange={e => setNextStep(e.target.value)} /></div>
-      <div className="kanban-controls"><Button disabled={blocked || !dirtyFollow} type="submit">Guardar seguimiento</Button><Button variant="outline" disabled={busy} onClick={() => { if (canDiscard()) { setFollowing(null); setNote(''); setNextStep('') } }}>Cerrar</Button></div>
-      <h4>Historial de seguimiento</h4>
-      <ol className="content-history">{currentProgress?.history.map(event => <li key={event.id}><strong>{statusLabel(event.from_status)} → {statusLabel(event.to_status)}</strong><p>{event.note || 'Cambio de estado'}{event.next_step && ` · Próximo paso: ${event.next_step}`}</p><small>{event.actor_name} · {new Date(event.created_at).toLocaleString('es-SV')}</small></li>)}</ol>
-      {!currentProgress?.history.length && <p>Aún no hay seguimiento en esta sección.</p>}
-    </form>
+  function followDialogs() {
+    const viewing = plan?.nodes.find(node => node.id === viewingFollow)
+    const viewingProgress = plan?.progress.find(item => item.node === viewingFollow && item.assignment === assignmentId)
+    const target = plan?.nodes.find(node => node.id === following)
+    return <>
+      {target && <FormDialog
+        title={`Seguimiento de ${target.title}`}
+        description={`Sección: ${sectionName} · Inicio: ${progressOf(target.id)?.started_on ?? 'Sin iniciar'} · Finalización: ${progressOf(target.id)?.finished_on ?? 'Sin finalizar'}`}
+        busy={busy}
+        dirty={dirtyFollow}
+        onClose={() => { if (canDiscard()) closeFollow() }}
+        onSubmit={event => {
+          event.preventDefault()
+          void mutate('follow-up/', { node: target.id, assignment: assignmentId, status: followStatus, note, next_step: nextStep }, 'post', () => setNote(''))
+        }}
+        footer={<>
+          <Button variant="outline" type="button" disabled={busy} onClick={() => { if (canDiscard()) closeFollow() }}>Cerrar</Button>
+          <Button type="submit" disabled={blocked || !dirtyFollow}>{busy ? 'Guardando…' : 'Guardar seguimiento'}</Button>
+        </>}
+      >
+        <div className="field"><label htmlFor="follow-status">Estado del desarrollo</label><select ref={followRef} id="follow-status" disabled={blocked} value={followStatus} onChange={e => setFollowStatus(e.target.value as Status)}>{statuses.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+        <div className="field"><label htmlFor="follow-note">Anotación de seguimiento</label><textarea id="follow-note" disabled={blocked} maxLength={10000} value={note} onChange={e => setNote(e.target.value)} /></div>
+        <div className="field"><label htmlFor="follow-next">Próximo paso</label><textarea id="follow-next" disabled={blocked} maxLength={10000} value={nextStep} onChange={e => setNextStep(e.target.value)} /></div>
+      </FormDialog>}
+
+      {viewing && <FormDialog
+        title={`Historial de ${viewing.title}`}
+        description={`Sección: ${sectionName} · ${progressOf(viewing.id)?.history.length ?? 0} registros`}
+        onClose={() => setViewingFollow(null)}
+        onSubmit={event => event.preventDefault()}
+        footer={<Button type="button" variant="outline" onClick={() => setViewingFollow(null)}>Cerrar historial</Button>}
+      >
+        <p className="panel-note">Inicio: {viewingProgress?.started_on ?? 'Sin iniciar'} · Finalización: {viewingProgress?.finished_on ?? 'Sin finalizar'} · Próximo paso: {viewingProgress?.next_step || 'Sin definir'}</p>
+        {viewingProgress?.history.length
+          ? <ol className="content-history">{viewingProgress.history.map(event => <li key={event.id}><strong>{statusLabel(event.from_status)} → {statusLabel(event.to_status)}</strong><p>{event.note || 'Cambio de estado'}{event.next_step && ` · Próximo paso: ${event.next_step}`}</p><small>{event.actor_name} · {new Date(event.created_at).toLocaleString('es-SV')}</small></li>)}</ol>
+          : <p>Aún no hay seguimiento en esta sección.</p>}
+      </FormDialog>}
+    </>
   }
+
+  function closeFollow() { setFollowing(null); setNote(''); setNextStep('') }
+  function progressOf(nodeId: number) { return plan?.progress.find(item => item.node === nodeId && item.assignment === assignmentId) }
 
   return <section className="content-section" aria-labelledby="plan-heading">
     <Button variant="ghost" disabled={busy} onClick={() => { if (canDiscard()) onBack() }}><ArrowLeft aria-hidden="true" />Volver a planificaciones</Button>
@@ -479,26 +549,6 @@ function PlanView({ id, onBack, onDirtyChange }: {
         <div className="kanban-controls" aria-label="Vistas de contenidos">{(['map', 'board', 'comparison'] as const).map(v => <Button key={v} variant={view === v ? 'default' : 'outline'} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'map' ? 'Programa' : v === 'board' ? 'Avance por sección' : 'Comparar secciones'}</Button>)}</div>
       </div>
       {!plan.assignments.length && <Alert variant="warning" className="alert-spaced">No hay secciones disponibles para este programa. Pide a coordinación que registre tu asignación de esta materia, grado y año.</Alert>}
-      <details className="content-config" open={configOpen} onToggle={e => setConfigOpen(e.currentTarget.open)}><summary>Editar estructura del programa</summary>
-      <form className="kanban-form" onSubmit={event => {
-        event.preventDefault()
-        void mutate(editing ? `nodes/${editing.id}/` : 'nodes/', editing
-          ? { title: nodeTitle.trim(), description: nodeDescription }
-          : { title: nodeTitle.trim(), description: nodeDescription, kind: nodeKind, parent: parent ? Number(parent) : null }, editing ? 'patch' : 'post', clearNode)
-      }}>
-        <h3>{editing ? 'Editar contenido compartido' : 'Añadir contenido a la planificación'}</h3>
-        <div className="content-plan-fields">
-          {!editing && <div className="field"><label htmlFor="content-kind">Nivel del contenido</label><select id="content-kind" disabled={blocked} value={nodeKind} onChange={e => {
-            const kind = e.target.value as Kind
-            setNodeKind(kind); setParent('')
-          }}>{Object.entries(kinds).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></div>}
-          {!editing && nodeKind !== 'unit' && <div className="field"><label htmlFor="content-parent">{nodeKind === 'topic' ? 'Unidad a la que pertenece' : 'Tema al que pertenece'}</label><select id="content-parent" disabled={blocked} required value={parent} onChange={e => setParent(e.target.value)}><option value="">Selecciona…</option>{plan.nodes.filter(n => n.kind === (nodeKind === 'topic' ? 'unit' : 'topic') && !n.effective_archived).map(n => <option key={n.id} value={n.id}>{parentLabel(n)}</option>)}</select></div>}
-          <div className="field"><label htmlFor="content-title">Título del contenido</label><input ref={nodeTitleRef} id="content-title" required maxLength={160} disabled={blocked} value={nodeTitle} onChange={e => setNodeTitle(e.target.value)} /></div>
-        </div>
-        <div className="field"><label htmlFor="content-description">Descripción del contenido (opcional)</label><textarea id="content-description" maxLength={10000} disabled={blocked} value={nodeDescription} onChange={e => setNodeDescription(e.target.value)} /></div>
-        <div className="kanban-controls"><Button type="submit" disabled={blocked || !nodeTitle.trim()}>{busy ? 'Guardando…' : editing ? 'Guardar contenido' : 'Añadir contenido'}</Button>{editing && <Button variant="outline" disabled={busy} onClick={clearNode}>Cancelar edición</Button>}</div>
-        <p className="panel-note">El orden del programa no cambia al avanzar. Un tema con seguimiento conserva su identidad; amplía el programa creando otro tema, sin convertir el ya trabajado en padre.</p>
-      </form></details>
       <div className="kanban-controls"><Button variant="outline" disabled={busy} aria-pressed={showArchive} onClick={() => setShowArchive(!showArchive)}>{showArchive ? 'Ver contenidos activos' : 'Ver contenidos archivados'}</Button><p>Archivar oculta el contenido y sus descendientes del avance activo sin borrar el historial.</p></div>
       {view === 'comparison' && !showArchive ? <div className="content-comparison-scroll" tabIndex={0} role="region" aria-label="Comparativo de avances por sección"><table className="content-comparison"><caption>{plan.title} — avance por sección</caption><thead><tr><th scope="col">Contenido</th>{plan.assignments.map(a => <th key={a.id} scope="col">{a.section_name}</th>)}</tr></thead><tbody>{ordered.map(({ node, depth }) => <tr key={node.id}><th scope="row" style={{ paddingInlineStart: `${depth * 12 + 12}px` }}>{kinds[node.kind]} · {node.title}</th>{plan.assignments.map(a => <td key={a.id}><span className={`content-state content-${summary(node.id, a.id).status}`}>{statusLabel(summary(node.id, a.id).status)}</span></td>)}</tr>)}</tbody></table></div>
         : view === 'board' && !showArchive ? <DndContext
@@ -524,26 +574,113 @@ function PlanView({ id, onBack, onDirtyChange }: {
                   node={node}
                   path={ordered.find(item => item.node.id === node.id)?.path ?? node.title}
                   disabled={blocked}
-                >{progressBrief(node)}{statusControl(node)}{following === node.id && followPanel(node)}</SortableCard>)}</ol>
+                >{progressBrief(node)}{statusControl(node)}</SortableCard>)}</ol>
               </SortableContext>
               {!cards.length && <p>Sin contenidos en este estado.</p>}
             </DroppableColumn>
           })}</div>
         </DndContext>
-          : <ol className="content-map">{ordered.map(({ node, depth }) => {
-            const siblings = plan.nodes.filter(n => n.parent === node.parent).sort((a, b) => a.position - b.position || a.id - b.id)
-            const index = siblings.findIndex(n => n.id === node.id)
-            return <li key={node.id} style={{ marginInlineStart: `${depth * 12}px` }}><article className="kanban-card" id={`content-node-${node.id}`} tabIndex={-1} aria-label={node.title}>
-              <p className="section-kicker">{kinds[node.kind]}</p><h3>{node.title}</h3>{node.description && <p>{node.description}</p>}{node.trackable && progressBrief(node)}{statusControl(node)}{following === node.id && followPanel(node)}
-              {configOpen && <div className="kanban-controls content-structure-actions"><Button variant="ghost" disabled={blocked} onClick={() => {
-                if (dirtyNode && !window.confirm('Hay un contenido sin guardar. ¿Descartarlo?')) return
-                setConfigOpen(true); setEditing(node); setNodeTitle(node.title); setNodeDescription(node.description); window.setTimeout(() => nodeTitleRef.current?.focus(), 0)
-              }}>Editar contenido</Button><Button variant="outline" disabled={blocked || index === 0} aria-label={`Subir ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'up' }, 'patch', undefined, node.id)}><ArrowUp aria-hidden="true" />Subir</Button><Button variant="outline" disabled={blocked || index === siblings.length - 1} aria-label={`Bajar ${node.title}`} onClick={() => void mutate(`nodes/${node.id}/`, { direction: 'down' }, 'patch', undefined, node.id)}><ArrowDown aria-hidden="true" />Bajar</Button>
-                <Button variant="ghost" disabled={blocked || (node.effective_archived && !node.archived)} onClick={() => void mutate(`nodes/${node.id}/`, { archived: !node.archived }, 'patch', undefined, node.id)}>{node.archived ? 'Restaurar contenido' : node.effective_archived ? 'Restaura primero el superior' : 'Archivar contenido'}</Button>
-                <ConfirmDelete label={node.title} disabled={blocked} beforeOpen={canDiscard} onDelete={() => deleteNode(node)} description="Solo se eliminan contenidos sin hijos ni seguimiento en ninguna sección. Si tienen historial, usa Archivar contenido." />
-              </div>}
-            </article></li>
-          })}</ol>}
+          : <div className="structure-editor">
+            <nav className="structure-breadcrumb" aria-label="Ubicación en la estructura">
+              <button type="button" className={`structure-crumb${pathUnit == null ? ' is-current' : ''}`} onClick={() => goToUnit(null)} aria-current={pathUnit == null ? 'page' : undefined}>Unidades</button>
+              {pathUnit != null && <>
+                <span aria-hidden="true">/</span>
+                <button type="button" className={`structure-crumb${pathTopic == null ? ' is-current' : ''}`} onClick={() => goToTopic(null)} aria-current={pathTopic == null ? 'page' : undefined}>{plan.nodes.find(n => n.id === pathUnit)?.title ?? 'Unidad'}</button>
+              </>}
+              {pathTopic != null && <>
+                <span aria-hidden="true">/</span>
+                <span className="structure-crumb is-current" aria-current="page">{plan.nodes.find(n => n.id === pathTopic)?.title ?? 'Tema'}</span>
+              </>}
+            </nav>
+
+            {creating == null && (
+              <div className="structure-actions">
+                {pathUnit == null && <Button disabled={blocked} onClick={() => openCreator('unit', null)}><Plus aria-hidden="true" />Nueva unidad</Button>}
+                {pathUnit != null && pathTopic == null && <Button disabled={blocked} onClick={() => openCreator('topic', pathUnit)}><Plus aria-hidden="true" />Nuevo tema</Button>}
+                {pathTopic != null && <Button disabled={blocked} onClick={() => openCreator('subtopic', pathTopic)}><Plus aria-hidden="true" />Nuevo subtema</Button>}
+              </div>
+            )}
+
+            {creating != null && (
+              <form className="kanban-form structure-form" aria-label={`${editing ? 'Editar' : 'Crear'} ${kinds[creating].toLowerCase()}`} onSubmit={event => {
+                event.preventDefault()
+                void mutate(editing ? `nodes/${editing.id}/` : 'nodes/', editing
+                  ? { title: nodeTitle.trim(), description: nodeDescription }
+                  : { title: nodeTitle.trim(), description: nodeDescription, kind: nodeKind, parent: parent ? Number(parent) : null }, editing ? 'patch' : 'post', () => { closeCreator(); if (!editing) { /* se mantiene el nivel abierto */ } })
+              }}>
+                <h3>{editing ? `Editar ${kinds[creating].toLowerCase()}` : `Nueva ${kinds[creating].toLowerCase()}`}</h3>
+                <div className="field"><label htmlFor="content-title">Título</label><input ref={nodeTitleRef} id="content-title" required maxLength={160} disabled={blocked} value={nodeTitle} onChange={e => setNodeTitle(e.target.value)} /></div>
+                <div className="field"><label htmlFor="content-description">Descripción (opcional)</label><textarea id="content-description" maxLength={10000} disabled={blocked} value={nodeDescription} onChange={e => setNodeDescription(e.target.value)} /></div>
+                <div className="kanban-controls">
+                  <Button type="submit" disabled={blocked || !nodeTitle.trim()}>{busy ? 'Guardando…' : editing ? 'Guardar' : `Crear ${kinds[creating].toLowerCase()}`}</Button>
+                  <Button variant="outline" type="button" disabled={busy} onClick={closeCreator}>Cancelar</Button>
+                </div>
+              </form>
+            )}
+
+            {pathUnit == null && activeNodes(null, 'unit').length > 0 && (
+              <ul className="structure-units" aria-label="Unidades del programa">
+                {activeNodes(null, 'unit').map(unit => {
+                  const topics = activeNodes(unit.id, 'topic')
+                  return <li key={unit.id} id={`content-node-${unit.id}`}>
+                    <button type="button" className="structure-unit" aria-label={`Abrir unidad ${unit.title}`} disabled={blocked} onClick={() => goToUnit(unit.id)}>
+                      <span className="structure-unit-main">
+                        <strong>{unit.title}</strong>
+                        {unit.description && <small>{unit.description}</small>}
+                      </span>
+                      <span className="structure-count">{topics.length} {topics.length === 1 ? 'tema' : 'temas'}</span>
+                      <ChevronRight aria-hidden="true" size={18} />
+                    </button>
+                    {unit.trackable && progressBrief(unit)}
+                    {statusControl(unit)}
+              
+                    <div className="structure-row-actions">{nodeActions(unit)}</div>
+                  </li>
+                })}
+              </ul>
+            )}
+
+            {pathUnit != null && pathTopic == null && (
+              <>
+                {activeNodes(pathUnit, 'topic').length === 0
+                  ? <p className="empty-panel">Esta unidad todavía no tiene temas. Crea el primero con «Nuevo tema».</p>
+                  : <ul className="structure-topics" aria-label="Temas de la unidad">
+                    {activeNodes(pathUnit, 'topic').map(topic => {
+                      const subtopics = activeNodes(topic.id, 'subtopic')
+                      return <li key={topic.id} id={`content-node-${topic.id}`}>
+                        <button type="button" className="structure-topic" aria-label={`Abrir tema ${topic.title}`} disabled={blocked} onClick={() => goToTopic(topic.id)}>
+                          <span className="section-kicker">Tema</span>
+                          <strong>{topic.title}</strong>
+                          {topic.description && <small>{topic.description}</small>}
+                          <span className="structure-count">{subtopics.length} {subtopics.length === 1 ? 'subtema' : 'subtemas'}</span>
+                        </button>
+                        <div className="structure-row-actions">{nodeActions(topic)}</div>
+                      </li>
+                    })}
+                  </ul>}
+              </>
+            )}
+
+            {pathTopic != null && (
+              <>
+                {activeNodes(pathTopic, 'subtopic').length === 0
+                  ? <p className="empty-panel">Este tema todavía no tiene subtemas. Crea el primero con «Nuevo subtema».</p>
+                  : <ul className="structure-subtopics" aria-label="Subtemas del tema">
+                    {activeNodes(pathTopic, 'subtopic').map(subtopic => <li key={subtopic.id} id={`content-node-${subtopic.id}`}>
+                      <span className="structure-subtopic-main">
+                        <span className="section-kicker">Subtema</span>
+                        <strong>{subtopic.title}</strong>
+                        {subtopic.description && <small>{subtopic.description}</small>}
+                      </span>
+                      {subtopic.trackable && progressBrief(subtopic)}
+                      {statusControl(subtopic)}
+                      <div className="structure-row-actions">{nodeActions(subtopic)}</div>
+                    </li>)}
+                  </ul>}
+              </>
+            )}
+          </div>}
+      {followDialogs()}
       {!ordered.length && <p className="empty-panel">{showArchive ? 'No hay contenidos archivados.' : 'Aún no hay contenidos. Empieza por una unidad y añade sus temas y subtemas.'}</p>}
     </>}
   </section>
