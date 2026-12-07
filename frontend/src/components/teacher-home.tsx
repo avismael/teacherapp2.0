@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, Clipboa
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FormDialog } from '@/components/ui/form-dialog'
 import { RecordActions } from '@/components/record-actions'
 import { ConfirmDelete } from '@/components/confirm-delete'
 import { ApiError, api, listPath } from '@/lib/api'
@@ -1629,7 +1630,22 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
               )}
 
               {showEvalForm && (
-                <form className="resource-form gradebook-form" onSubmit={event => { event.preventDefault(); createEvaluation() }}>
+                <FormDialog
+                  title={`Nueva evaluación · ${selectedPeriod.name}`}
+                  description="El peso se suma al del período y no puede superar 100%."
+                  busy={evalSaving}
+                  onClose={() => { setShowEvalForm(false); setEvalError('') }}
+                  onSubmit={event => { event.preventDefault(); createEvaluation() }}
+                  footer={
+                    <>
+                      <Button variant="outline" type="button" disabled={evalSaving} onClick={() => { setShowEvalForm(false); setEvalError('') }}>Cancelar</Button>
+                      <Button type="submit" disabled={evalSaving}>
+                        {evalSaving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Plus aria-hidden="true" />}
+                        {evalSaving ? 'Creando…' : 'Crear evaluación'}
+                      </Button>
+                    </>
+                  }
+                >
                   {evalError && <Alert variant="danger" className="alert-form">{evalError}</Alert>}
                   <div className="gradebook-form-grid">
                     <div className="field">
@@ -1647,11 +1663,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                       {weightPreview > 100 ? ' — supera 100% y el servidor lo rechaza.' : ' de 100%.'}
                     </p>
                   )}
-                  <Button type="submit" disabled={evalSaving}>
-                    {evalSaving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Plus aria-hidden="true" />}
-                    {evalSaving ? 'Creando…' : 'Crear evaluación'}
-                  </Button>
-                </form>
+                </FormDialog>
               )}
 
               {detailState.kind === 'loading' && <LoadingPanel message="Cargando evaluaciones y notas…" />}

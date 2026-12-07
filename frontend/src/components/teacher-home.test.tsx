@@ -710,6 +710,57 @@ describe('Evaluaciones como lista', () => {
   })
 })
 
+describe('Nueva evaluación en modal', () => {
+  const openEmptyPeriod = async () => {
+    const user = userEvent.setup()
+    render(<TeacherHome userId={4} mode="grades" />)
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+    await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
+    await user.click(await screen.findByRole('button', { name: /^Trimestre 1/ }))
+    return user
+  }
+  const freePeriod = [{ ...period, weight_total: 0, complete: false }]
+
+  it('abre el formulario en un diálogo y crea la evaluación', async () => {
+    const bodies: unknown[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (String(input).includes('/api/evaluations/') && init?.method === 'POST') {
+        bodies.push(JSON.parse(String(init.body)))
+        return json({ id: 99, period: 31, name: 'Proyecto', weight: 20 }, 201)
+      }
+      return json({})
+    }, { periods: freePeriod, evaluations: [] }))
+    const user = await openEmptyPeriod()
+
+    expect(screen.queryByRole('dialog', { name: /Nueva evaluación/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nueva evaluación' }))
+
+    const dialog = await screen.findByRole('dialog', { name: /Nueva evaluación · Trimestre 1/ })
+    await user.type(within(dialog).getByLabelText(/Nombre/), 'Proyecto')
+    await user.type(within(dialog).getByLabelText(/Peso \(%\)/), '20')
+    expect(within(dialog).getByText(/Suma de pesos con esta evaluación/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Crear evaluación' }))
+    await waitFor(() => expect(bodies).toEqual([{ period: 31, name: 'Proyecto', weight: 20 }]))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Nueva evaluación/ })).not.toBeInTheDocument())
+  })
+
+  it('permite cancelar sin crear nada', async () => {
+    const posts: unknown[] = []
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      if (init?.method === 'POST') posts.push(String(input))
+      return json({})
+    }, { periods: freePeriod, evaluations: [] }))
+    const user = await openEmptyPeriod()
+
+    await user.click(screen.getByRole('button', { name: 'Nueva evaluación' }))
+    const dialog = await screen.findByRole('dialog', { name: /Nueva evaluación/ })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Nueva evaluación/ })).not.toBeInTheDocument())
+    expect(posts).toHaveLength(0)
+  })
+})
+
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
     let closeUrl = ''
