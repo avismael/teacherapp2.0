@@ -803,6 +803,68 @@ describe('Editar evaluación en modal', () => {
   })
 })
 
+describe('Rúbrica dentro de la grilla', () => {
+  const rubric = {
+    id: 7, evaluation: 41, version: 2, criteria: [
+      { id: 71, name: 'Presentación', weight: 40, levels: [
+        { id: 711, name: 'Excelente', description: 'Claro y ordenado', points: 10 },
+        { id: 712, name: 'Básico', description: 'Presenta omisiones', points: 4 },
+      ] },
+      { id: 72, name: 'Contenido', weight: 60, levels: [
+        { id: 721, name: 'Excelente', description: 'Dominio completo del tema', points: 10 },
+        { id: 722, name: 'Básico', description: 'Desarrollo parcial', points: 4 },
+      ] },
+    ],
+  }
+
+  function withRubric(extra?: { onPost?: (body: unknown) => void }) {
+    return mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/rubric-evaluations/') && init?.method === 'POST') {
+        extra?.onPost?.(JSON.parse(String(init.body)))
+        return json({ enrollment: 21, student_name: 'Ana Martínez', student_nie: '9001', rubric_version: 2, score: 7.6, selections: [] })
+      }
+      return json({})
+    }, { rubrics: [rubric], rubricEvaluations: [] })
+  }
+
+  it('solo muestra el botón de rúbrica cuando la evaluación tiene una', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    await openGrades()
+    expect(screen.queryByRole('button', { name: /Usar rúbrica de Examen 1/ })).not.toBeInTheDocument()
+  })
+
+  it('abre la rúbrica del estudiante con descripciones y aplica la nota calculada', async () => {
+    const posted: unknown[] = []
+    vi.stubGlobal('fetch', withRubric({ onPost: body => posted.push(body) }))
+    const user = await openGrades()
+
+    await user.click(await screen.findByRole('button', { name: 'Usar rúbrica de Examen 1 para Ana Martínez' }))
+    const dialog = await screen.findByRole('dialog', { name: /Rúbrica · Ana Martínez/ })
+    expect(within(dialog).getByText(/versión 2/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Presentación')).toBeInTheDocument()
+    expect(within(dialog).getByText('40.00%')).toBeInTheDocument()
+    expect(within(dialog).getByText('Claro y ordenado')).toBeInTheDocument()
+    expect(within(dialog).getByText('Dominio completo del tema')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Aplicar rúbrica/ })).toBeDisabled()
+
+    await user.click(within(dialog).getByRole('radio', { name: /Básico.*Presenta omisiones/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Excelente.*Dominio completo del tema/ }))
+    expect(within(dialog).getByText('7.60')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: /Aplicar rúbrica/ }))
+    await waitFor(() => expect(posted).toEqual([{
+      evaluation: 41,
+      enrollment: 21,
+      selections: [
+        { criterion: 71, level: 712 },
+        { criterion: 72, level: 721 },
+      ],
+    }]))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Rúbrica · Ana Martínez/ })).not.toBeInTheDocument())
+  })
+})
+
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
     let closeUrl = ''

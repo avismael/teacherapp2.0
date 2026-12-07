@@ -1151,6 +1151,8 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null)
 
   const [showPeriodForm, setShowPeriodForm] = useState(false)
+  const [rubricsByEvaluation, setRubricsByEvaluation] = useState<Record<number, Rubric>>({})
+  const [rubricTarget, setRubricTarget] = useState<{ evaluation: Evaluation; enrollment: Enrollment } | null>(null)
   const [periodsOpen, setPeriodsOpen] = useState(false)
   const periodsExpanded = periodsOpen || baseState.kind !== 'ready' || baseState.data.periods.length === 0
   const [periodName, setPeriodName] = useState('')
@@ -1313,6 +1315,24 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
       .then(data => setResultsState({ kind: 'ready', data }))
       .catch(cause => setResultsState({ kind: 'error', message: describeError(cause) }))
   }
+
+  const evaluationIdsKey = detailState.kind === 'ready'
+    ? detailState.data.evaluations.map(evaluation => evaluation.id).join(',')
+    : ''
+  useEffect(() => {
+    if (!evaluationIdsKey) { setRubricsByEvaluation({}); return }
+    let active = true
+    const ids = evaluationIdsKey.split(',').map(Number)
+    Promise.all(ids.map(id => api.get<Rubric[]>(rubricsPath(id)).catch(() => [] as Rubric[])))
+      .then(lists => {
+        if (!active) return
+        const next: Record<number, Rubric> = {}
+        ids.forEach((id, index) => { const rubric = lists[index]?.[0]; if (rubric) next[id] = rubric })
+        setRubricsByEvaluation(next)
+      })
+      .catch(() => { if (active) setRubricsByEvaluation({}) })
+    return () => { active = false }
+  }, [evaluationIdsKey])
 
   function openRubric(evaluation: Evaluation) {
     if (!confirmDiscard()) return
@@ -1752,6 +1772,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                               const invalid = parsed === 'invalid'
                               return (
                                 <td key={evaluation.id} className={`grade-cell${isPending ? ' is-pending' : ''}${invalid ? ' is-invalid' : ''}`}>
+                                  <div className="grade-cell-input">
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -1766,6 +1787,19 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                                       setSaveMessage('')
                                     }}
                                   />
+                                  {rubricsByEvaluation[evaluation.id] && (
+                                    <Button
+                                      variant="ghost"
+                                      className="icon-button grade-rubric-button"
+                                      aria-label={`Usar rúbrica de ${evaluation.name} para ${enrollment.student_name}`}
+                                      title={selectedPeriodClosed ? 'El período está cerrado. Reábrelo para valorar la rúbrica.' : 'Usar rúbrica'}
+                                      disabled={selectedPeriodClosed || saving || saveResult === 'conflict'}
+                                      onClick={() => setRubricTarget({ evaluation, enrollment })}
+                                    >
+                                      <ClipboardList aria-hidden="true" />
+                                    </Button>
+                                  )}
+                                  </div>
                                 </td>
                               )
                             })}
@@ -1899,6 +1933,26 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
         </>
       )}
 
+      {rubricTarget && rubricsByEvaluation[rubricTarget.evaluation.id] && (
+        <StudentRubricDialog
+          evaluation={rubricTarget.evaluation}
+          enrollment={rubricTarget.enrollment}
+          rubric={rubricsByEvaluation[rubricTarget.evaluation.id]}
+          onClose={() => setRubricTarget(null)}
+          onApplied={(score, enrollmentId) => {
+            setRubricTarget(null)
+            setDraft(current => {
+              const next = { ...current }
+              delete next[cellKey(rubricTarget.evaluation.id, enrollmentId)]
+              return next
+            })
+            setSaveResult('idle')
+            setSaveMessage('')
+            void score
+            setAttempt(value => value + 1)
+          }}
+        />
+      )}
       {rubricEvaluation && (
         <RubricPanel
           evaluation={rubricEvaluation}
@@ -2632,6 +2686,110 @@ function useEscape(onClose: () => void) {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onClose])
+}
+
+function StudentRubricDialog({ evaluation, enrollment, rubric, onClose, onApplied }: {
+  evaluation: Evaluation
+  enrollment: Enrollment
+  rubric: Rubric
+  onClose: () => void
+  onApplied: (score: number, enrollmentId: number) => void
+}) {
+  const [selected, setSelected] = useState<Record<number, number>>({})
+  const [loadingPrevious, setLoadingPrevious] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEscape(onClose)
+
+  useEffect(() => {
+    let active = true
+    setLoadingPrevious(true)
+    api.get<Paginated<RubricEvaluation>>(rubricEvaluationsPath(evaluation.id))
+      .then(page => {
+        if (!active) return
+        const previous = page.results.find(item => item.enrollment === enrollment.id)
+        setSelected(buildSelections(previous ? [previous] : [])[enrollment.id] ?? {})
+      })
+      .catch(() => { if (active) setSelected({}) })
+      .finally(() => { if (active) setLoadingPrevious(false) })
+    return () => { active = false }
+  }, [evaluation.id, enrollment.id])
+
+  const selections: RubricSelection[] = rubric.criteria.map(criterion => ({
+    criterion: criterion.id,
+    level: selected[criterion.id],
+  }))
+  // `rubricSelectionsComplete` no distingue un nivel sin elegir: aquí se exige el nivel.
+  const complete = rubric.criteria.length > 0
+    && rubric.criteria.every(criterion => selected[criterion.id] != null)
+  const score = complete ? computeRubricScore(rubric.criteria, selections) : null
+
+  async function apply() {
+    if (!complete || saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const saved = await api.post<RubricEvaluation>('rubric-evaluations/', {
+        evaluation: evaluation.id,
+        enrollment: enrollment.id,
+        selections,
+      })
+      onApplied(saved.score ?? 0, enrollment.id)
+    } catch (cause) {
+      setError(describeActionError(cause))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <FormDialog
+    title={`Rúbrica · ${enrollment.student_name}`}
+    description={`${evaluation.name} · versión ${rubric.version}. Al aplicar, la nota calculada queda registrada en esta evaluación.`}
+    busy={saving}
+    onClose={onClose}
+    onSubmit={event => { event.preventDefault(); void apply() }}
+    footer={<>
+      <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancelar</Button>
+      <Button type="submit" disabled={saving || !complete || loadingPrevious}>
+        {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <ClipboardList aria-hidden="true" />}
+        {saving ? 'Aplicando…' : 'Aplicar rúbrica'}
+      </Button>
+    </>}
+  >
+    {error && <Alert variant="danger" className="alert-form">{error}</Alert>}
+    {loadingPrevious && <p role="status">Cargando la valoración anterior…</p>}
+    <div className="rubric-selection">
+      {rubric.criteria.map(criterion => (
+        <fieldset className="rubric-criterion" key={criterion.id}>
+          <legend>{criterion.name} <span className="rubric-weight">{formatGrade(criterion.weight)}%</span></legend>
+          {criterion.levels.map(level => {
+            const id = `rubric-${rubric.id}-${criterion.id}-${level.id}`
+            return <label className="rubric-level" htmlFor={id} key={level.id}>
+              <input
+                id={id}
+                type="radio"
+                name={`criterion-${criterion.id}`}
+                checked={selected[criterion.id] === level.id}
+                disabled={saving}
+                onChange={() => setSelected(current => ({ ...current, [criterion.id]: level.id }))}
+              />
+              <span className="rubric-level-body">
+                <strong>{level.name}</strong>
+                <small>{formatGrade(level.points)} puntos</small>
+                {level.description && <span className="rubric-level-description">{level.description}</span>}
+              </span>
+            </label>
+          })}
+        </fieldset>
+      ))}
+    </div>
+    <div className="eval-summary" aria-live="polite">
+      <span>Nota con la rúbrica</span>
+      <strong>{score == null ? '—' : formatGrade(score)}</strong>
+      <small>{complete ? 'Elige «Aplicar rúbrica» para guardarla en la evaluación.' : 'Elige un nivel en cada criterio.'}</small>
+    </div>
+  </FormDialog>
 }
 
 function RubricPanel({ evaluation, roster, onClose, onChanged }: {

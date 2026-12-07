@@ -356,6 +356,22 @@
   background: var(--card);
 }
 .eval-name { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 650; }
+
+.grade-cell-input { display: flex; align-items: center; gap: 4px; }
+.grade-cell-input input { flex: 1 1 auto; min-width: 0; }
+.grade-rubric-button { flex: 0 0 auto; }
+
+.rubric-selection { display: grid; gap: 14px; margin-bottom: 14px; }
+.rubric-criterion { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 0; }
+.rubric-criterion legend { padding: 0 6px; font-weight: 650; font-size: 13px; }
+.rubric-weight { color: var(--muted-foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
+.rubric-level { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-radius: 6px; cursor: pointer; }
+.rubric-level:hover { background: var(--muted); }
+.rubric-level input { margin-top: 3px; }
+.rubric-level-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rubric-level-body strong { font-size: 13px; }
+.rubric-level-body small { color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; }
+.rubric-level-description { color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
 .eval-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
 .eval-row .record-actions { display: contents; }
 .eval-row .record-actions .kanban-controls { display: inline-flex; gap: 2px; margin: 0; }
