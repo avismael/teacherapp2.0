@@ -582,6 +582,26 @@ describe('Acordeón de períodos', () => {
   })
 })
 
+describe('Acciones de período en iconos', () => {
+  it('muestra editar y eliminar como iconos con nombre accesible dentro de la fila', async () => {
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    render(<TeacherHome userId={4} mode="grades" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
+    await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
+
+    const edit = await screen.findByRole('button', { name: 'Editar período Trimestre 1' })
+    const remove = screen.getByRole('button', { name: 'Eliminar período Trimestre 1' })
+    expect(edit).toHaveTextContent('')
+    expect(remove).toHaveTextContent('')
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Eliminar')).not.toBeInTheDocument()
+
+    await user.click(remove)
+    expect(await screen.findByRole('alertdialog', { name: 'Eliminar período Trimestre 1' })).toBeInTheDocument()
+  })
+})
+
 describe('E5 — cierres', () => {
   it('cierra un período completo y bloquea la edición de notas y rúbrica', async () => {
     let closeUrl = ''

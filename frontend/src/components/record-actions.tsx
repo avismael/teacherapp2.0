@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { Pencil } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDelete } from '@/components/confirm-delete'
@@ -6,9 +7,9 @@ import { api } from '@/lib/api'
 
 type EditField = { name: string; label: string; value: string | number | null; type?: 'text' | 'date' | 'number'; required?: boolean }
 
-export function RecordActions({ label, endpoint, fields, disabled, onSaved, beforeAction }: {
+export function RecordActions({ label, endpoint, fields, disabled, onSaved, beforeAction, iconOnly = false }: {
   label: string; endpoint: string; fields: EditField[]; disabled?: boolean
-  onSaved: () => void; beforeAction?: () => boolean
+  onSaved: () => void; beforeAction?: () => boolean; iconOnly?: boolean
 }) {
   const [editing, setEditing] = useState(false)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -18,12 +19,12 @@ export function RecordActions({ label, endpoint, fields, disabled, onSaved, befo
   const prefix = useId()
   return <div className="record-actions">
     <div className="kanban-controls">
-      <Button variant="outline" disabled={disabled || busy} aria-label={`Editar ${label}`} onClick={() => {
+      <Button variant="outline" className={iconOnly ? 'icon-button' : undefined} disabled={disabled || busy} aria-label={`Editar ${label}`} onClick={() => {
         if (beforeAction && !beforeAction()) return
         setValues(Object.fromEntries(fields.map(field => [field.name, String(field.value ?? '')])))
         setError(''); setEditing(true)
-      }}>Editar</Button>
-      <ConfirmDelete label={label} disabled={disabled || busy} beforeOpen={beforeAction} onDelete={() => api.delete(endpoint)} onDeleted={onSaved} />
+      }}>{iconOnly ? <Pencil aria-hidden="true" /> : 'Editar'}</Button>
+      <ConfirmDelete label={label} disabled={disabled || busy} beforeOpen={beforeAction} onDelete={() => api.delete(endpoint)} onDeleted={onSaved} iconOnly={iconOnly} />
     </div>
     {editing && <form className="resource-form" aria-label={`Editar ${label}`} onSubmit={async event => {
       event.preventDefault()

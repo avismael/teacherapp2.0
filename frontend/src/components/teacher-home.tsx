@@ -1576,28 +1576,30 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                   const isSelected = period.id === selectedPeriodId
                   return (
                     <li key={period.id}>
-                      <button
-                        type="button"
-                        className={`period-row${isSelected ? ' is-active' : ''}`}
-                        onClick={() => selectPeriod(period.id)}
-                        aria-pressed={isSelected}
-                      >
-                        <span className="period-main">
-                          <strong>{period.name}</strong>
-                          <small>{periodDates(period)} · {period.closed ? 'Cerrado' : 'Abierto'}</small>
-                        </span>
-                        <span className="period-weight">Pesos: {formatGrade(period.weight_total)}%</span>
-                        <Badge variant={period.complete ? 'success' : 'development'}>
-                          {period.complete ? 'Completo' : 'Configuración incompleta'}
-                        </Badge>
-                      </button>
-                      <RecordActions label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
+                      <div className={`period-row${isSelected ? ' is-active' : ''}`}>
+                        <button
+                          type="button"
+                          className="period-select"
+                          onClick={() => selectPeriod(period.id)}
+                          aria-pressed={isSelected}
+                        >
+                          <span className="period-main">
+                            <strong>{period.name}</strong>
+                            <small>{periodDates(period)} · {period.closed ? 'Cerrado' : 'Abierto'}</small>
+                          </span>
+                          <span className="period-weight">Pesos: {formatGrade(period.weight_total)}%</span>
+                          <Badge variant={period.complete ? 'success' : 'development'}>
+                            {period.complete ? 'Completo' : 'Configuración incompleta'}
+                          </Badge>
+                        </button>
+                        <RecordActions iconOnly label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
                         { name: 'name', label: 'Nombre del período', value: period.name, required: true },
                         { name: 'start_date', label: 'Inicio del período', value: period.start_date, type: 'date' },
                         { name: 'end_date', label: 'Fin del período', value: period.end_date, type: 'date' },
-                      ]} onSaved={() => {
-                        setSelectedPeriodId(null); setAttempt(a => a + 1)
-                      }} />
+                        ]} onSaved={() => {
+                          setSelectedPeriodId(null); setAttempt(a => a + 1)
+                        }} />
+                      </div>
                     </li>
                   )
                 })}

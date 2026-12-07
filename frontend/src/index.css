@@ -293,11 +293,11 @@
 .period-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
 .period-row {
   width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 13px 15px;
+  gap: 6px;
+  padding: 9px 12px 9px 15px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
@@ -307,6 +307,26 @@
 }
 .period-row:hover { border-color: var(--muted-foreground); }
 .period-row.is-active { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+.period-select {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.period-row .record-actions { display: contents; }
+.period-row .record-actions .kanban-controls { display: inline-flex; gap: 6px; margin: 0; }
+.period-row .record-actions .resource-form { flex: 1 1 100%; margin-top: 8px; }
+.icon-button { min-width: 2.25rem; padding: .4rem; }
+.icon-button svg { width: 1rem; height: 1rem; }
 .period-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .period-main strong { font-size: 13px; font-weight: 650; }
 .period-main small { color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
