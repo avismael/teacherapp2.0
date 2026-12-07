@@ -2601,10 +2601,12 @@ function triggerDownload(filename: string, text: string) {
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = filename
+    anchor.rel = 'noopener'
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
-    URL.revokeObjectURL(url)
+    // Revocar en el mismo tick cancela la descarga en varios navegadores.
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000)
   } catch {
     // Entorno sin soporte de descargas (p. ej. pruebas): no hay más acción.
   }
@@ -3129,6 +3131,20 @@ type GradePreviewRow = { row: number; nie: string; note: string; enrollment: Enr
 type RubricPreviewLevel = { name: string; points: string; description: string; pointsError: string | null }
 type RubricPreviewCriterion = { name: string; weight: string; weightError: string | null; levels: RubricPreviewLevel[] }
 
+const RUBRIC_TEMPLATE = [
+  'criterio,peso,nivel,puntos,descripcion',
+  'Presentación,40,Excelente,10,Claro y ordenado',
+  'Presentación,40,Insuficiente,2,Falta claridad',
+  'Contenido,60,Excelente,10,Dominio completo del tema',
+  'Contenido,60,Insuficiente,2,Tema incompleto',
+].join('\n')
+
+/** Plantilla de notas: encabezado exacto y una fila por estudiante activo. */
+function gradesTemplate(roster: Enrollment[]): string {
+  const rows = roster.map(enrollment => `${enrollment.student_nie},`)
+  return ['NIE,nota', ...rows].join('\n')
+}
+
 function previewGrades(text: string, roster: Enrollment[]): { headerOk: boolean; rows: GradePreviewRow[] } {
   const parsed = parseCsv(text)
   if (parsed.length === 0) return { headerOk: false, rows: [] }
@@ -3280,6 +3296,14 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
     setFileText('')
   }
 
+  function downloadTemplate() {
+    const text = mode === 'grades' ? gradesTemplate(roster) : RUBRIC_TEMPLATE
+    const filename = mode === 'grades'
+      ? `plantilla-notas-${evaluation.id}.csv`
+      : `plantilla-rubrica-${evaluation.id}.csv`
+    triggerDownload(filename, text)
+  }
+
   async function exportFile() {
     const endpoint = mode === 'grades'
       ? `evaluations/${evaluation.id}/export-grades/`
@@ -3339,6 +3363,9 @@ function CsvPanel({ evaluation, roster, closed, onClose, onChanged }: {
           <Button variant="outline" onClick={exportFile} disabled={exporting}>
             {exporting ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Download aria-hidden="true" />}
             {exporting ? 'Exportando…' : mode === 'grades' ? 'Exportar notas' : 'Exportar rúbrica'}
+          </Button>
+          <Button variant="outline" onClick={downloadTemplate}>
+            <FileText aria-hidden="true" />Plantilla de ejemplo
           </Button>
           {exportError && <Alert variant="danger" className="alert-form">{exportError}</Alert>}
         </div>

@@ -509,6 +509,90 @@ describe('E3/E5 — PF con pendientes en cero', () => {
   })
 })
 
+describe('E4 — exportación y plantillas CSV', () => {
+  function readBlob(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error)
+      reader.readAsText(blob)
+    })
+  }
+
+  function stubDownloads() {
+    let captured: Blob | null = null
+    const clicked: string[] = []
+    // jsdom no implementa estas APIs de descarga.
+    Object.assign(URL, {
+      createObjectURL: vi.fn((blob: Blob) => { captured = blob; return 'blob:plantilla' }),
+      revokeObjectURL: vi.fn(),
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(this.download)
+    })
+    return { clicked, blob: () => captured }
+  }
+
+  it('exporta las notas de la evaluación y no revoca la descarga antes de tiempo', async () => {
+    const { clicked } = stubDownloads()
+    const revoke = URL.revokeObjectURL as unknown as ReturnType<typeof vi.fn>
+    let exportUrl = ''
+    vi.stubGlobal('fetch', mockGradebook(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST' && url.includes('/export-grades/')) {
+        exportUrl = url
+        return new Response('NIE,nota\n9001,8.00\n', { headers: { 'Content-Type': 'text/csv' } })
+      }
+      return json({})
+    }))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
+    await user.click(await screen.findByRole('button', { name: 'Exportar notas' }))
+
+    expect(exportUrl).toContain('/api/evaluations/41/export-grades/')
+    expect(clicked).toContain('notas-evaluacion-41.csv')
+    // Revocar en el mismo tick cancela la descarga en varios navegadores.
+    expect(revoke).not.toHaveBeenCalled()
+  })
+
+  it('entrega una plantilla de notas con el encabezado y la nómina', async () => {
+    const { clicked, blob } = stubDownloads()
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
+    await user.click(await screen.findByRole('button', { name: 'Plantilla de ejemplo' }))
+
+    expect(clicked).toContain('plantilla-notas-41.csv')
+    const text = await readBlob(blob()!)
+    expect(text.split('\n')[0]).toBe('NIE,nota')
+    expect(text).toContain('9001,')
+    expect(text).toContain('9002,')
+  })
+
+  it('entrega una plantilla de rúbrica con cinco columnas y pesos que suman 100', async () => {
+    const { clicked, blob } = stubDownloads()
+    vi.stubGlobal('fetch', mockGradebook(async () => json({})))
+    const user = await openGrades()
+
+    await user.click(screen.getByRole('button', { name: /^Importar CSV de la evaluación/ }))
+    await user.click(await screen.findByRole('tab', { name: 'Rúbrica' }))
+    await user.click(screen.getByRole('button', { name: 'Plantilla de ejemplo' }))
+
+    expect(clicked).toContain('plantilla-rubrica-41.csv')
+    const lines = (await readBlob(blob()!)).split('\n')
+    expect(lines[0]).toBe('criterio,peso,nivel,puntos,descripcion')
+    expect(lines.every(line => line.split(',').length === 5)).toBe(true)
+    const weights = new Map<string, number>()
+    for (const line of lines.slice(1)) {
+      const [criterion, weight] = line.split(',')
+      weights.set(criterion, Number(weight))
+    }
+    expect([...weights.values()].reduce((sum, value) => sum + value, 0)).toBe(100)
+  })
+})
+
 describe('E4 — CSV', () => {
   it('previsualiza el archivo y confirma la importación de forma atómica', async () => {
     let uploaded: FormData | undefined
