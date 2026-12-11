@@ -135,6 +135,20 @@ describe('Diario privado E7', () => {
     expect(JSON.parse(String(fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]?.body))).toMatchObject({ entry_type: 'anecdotal', student: 42 })
     expect(fetch.mock.calls.some(([url]) => String(url).includes('section=3&status=active&search=prueba&page_size=20'))).toBe(true)
   })
+  it('bloquea el contexto del registro al editar e indica la versión', async () => {
+    setup()
+    render(<JournalPage userId={4} mode="reflection" />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Editar' }))
+
+    // El contexto del registro es inmutable: se muestra, no se ofrece como campo.
+    expect(screen.getByText(/Contexto original/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /^Asignación$/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/al guardar se agrega una revisión nueva/)).toBeInTheDocument()
+    expect(screen.getByText(/Versión 3 ·/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Contenido')).toBeEnabled()
+  })
+
   it('sends only editable fields and version; conflict retains draft and cancel is protected', async () => {
     const fetch = setup((url, init) => init?.method === 'PATCH' ? json({ code: 'journal_conflict', current_version: 4, detail: 'Conflicto' }, 409) : url.pathname === '/api/journal-entries/7/' ? json({ ...entry, version: 4, content: 'Cambio en otra sesión' }) : undefined)
     const dirty = vi.fn(); render(<JournalPage userId={4} mode="reflection" onDirtyChange={dirty} />)
