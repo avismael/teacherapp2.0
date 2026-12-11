@@ -4,6 +4,9 @@
 
 ## Inicio y navegación
 
+La dirección de la barra del navegador identifica el módulo: `#/notas`, `#/diario`, `#/contenidos`. Eso significa que **actualizar la página te deja donde estabas**, que los botones **Atrás y Adelante** recorren los módulos visitados y que en el teléfono el gesto de retroceso ya no cierra la aplicación. Si abres un enlace de un módulo que tu rol no permite, la aplicación vuelve a Inicio sin mostrar un error.
+
+
 Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. Las opciones administrativas están agrupadas en **Administración académica**, cada una en su propio apartado.
 
 En móvil, la **barra inferior** muestra hasta cuatro accesos rápidos y **Más**. **Más** abre el resto de destinos con su estado activo; en escritorio todos están visibles en el panel lateral.
