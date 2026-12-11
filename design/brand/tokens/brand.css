@@ -1,0 +1,15 @@
+:root {
+  --brand-primary: #0B3D91;
+  --brand-secondary: #1976D2;
+  --brand-accent: #14B8A6;
+  --brand-mint: #A7F3D0;
+  --brand-surface: #E6F4FF;
+  --brand-white: #FFFFFF;
+  --brand-ink: #09274F;
+  --brand-icon-primary: var(--brand-primary);
+  --brand-icon-accent: var(--brand-accent);
+}
+.dark, [data-theme="dark"] {
+  --brand-icon-primary: #93C5FD;
+  --brand-icon-accent: #5EEAD4;
+}

@@ -264,7 +264,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       <div className={`app-shell${collapsed ? ' is-collapsed' : ''}`}>
         <aside className="app-sidebar" aria-label="Panel de módulos">
           <div className="sidebar-brand">
-            <span className="brand-symbol"><GraduationCap aria-hidden="true" size={24} /></span>
+            <img className="brand-symbol brand-symbol-image" src="/brand/brand/symbol.svg" alt="" width={28} height={28} />
             <div className="sidebar-brand-text">
               <span className="brand-name">TeacherApp</span>
               <span className="brand-caption">Espacio institucional</span>

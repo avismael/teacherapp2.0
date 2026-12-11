@@ -2,20 +2,28 @@
 
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #18354a;
+  color: var(--brand-ink);
   background: #f0f4f7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  /* Marca TeacherApp 2.0 (brand kit v1.0) */
+  --brand-primary: #0B3D91;
+  --brand-secondary: #1976D2;
+  --brand-accent: #14B8A6;
+  --brand-mint: #A7F3D0;
+  --brand-surface: #E6F4FF;
+  --brand-ink: #09274F;
+
   --background: #f0f4f7;
-  --foreground: #18354a;
+  --foreground: var(--brand-ink);
   --card: #fff;
-  --primary: #176b63;
+  --primary: var(--brand-primary);
   --primary-foreground: #fff;
   --muted: #eaf0f3;
   --muted-foreground: #526575;
   --border: #d6e0e6;
-  --ring: #176b63;
+  --ring: var(--brand-accent);
   --gold: #ae8738;
   --gold-foreground: #74551c;
   --info: #2c5d80;
@@ -247,6 +255,8 @@
 }
 
 /* E3 — notas */
+.brand-symbol-image { background: none; border-radius: 0; object-fit: contain; }
+
 .gradebook-block {
   margin-top: 30px;
   padding: 21px;
