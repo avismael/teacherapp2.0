@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileText, GraduationCap, History, Layers,
+  BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileText, History, Layers,
   LayoutDashboard, LayoutTemplate, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
   PanelLeftClose, PanelLeftOpen, ShieldAlert, UserPlus, UserRound, Users, X,
   type LucideIcon,
@@ -79,7 +79,7 @@ export default function App() {
 function Splash() {
   return (
     <main className="splash" role="status">
-      <span className="brand-symbol"><GraduationCap aria-hidden="true" size={28} /></span>
+      <img className="brand-symbol brand-symbol-image" src="/brand/brand/symbol.svg" alt="" width={32} height={32} />
       <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={22} />
       <p>Comprobando tu sesión…</p>
     </main>
@@ -264,11 +264,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       <div className={`app-shell${collapsed ? ' is-collapsed' : ''}`}>
         <aside className="app-sidebar" aria-label="Panel de módulos">
           <div className="sidebar-brand">
-            <img className="brand-symbol brand-symbol-image" src="/brand/brand/symbol.svg" alt="" width={28} height={28} />
-            <div className="sidebar-brand-text">
-              <span className="brand-name">TeacherApp</span>
-              <span className="brand-caption">Espacio institucional</span>
-            </div>
+            <img className="brand-logo" src="/brand/brand/logo-horizontal-light.svg" alt="TeacherApp" height={30} />
           </div>
           <nav className="sidebar-nav" aria-label="Módulos">
             {navButton(find('dashboard') as NavItem)}
@@ -305,7 +301,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
         <div className="app-frame">
           <header className="app-topbar">
             <div className="brand">
-              <span className="brand-symbol"><GraduationCap aria-hidden="true" size={22} /></span>
+              <img className="brand-symbol brand-symbol-image" src="/brand/brand/symbol.svg" alt="" width={26} height={26} />
               <div>
                 <span className="brand-name">TeacherApp</span>
                 <span className="brand-caption">{user.full_name}</span>
