@@ -52,6 +52,31 @@ La compilación incluye `manifest.webmanifest`, iconos (192, 512 y uno *maskable
 - **Caché de Nginx:** `sw.js` y `manifest.webmanifest` se sirven con `Cache-Control: no-cache` para que una versión nueva se detecte; los archivos de `/assets/` siguen inmutables porque llevan hash.
 - **No es modo offline de datos:** la asistencia, las notas o el anecdótico siguen requiriendo conexión. Guardar datos sin señal y sincronizar después es un proyecto aparte.
 
+## Lista previa al despliegue
+
+Variables obligatorias (el compose de producción falla sin ellas, y es a propósito):
+
+| Variable | Qué debe llevar |
+| --- | --- |
+| `SECRET_KEY` | Clave larga y única del despliegue; nunca la de desarrollo |
+| `ALLOWED_HOSTS` | Dominio real, sin esquema |
+| `CSRF_TRUSTED_ORIGINS` | `https://` + dominio real |
+| `POSTGRES_PASSWORD` | Contraseña de la base; el volumen persiste, no se regenera sola |
+
+`POSTGRES_DB` y `POSTGRES_USER` tienen valor por defecto (`teacherapp`) y solo se cambian si el centro lo requiere.
+
+Comprobación del archivo antes de desplegar:
+
+```bash
+ALLOWED_HOSTS=example.org CSRF_TRUSTED_ORIGINS=https://example.org \
+POSTGRES_PASSWORD=... SECRET_KEY=... \
+docker compose -f compose.yaml -f compose.prod.yaml config --quiet
+```
+
+Estado de la interfaz: el acceso institucional no muestra etiquetas de etapa ni avisos de datos sintéticos; el pie dice «Acceso institucional · solo personal autorizado».
+
+Lo que queda fuera del código y debe resolverse en papel en el centro: autorización de uso con datos reales y política de retención ([ADR 0008](decisions/0008-gestion-fisica-institucional.md)).
+
 ## Dokploy
 
 Usar modalidad **Docker Compose**, no Stack/Swarm: este proyecto utiliza `build` y condiciones de dependencia. Configurar origen Git cuando el usuario autorice publicar el repositorio; no se ha creado remoto ni hecho push.
