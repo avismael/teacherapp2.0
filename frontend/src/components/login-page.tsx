@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -54,7 +53,6 @@ export function LoginPage() {
         </div>
 
         <div className="auth-intro">
-          <Badge variant="development">Etapa E1 · Acceso institucional</Badge>
           <h1 id="login-heading">Entra a tu espacio docente</h1>
           <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o Registro académico.</p>
         </div>
@@ -112,7 +110,7 @@ export function LoginPage() {
       </section>
       <footer className="auth-footer">
         <span>TeacherApp <span aria-hidden="true">/</span> Bachillerato · El Salvador</span>
-        <span>Datos sintéticos en esta etapa de desarrollo.</span>
+        <span>Acceso institucional · solo personal autorizado</span>
       </footer>
     </main>
   )
