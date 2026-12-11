@@ -93,7 +93,11 @@ export function JournalEditor({ mode, entry, assignments, onClose, onSaved, onDi
     finally { setCurrentLoading(false) }
   }
   const fieldError = (key: string) => fields[key] && <p id={`journal-${key}-error`} className="text-destructive" role="alert">{fields[key].join(' ')}</p>
-  return <FormDialog title={entry ? (isAnecdotal ? 'Editar anecdótico' : 'Editar reflexión') : (isAnecdotal ? 'Nuevo anecdótico' : 'Nueva reflexión')} description={isAnecdotal ? 'Solo tú puedes consultar este registro anecdótico. Incluye la medida o acción y su seguimiento.' : 'Solo tú puedes consultar esta reflexión. Puedes vincularla a un contenido propio de E6.'}
+  return <FormDialog title={entry ? (isAnecdotal ? 'Editar anecdótico' : 'Editar reflexión') : (isAnecdotal ? 'Nuevo anecdótico' : 'Nueva reflexión')} description={entry
+      ? `Versión ${entry.version} · al guardar se agrega una revisión nueva y se conservan las anteriores.`
+      : isAnecdotal
+        ? 'Solo tú puedes consultar este registro anecdótico. Incluye la medida o acción y su seguimiento.'
+        : 'Solo tú puedes consultar esta reflexión. Puedes vincularla a un contenido propio de E6.'}
     dirty={dirty} busy={busy} onClose={onClose} onSubmit={save}
     footer={<><Button type="button" variant="outline" disabled={busy} onClick={() => { if (!dirty || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) onClose() }}>Cancelar</Button><Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar entrada'}</Button></>}>
     <div className="journal-editor">
