@@ -65,6 +65,16 @@ docker compose --env-file .env.example -f compose.yaml -f compose.prod.yaml conf
 
 Estos comandos pasaron en esta sesión. `config --quiet` no contacta al daemon ni construye imágenes. El archivo de ejemplo contiene valores ficticios de desarrollo, no credenciales de producción.
 
+## Archivos nuevos en `public/`
+
+Vite indexa `public/` al arrancar. Si agregás un archivo ahí —un logo, un icono—, el servidor de desarrollo sigue devolviendo `index.html` para esa ruta hasta reiniciarlo:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml restart frontend
+```
+
+Síntoma típico: la imagen se ve rota y `curl -I` responde `200 text/html` en lugar de `image/svg+xml`. En la compilación de producción no ocurre: los archivos se copian a `dist/`.
+
 ## Vista previa E0 sin Docker
 
 Tras `npm --prefix frontend ci` y `uv sync --locked --project backend`:
