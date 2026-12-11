@@ -16,13 +16,23 @@ El kit se conserva íntegro en `design/brand/` porque incluye el manual (`docs/m
 
 Los tokens del kit entran como variables `--brand-*` en `frontend/src/index.css` y la paleta existente se apoya en ellos:
 
-| Token de marca | Valor | Uso en la app |
-| --- | --- | --- |
-| `--brand-primary` | `#0B3D91` | `--primary`, acciones principales |
-| `--brand-accent` | `#14B8A6` | `--ring`, foco visible |
-| `--brand-ink` | `#09274F` | `--foreground` y color de texto base |
+La paleta completa se deriva del kit; ninguna variable conserva el azul-verdoso anterior:
 
-`--brand-secondary`, `--brand-mint` y `--brand-surface` quedan disponibles para componentes nuevos.
+| Variable | Valor | Origen |
+| --- | --- | --- |
+| `--primary` | `#0B3D91` | `--brand-primary` |
+| `--secondary` | `#1976D2` | `--brand-secondary` |
+| `--ring` | `#14B8A6` | `--brand-accent` |
+| `--background` | `#E6F4FF` | `--brand-surface` |
+| `--foreground` | `#09274F` | `--brand-ink` |
+| `--card` | `#FFFFFF` | `--brand-white` |
+| `--muted` / `--border` | `#D9EAFB` / `#C3DCF2` | derivados de la superficie |
+| `--muted-foreground` | `#3D5A7A` | tinta atenuada sobre la superficie |
+| `--success` / `--success-soft` | `#0F766E` / `#D6F5EE` | familia del acento |
+| `--info` / `--info-soft` | `#1976D2` / `#DFEEFF` | secundario de marca |
+| `--gold` / `--warning-soft` | `#A16207` / `#FDF6E7` | avisos; el kit no define color de advertencia |
+
+Los hexadecimales sueltos que quedaban en la hoja de estilos y en el documento imprimible se reemplazaron por estas variables: el azul `#18354a` y el verde `#176b63` anteriores ya no aparecen.
 
 ## Aplicado
 
