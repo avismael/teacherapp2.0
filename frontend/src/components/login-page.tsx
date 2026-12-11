@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { GraduationCap, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
+import { LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -49,11 +49,8 @@ export function LoginPage() {
       <a className="skip-link" href="#acceso">Saltar al formulario</a>
       <section className="auth-shell" aria-labelledby="login-heading">
         <div className="auth-brand">
-          <span className="brand-symbol"><GraduationCap aria-hidden="true" size={28} /></span>
-          <div>
-            <span className="brand-name">TeacherApp</span>
-            <span className="brand-caption">Espacio institucional docente</span>
-          </div>
+          <img className="auth-brand-logo" src="/brand/brand/logo-horizontal-light.svg" alt="TeacherApp" height={34} />
+          <span className="brand-caption">Espacio institucional docente</span>
         </div>
 
         <div className="auth-intro">

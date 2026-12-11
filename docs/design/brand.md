@@ -40,6 +40,7 @@ Los hexadecimales sueltos que quedaban en la hoja de estilos y en el documento i
 - **PWA**: el manifiesto apunta a los iconos del kit (`/brand/pwa/…`), con `theme_color #0B3D91` y fondo blanco.
 - **Cabecera lateral**: logotipo horizontal del kit (texto vectorizado). Al plegar la barra pasa al símbolo, así no queda un hueco.
 - **Barra superior y pantalla de carga**: símbolo del kit en lugar del icono genérico de graduación.
+- **Pantalla de acceso**: logotipo horizontal del kit con el texto institucional debajo.
 
 ## Pendiente
 
