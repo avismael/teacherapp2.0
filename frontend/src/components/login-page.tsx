@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { GraduationCap, LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
+import { LoaderCircle, LogIn, ShieldCheck } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -49,18 +48,11 @@ export function LoginPage() {
       <a className="skip-link" href="#acceso">Saltar al formulario</a>
       <section className="auth-shell" aria-labelledby="login-heading">
         <div className="auth-brand">
-          <span className="brand-symbol"><GraduationCap aria-hidden="true" size={28} /></span>
-          <div>
-            <span className="brand-name">TeacherApp</span>
-            <span className="brand-caption">Espacio institucional docente</span>
-          </div>
+          <img className="auth-brand-logo" src="/brand/brand/logo-horizontal-light.svg" alt="TeacherApp" />
+          <span className="brand-caption">Espacio institucional docente</span>
         </div>
 
-        <div className="auth-intro">
-          <Badge variant="development">Etapa E1 · Acceso institucional</Badge>
-          <h1 id="login-heading">Entra a tu espacio docente</h1>
-          <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o Registro académico.</p>
-        </div>
+        <h1 id="login-heading" className="sr-only">Acceso institucional a TeacherApp</h1>
 
         <div className="auth-card" id="acceso">
           {notice && (
@@ -115,7 +107,7 @@ export function LoginPage() {
       </section>
       <footer className="auth-footer">
         <span>TeacherApp <span aria-hidden="true">/</span> Bachillerato · El Salvador</span>
-        <span>Datos sintéticos en esta etapa de desarrollo.</span>
+        <span>Acceso institucional · solo personal autorizado</span>
       </footer>
     </main>
   )

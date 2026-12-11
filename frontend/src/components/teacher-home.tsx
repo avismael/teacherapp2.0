@@ -2800,31 +2800,31 @@ function printRubric({ evaluation, rubric, meta, student, selected, score, pageS
       * { box-sizing: border-box; }
       body { font-family: "Times New Roman", Georgia, serif; margin: 0; color: #111; font-size: 11pt; }
       .sheet { padding: ${orientation === 'landscape' ? '8mm 10mm' : '16mm 14mm'}; }
-      header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #1f3a5f; padding-bottom: 10px; }
+      header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #0B3D91; padding-bottom: 10px; }
       .institution { display: flex; flex-direction: column; gap: 2px; }
       .institution strong { font-size: 13pt; letter-spacing: .02em; }
       .institution span { font-size: 9.5pt; color: #444; }
       .code { text-align: right; font-size: 9.5pt; color: #444; line-height: 1.5; }
-      .code b { display: block; color: #1f3a5f; font-size: 10pt; }
+      .code b { display: block; color: #0B3D91; font-size: 10pt; }
       h1 { font-size: 13pt; margin: 16px 0 4px; text-transform: uppercase; letter-spacing: .06em; text-align: center; }
       .subtitle { margin: 0 0 14px; text-align: center; font-size: 10.5pt; color: #333; }
       table { width: 100%; border-collapse: collapse; }
       .data th, .data td { border: 1px solid #9aa7b4; padding: 5px 7px; font-size: 9.5pt; text-align: left; }
-      .data th { background: #f1f4f8; width: 18%; font-weight: 600; }
+      .data th { background: #E6F4FF; width: 18%; font-weight: 600; }
       .rubric { margin-top: 14px; }
       .rubric th, .rubric td { border: 1px solid #9aa7b4; padding: 6px 7px; vertical-align: top; font-size: 9pt; }
-      .rubric thead th { background: #1f3a5f; color: #fff; font-size: 9pt; text-align: center; }
+      .rubric thead th { background: #0B3D91; color: #fff; font-size: 9pt; text-align: center; }
       .rubric thead th:first-child, .rubric thead th:nth-child(2) { text-align: left; }
-      .rubric tbody th { background: #f1f4f8; text-align: left; width: 18%; font-weight: 600; }
-      .rubric td.weight { text-align: center; width: 8%; background: #f7f9fb; font-variant-numeric: tabular-nums; }
+      .rubric tbody th { background: #E6F4FF; text-align: left; width: 18%; font-weight: 600; }
+      .rubric td.weight { text-align: center; width: 8%; background: #F5FAFF; font-variant-numeric: tabular-nums; }
       .rubric td.empty { background: #fafafa; }
-      .rubric td.chosen { background: #eaf3f1; outline: 2px solid #176b63; outline-offset: -2px; }
+      .rubric td.chosen { background: #E6F4FF; outline: 2px solid #14B8A6; outline-offset: -2px; }
       .points { margin: 0 0 3px; font-weight: 700; font-size: 9pt; }
-      .tick { color: #176b63; }
+      .tick { color: #14B8A6; }
       .desc { margin: 0; color: #333; line-height: 1.4; }
-      .result { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #1f3a5f; padding: 9px 14px; }
+      .result { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #0B3D91; padding: 9px 14px; }
       .result p { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 10pt; }
-      .result strong { font-size: 15pt; color: #1f3a5f; font-variant-numeric: tabular-nums; }
+      .result strong { font-size: 15pt; color: #0B3D91; font-variant-numeric: tabular-nums; }
       .result-state { text-transform: uppercase; letter-spacing: .08em; font-size: 9.5pt; font-weight: 700; }
       .result-empty { margin-top: 14px; border: 1px dashed #9aa7b4; padding: 9px 14px; font-size: 10pt; color: #555; }
       .signatures { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; margin-top: 46px; }
