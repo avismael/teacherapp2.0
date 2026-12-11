@@ -41,6 +41,17 @@ Durante E0 se verificaron también marcadores sintéticos en PostgreSQL/medios/e
 4. Levantar servicios, esperar healthchecks y comprobar HTTPS, acceso, datos y recursos estáticos.
 5. Registrar evidencia y versión. Si falla, aplicar el plan de reversión compatible con el esquema; no revertir migraciones automáticamente.
 
+## Aplicación instalable (PWA)
+
+La compilación incluye `manifest.webmanifest`, iconos (192, 512 y uno *maskable*) y un service worker propio (`public/sw.js`), sin dependencias nuevas.
+
+- **Qué cachea:** solo archivos estáticos del propio origen y la cáscara de la aplicación. En navegación usa red primero, con la copia guardada como respaldo.
+- **Qué nunca cachea:** `/api/`, `/admin/`, `/static/` y `/healthz`. Son datos de estudiantes: no deben quedar en el almacenamiento del navegador después de cerrar sesión.
+- **Registro:** solo en la compilación de producción (`import.meta.env.PROD`). En desarrollo no se registra para no cachear módulos intermedios.
+- **HTTPS obligatorio:** el service worker solo funciona en contexto seguro. Por `http://192.168.1.7:5173` la app funciona, pero **no se instala** en el teléfono. La instalación queda habilitada cuando exista TLS en Dokploy.
+- **Caché de Nginx:** `sw.js` y `manifest.webmanifest` se sirven con `Cache-Control: no-cache` para que una versión nueva se detecte; los archivos de `/assets/` siguen inmutables porque llevan hash.
+- **No es modo offline de datos:** la asistencia, las notas o el anecdótico siguen requiriendo conexión. Guardar datos sin señal y sincronizar después es un proyecto aparte.
+
 ## Dokploy
 
 Usar modalidad **Docker Compose**, no Stack/Swarm: este proyecto utiliza `build` y condiciones de dependencia. Configurar origen Git cuando el usuario autorice publicar el repositorio; no se ha creado remoto ni hecho push.
