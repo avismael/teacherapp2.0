@@ -215,7 +215,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    expect(await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Usuario'), 'docente.a')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
@@ -252,7 +252,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'docente.a')
     await user.type(screen.getByLabelText('Contraseña'), 'incorrecta')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -260,7 +260,7 @@ describe('Acceso E1', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Usuario o contraseña incorrectos, o la cuenta está inactiva.',
     )
-    expect(screen.getByRole('heading', { name: 'Entra a tu espacio docente' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Acceso institucional a TeacherApp' })).toBeInTheDocument()
   })
 
   it('orienta al docente que todavía no tiene asignaciones', async () => {
@@ -280,7 +280,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'docente.a')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -320,7 +320,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'sin.rol')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -359,7 +359,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'secretaria')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -386,7 +386,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'direccion')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -425,7 +425,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'secretaria')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -458,7 +458,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'docente.a')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -491,7 +491,7 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'direccion')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
@@ -528,12 +528,12 @@ describe('Acceso E1', () => {
     )
 
     renderApp()
-    await screen.findByRole('heading', { name: 'Entra a tu espacio docente' })
+    await screen.findByRole('heading', { name: 'Acceso institucional a TeacherApp' })
     await user.type(screen.getByLabelText('Usuario'), 'docente.a')
     await user.type(screen.getByLabelText('Contraseña'), 'Docencia2026')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
     expect(await screen.findByText(/Tu sesión terminó por inactividad/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Entra a tu espacio docente' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Acceso institucional a TeacherApp' })).toBeInTheDocument()
   })
 })

@@ -48,14 +48,11 @@ export function LoginPage() {
       <a className="skip-link" href="#acceso">Saltar al formulario</a>
       <section className="auth-shell" aria-labelledby="login-heading">
         <div className="auth-brand">
-          <img className="auth-brand-logo" src="/brand/brand/logo-horizontal-light.svg" alt="TeacherApp" height={34} />
+          <img className="auth-brand-logo" src="/brand/brand/logo-horizontal-light.svg" alt="TeacherApp" />
           <span className="brand-caption">Espacio institucional docente</span>
         </div>
 
-        <div className="auth-intro">
-          <h1 id="login-heading">Entra a tu espacio docente</h1>
-          <p>Consulta tus grupos y la nómina de estudiantes. El acceso se asigna desde coordinación o Registro académico.</p>
-        </div>
+        <h1 id="login-heading" className="sr-only">Acceso institucional a TeacherApp</h1>
 
         <div className="auth-card" id="acceso">
           {notice && (
