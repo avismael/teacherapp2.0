@@ -38,7 +38,8 @@ Los hexadecimales sueltos que quedaban en la hoja de estilos y en el documento i
 
 - **Favicon**: SVG e ICO del kit, más `apple-touch-icon`.
 - **PWA**: el manifiesto apunta a los iconos del kit (`/brand/pwa/…`), con `theme_color #0B3D91` y fondo blanco.
-- **Cabecera lateral**: el símbolo del kit reemplaza al icono genérico.
+- **Cabecera lateral**: logotipo horizontal del kit (texto vectorizado). Al plegar la barra pasa al símbolo, así no queda un hueco.
+- **Barra superior y pantalla de carga**: símbolo del kit en lugar del icono genérico de graduación.
 
 ## Pendiente
 
