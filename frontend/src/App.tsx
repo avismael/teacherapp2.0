@@ -92,6 +92,15 @@ function AuthenticatedApp() {
   return <Workspace user={user} onLogout={logout} />
 }
 
+/** La vista actual vive en el hash: #/notas, #/diario… Inicio es #/. */
+function viewFromHash(hash: string): string {
+  return hash.replace(/^#\/?/, '').trim() || 'dashboard'
+}
+
+function hashForView(view: string): string {
+  return view === 'dashboard' ? '#/' : `#/${view}`
+}
+
 function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Promise<void> }) {
   const isTeacher = user.roles.includes('teacher')
   const isCoordination = user.roles.some(role => role === 'director' || role === 'subdirector')
@@ -177,6 +186,28 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     })
   }
 
+  const allowedViews = allItems.map(item => item.view).join('|')
+  useEffect(() => {
+    const apply = () => {
+      const candidate = viewFromHash(window.location.hash)
+      const allowed = allowedViews.split('|')
+      if (allowed.includes(candidate)) {
+        setView(candidate as View)
+        return
+      }
+      // Un enlace que el rol no puede abrir vuelve a Inicio sin mostrar error.
+      if (window.location.hash) window.history.replaceState(null, '', hashForView('dashboard'))
+      setView('dashboard')
+    }
+    apply()
+    window.addEventListener('hashchange', apply)
+    window.addEventListener('popstate', apply)
+    return () => {
+      window.removeEventListener('hashchange', apply)
+      window.removeEventListener('popstate', apply)
+    }
+  }, [allowedViews])
+
   function canLeave() {
     return !['tasks', 'contents', 'journal', 'anecdotal', 'conduct'].includes(view) || !dirty
       || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')
@@ -186,6 +217,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     setMoreOpen(false)
     if (next === view) return
     if (!canLeave()) return
+    if (window.location.hash !== hashForView(next)) window.history.pushState(null, '', hashForView(next))
     setView(next)
     if (next !== 'groups') setAttendanceTarget(null)
   }
@@ -208,6 +240,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   function openAttendance(assignment: number, date: string, shift: string) {
     if (!canLeave()) return
     setAttendanceTarget({ assignment, date, shift })
+    if (window.location.hash !== hashForView('teacher-attendance')) window.history.pushState(null, '', hashForView('teacher-attendance'))
     setView('teacher-attendance')
   }
 
