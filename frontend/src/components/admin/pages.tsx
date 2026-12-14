@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type {
   AcademicYear,
   Assignment,
@@ -150,20 +150,42 @@ export function SubjectsPage({ permissions }: { permissions: Permissions }) {
 }
 
 export function StudentsPage({ permissions }: { permissions: Permissions }) {
+  const [input, setInput] = useState('')
+  const [term, setTerm] = useState('')
+  // La búsqueda va al servidor, con una pausa para no consultar en cada tecla.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setTerm(input.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [input])
   const load = useCallback(
-    () => loadResource<Student>('students/').then(page => page.results),
-    [],
+    () => loadResource<Student>(term ? `students/?search=${encodeURIComponent(term)}` : 'students/')
+      .then(page => page.results),
+    [term],
   )
   const { state, reload } = useLoader(load)
   return (
     <AdminPage
       kicker="Administración académica"
       title="Estudiantes"
-      description="El NIE identifica al estudiante y conserva sus ceros iniciales."
+      description="El NIE identifica al estudiante y conserva sus ceros iniciales. La sección mostrada es la matrícula activa del año más reciente."
     >
       {state.kind === 'loading' && <AdminLoading message="Cargando estudiantes…" />}
       {state.kind === 'error' && <AdminError message={state.message} onRetry={reload} />}
       {state.kind === 'ready' && <div className="resource-grid">
+        <div className="admin-search">
+          <input
+            type="search"
+            value={input}
+            placeholder="Buscar por nombre o NIE"
+            aria-label="Buscar estudiante por nombre o NIE"
+            onChange={event => setInput(event.target.value)}
+          />
+          <span role="status" aria-live="polite">
+            {term
+              ? `${state.data.length} ${state.data.length === 1 ? 'coincidencia' : 'coincidencias'}`
+              : `${state.data.length} estudiantes`}
+          </span>
+        </div>
         <ResourcePanel
           title="Estudiantes"
           description="Registra los datos personales y el género del estudiante."
@@ -185,7 +207,13 @@ export function StudentsPage({ permissions }: { permissions: Permissions }) {
           ]}
           items={state.data}
           renderPrimary={item => item.full_name}
-          renderMeta={item => [`NIE ${item.nie}`, item.gender_label]}
+          renderMeta={item => [
+            `NIE ${item.nie}`,
+            item.gender_label,
+            item.section_name
+              ? `${item.section_name} · ${item.academic_year_name ?? ''}`.trim()
+              : 'Sin matrícula activa',
+          ]}
           canCreate={permissions.manage_enrollments}
           onSaved={reload}
           emptyText="Aún no hay estudiantes."

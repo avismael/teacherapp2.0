@@ -120,6 +120,8 @@ export type Student = {
   gender: Gender
   gender_label: string
   full_name: string
+  section_name: string | null
+  academic_year_name: string | null
 }
 
 export type Enrollment = {

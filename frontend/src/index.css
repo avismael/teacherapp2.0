@@ -871,6 +871,19 @@
 .tab-button:hover { color: var(--foreground); border-color: var(--muted-foreground); }
 .tab-button.is-active { background: var(--foreground); border-color: var(--foreground); color: #fff; }
 
+.admin-search { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.admin-search input {
+  flex: 1 1 260px;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+}
+.admin-search span { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+
 .resource-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

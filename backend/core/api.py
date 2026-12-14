@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
+from django.db.models import Prefetch
 from django.http import HttpResponse
 from django.middleware.csrf import get_token, rotate_token
 from django.shortcuts import get_object_or_404
@@ -300,7 +301,15 @@ class StudentViewSet(BaseResourceViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Student.objects.all()
+        queryset = Student.objects.prefetch_related(
+            Prefetch(
+                "enrollments",
+                queryset=Enrollment.objects.filter(status=Enrollment.STATUS_ACTIVE).select_related(
+                    "section", "academic_year"
+                ),
+                to_attr="active_enrollments",
+            )
+        )
         if can_read_coordination_data(user):
             return queryset
         if is_teacher(user):
