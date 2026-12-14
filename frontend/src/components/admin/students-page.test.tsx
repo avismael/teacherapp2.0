@@ -24,12 +24,21 @@ const json = (body: unknown) => new Response(JSON.stringify(body), {
   status: 200, headers: { 'Content-Type': 'application/json' },
 })
 
-function stub(rows: unknown[]) {
+function stub(rows: unknown[], total = rows.length) {
   const calls: string[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     calls.push(url)
-    if (url.includes('/api/students/')) return json({ count: rows.length, next: null, previous: null, results: rows })
+    if (url.includes('/api/students/')) {
+      const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '1')
+      const hasNext = total > page * 20
+      return json({
+        count: total,
+        next: hasNext ? `http://localhost/api/students/?page=${page + 1}` : null,
+        previous: page > 1 ? `http://localhost/api/students/?page=${page - 1}` : null,
+        results: rows,
+      })
+    }
     return json({ count: 0, next: null, previous: null, results: [] })
   }))
   return calls
@@ -54,5 +63,20 @@ describe('Estudiantes (Dirección)', () => {
 
     await waitFor(() => expect(calls.some(url => url.includes('search=910000001'))).toBe(true))
     expect(await screen.findByText(/1 coincidencia/)).toBeInTheDocument()
+  })
+
+  it('pagina de veinte en veinte sin cargar todo de golpe', async () => {
+    const calls = stub([student], 45)
+    const user = userEvent.setup()
+    render(<StudentsPage permissions={permissions} />)
+    await screen.findByText('Ana Martínez')
+
+    expect(calls[0]).toContain('page_size=20')
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await waitFor(() => expect(calls.some(url => url.includes('page=2'))).toBe(true))
+    expect(await screen.findByText('Página 2 de 3')).toBeInTheDocument()
   })
 })
