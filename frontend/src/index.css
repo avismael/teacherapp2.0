@@ -1557,6 +1557,8 @@
 .dashboard-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-block: 1rem; }
 .dashboard-total { background: var(--card); border: 1px solid var(--border); border-radius: .9rem; padding: 1rem; display: grid; gap: .25rem; }
 .dashboard-total strong { font-size: 1.6rem; }
+.dashboard-total-detail { color: var(--muted-foreground); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
 .dashboard-total span { font-size: .75rem; color: var(--muted-foreground); }
 
 /* Asistencia: estadísticas y copiar */

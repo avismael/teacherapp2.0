@@ -276,7 +276,18 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
         <h3 className="dashboard-section-title">Panorama del centro</h3>
         <div className="dashboard-totals">
           {[
-            { label: 'Estudiantes activos', value: coordination.totals.students, icon: Users },
+            {
+              label: 'Estudiantes activos',
+              value: coordination.totals.students,
+              icon: Users,
+              detail: [
+                `${coordination.totals.students_female ?? 0} femeninos`,
+                `${coordination.totals.students_male ?? 0} masculinos`,
+                ...(coordination.totals.students_unspecified
+                  ? [`${coordination.totals.students_unspecified} sin especificar`]
+                  : []),
+              ],
+            },
             { label: 'Secciones', value: coordination.totals.sections, icon: BookOpen },
             { label: 'Docentes', value: coordination.totals.teachers, icon: GraduationCap },
             { label: 'Asignaciones', value: coordination.totals.assignments, icon: ClipboardCheck },
@@ -284,6 +295,7 @@ export function DashboardHome({ onOpenAttendance, onNavigate }: {
             <item.icon aria-hidden="true" size={18} />
             <strong>{item.value}</strong>
             <span>{item.label}</span>
+            {'detail' in item && Array.isArray(item.detail) && <span className="dashboard-total-detail">{item.detail.join(' · ')}</span>}
           </div>)}
         </div>
 
