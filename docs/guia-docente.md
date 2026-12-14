@@ -113,6 +113,12 @@ Para **cerrar**, el período debe tener al menos una evaluación, pesos que sume
 
 **Tareas personales:** abre **Tareas personales** para tu tablero privado. Arrastra una tarjeta por su asa entre Pendiente, En curso y Hecho, o dentro de una columna para reordenarla; también puedes usar el selector de estado y los botones Subir/Bajar. Con teclado: asa + Espacio + flechas + Espacio. Archivar y restaurar conservan el contenido y no convierten la tarea en contenido curricular.
 
+## Perfil del docente y ficha
+
+**Mi perfil** (solo personal docente): completa tus datos institucionales en tres secciones —identificación (nombre, apellidos, DUI, NIP, cargo, fecha de ingreso al MINEDUCYT), datos personales (sexo, estado civil, nacionalidad, fecha y departamento de nacimiento) y contacto (teléfono móvil, dirección, municipio)—. Solo vos podés editar tu perfil; guardá con **Guardar perfil** y esperá la confirmación del servidor. El DUI se escribe con guion (`12345678-9`) y las fechas no pueden ser futuras.
+
+**Ficha docente** (solo Dirección): en **Administración académica → Docentes**, el botón **Ver ficha** abre los datos del docente y sus asignaciones, con **Imprimir** para generar el documento con encabezado institucional y las firmas de Docente y Dirección. Dirección **consulta, no edita**: si un dato está mal, el docente lo corrige en su perfil.
+
 ## E7 — Diario y anecdótico
 
 Abra **Diario y anecdótico** desde Docencia o desde **Más** en móvil. Solo tú puedes ver tus entradas: coordinación y Registro académico no tienen acceso.

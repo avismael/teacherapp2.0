@@ -13,7 +13,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -48,6 +48,7 @@ from core.models import (
     Section,
     Student,
     Subject,
+    TeacherProfile,
 )
 from core.pagination import StandardPagination
 from core.permissions import (
@@ -90,6 +91,7 @@ from core.serializers import (
     SectionSerializer,
     StudentSerializer,
     SubjectSerializer,
+    TeacherProfileSerializer,
     TeacherSerializer,
 )
 
@@ -2003,3 +2005,68 @@ class RecoveryViewSet(SafeDeleteMixin, viewsets.GenericViewSet):
                 return eligibility_error
             recovery = serializer.save()
         return Response(self.get_serializer(recovery).data)
+
+
+class TeacherProfileView(APIView):
+    """Perfil propio: solo el docente autenticado con rol docente."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self, request):
+        if ROLE_TEACHER not in user_roles(request.user):
+            return None
+        return TeacherProfile.objects.filter(user=request.user).first()
+
+    def get(self, request):
+        if ROLE_TEACHER not in user_roles(request.user):
+            return Response(
+                {"detail": "Solo el personal docente tiene perfil."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        profile, _ = TeacherProfile.objects.get_or_create(user=request.user)
+        return Response(TeacherProfileSerializer(profile).data)
+
+    def patch(self, request):
+        if ROLE_TEACHER not in user_roles(request.user):
+            return Response(
+                {"detail": "Solo el personal docente tiene perfil."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        profile, _ = TeacherProfile.objects.get_or_create(user=request.user)
+        serializer = TeacherProfileSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(TeacherProfileSerializer(profile).data)
+
+
+class TeacherProfileForDirectorView(APIView):
+    """Ficha docente: Dirección consulta, nunca edita."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk=None):
+        if not is_coordination(request.user):
+            return Response(
+                {"detail": "Solo Dirección consulta la ficha docente."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        user = get_object_or_404(User.objects.filter(pk=pk, groups__name=ROLE_TEACHER).distinct())
+        profile, _ = TeacherProfile.objects.get_or_create(user=user)
+        data = TeacherProfileSerializer(profile).data
+        data["assignments"] = [
+            {
+                "subject_name": assignment.subject.name,
+                "section_name": str(assignment.section),
+                "academic_year_name": assignment.academic_year.name,
+            }
+            for assignment in Assignment.objects.filter(teacher=user)
+            .select_related("subject", "section", "academic_year")
+            .order_by("section__name", "subject__name")
+        ]
+        return Response(data)
+
+    def patch(self, request, pk=None):
+        return Response(
+            {"detail": "Dirección consulta la ficha, no edita los datos del docente."},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )

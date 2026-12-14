@@ -1006,3 +1006,40 @@ class ReportTemplate(models.Model):
                 condition=Q(version__gte=1), name="report_template_version_positive"
             ),
         ]
+
+
+class TeacherProfile(models.Model):
+    """Datos institucionales del docente; los completa él y los consulta Dirección."""
+
+    SEX_CHOICES = [("female", "Femenino"), ("male", "Masculino")]
+    MARITAL_CHOICES = [
+        ("single", "Soltero/a"),
+        ("married", "Casado/a"),
+        ("divorced", "Divorciado/a"),
+        ("widowed", "Viudo/a"),
+        ("union", "Unión libre"),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="teacher_profile"
+    )
+    mineduc_start_date = models.DateField(null=True, blank=True)
+    position = models.CharField(max_length=80, blank=True)
+    nip = models.CharField(max_length=20, blank=True)
+    dui = models.CharField(max_length=10, blank=True)
+    sex = models.CharField(max_length=10, choices=SEX_CHOICES, blank=True)
+    marital_status = models.CharField(max_length=12, choices=MARITAL_CHOICES, blank=True)
+    nationality = models.CharField(max_length=60, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
+    birth_department = models.CharField(max_length=60, blank=True)
+    mobile_phone = models.CharField(max_length=20, blank=True)
+    address = models.CharField(max_length=200, blank=True)
+    municipality = models.CharField(max_length=80, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(sex__in=["", "female", "male"]), name="teacher_profile_sex_valid"
+            ),
+        ]

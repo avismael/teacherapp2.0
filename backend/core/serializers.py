@@ -1,3 +1,5 @@
+import re
+from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -27,6 +29,7 @@ from core.models import (
     Section,
     Student,
     Subject,
+    TeacherProfile,
 )
 from core.permissions import ROLE_TEACHER
 from core.roster_order import ordered_section_roster
@@ -149,8 +152,15 @@ class StudentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Student
         fields = [
-            "id", "nie", "first_name", "last_name", "gender", "gender_label", "full_name",
-            "section_name", "academic_year_name",
+            "id",
+            "nie",
+            "first_name",
+            "last_name",
+            "gender",
+            "gender_label",
+            "full_name",
+            "section_name",
+            "academic_year_name",
         ]
 
     def current_enrollment(self, obj):
@@ -850,3 +860,91 @@ class RecoverySerializer(serializers.ModelSerializer):
         if error:
             raise serializers.ValidationError(error)
         return value
+
+
+class TeacherProfileSerializer(serializers.ModelSerializer):
+    """Perfil institucional del docente. Nombre y apellidos viven en el usuario."""
+
+    first_name = serializers.CharField(source="user.first_name", max_length=150)
+    last_name = serializers.CharField(source="user.last_name", max_length=150)
+    full_name = serializers.CharField(source="user.get_full_name", read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
+    sex_label = serializers.CharField(source="get_sex_display", read_only=True)
+    marital_status_label = serializers.CharField(
+        source="get_marital_status_display", read_only=True
+    )
+
+    class Meta:
+        model = TeacherProfile
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "full_name",
+            "mineduc_start_date",
+            "position",
+            "nip",
+            "dui",
+            "sex",
+            "sex_label",
+            "marital_status",
+            "marital_status_label",
+            "nationality",
+            "birth_date",
+            "birth_department",
+            "mobile_phone",
+            "address",
+            "municipality",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "username", "full_name", "updated_at"]
+
+    def validate_dui(self, value):
+        value = (value or "").strip()
+        if value and not re.fullmatch(r"\d{8}-\d", value):
+            raise serializers.ValidationError("El DUI debe tener el formato 12345678-9.")
+        return value
+
+    def validate_nip(self, value):
+        value = (value or "").strip()
+        if value and not re.fullmatch(r"\d{4,20}", value):
+            raise serializers.ValidationError("El NIP debe contener solo números.")
+        return value
+
+    def validate_mobile_phone(self, value):
+        value = (value or "").strip()
+        if value and not re.fullmatch(r"[\d\s-]{7,20}", value):
+            raise serializers.ValidationError("Indica un teléfono válido de 7 a 20 dígitos.")
+        return value
+
+    def validate_birth_date(self, value):
+        if value and value > date.today():
+            raise serializers.ValidationError("La fecha de nacimiento no puede ser futura.")
+        return value
+
+    def validate_mineduc_start_date(self, value):
+        if value and value > date.today():
+            raise serializers.ValidationError("La fecha de ingreso no puede ser futura.")
+        return value
+
+    def validate_first_name(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre.")
+        return value
+
+    def validate_last_name(self, value):
+        value = (value or "").strip()
+        if not value:
+            raise serializers.ValidationError("Indica los apellidos.")
+        return value
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop("user", {})
+        if user_data:
+            user = instance.user
+            for field, value in user_data.items():
+                setattr(user, field, value)
+            user.save(update_fields=list(user_data))
+        return super().update(instance, validated_data)

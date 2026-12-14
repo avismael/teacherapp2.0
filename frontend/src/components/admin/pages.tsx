@@ -10,6 +10,7 @@ import type {
 } from '@/types'
 import { DeletionAuditPanel, StudentGenderEditor, TeacherToggle } from './panels'
 import { SectionRoster } from './section-roster'
+import { TeacherRecord } from './teacher-record'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { AdminError, AdminLoading, AdminPage, describeError, loadResource, ResourcePanel, useLoader } from './shared'
@@ -357,9 +358,10 @@ export function TeachersPage({ permissions }: { permissions: Permissions }) {
           emptyText="Aún no hay cuentas docentes."
           entityLabel="docente"
           createLabel="Nuevo docente"
-          action={permissions.manage_teachers
-            ? item => <TeacherToggle teacher={item} onSaved={reload} />
-            : undefined}
+          action={item => <>
+            <TeacherRecord teacher={item} />
+            {permissions.manage_teachers && <TeacherToggle teacher={item} onSaved={reload} />}
+          </>}
         />
       </div>}
     </AdminPage>

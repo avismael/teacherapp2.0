@@ -553,3 +553,30 @@ export type AttendanceJustification = {
   created_at: string
   updated_at: string
 }
+
+export type TeacherProfile = {
+  id: number
+  username: string
+  first_name: string
+  last_name: string
+  full_name: string
+  mineduc_start_date: string | null
+  position: string
+  nip: string
+  dui: string
+  sex: string
+  sex_label: string
+  marital_status: string
+  marital_status_label: string
+  nationality: string
+  birth_date: string | null
+  birth_department: string
+  mobile_phone: string
+  address: string
+  municipality: string
+  updated_at: string
+}
+
+export type TeacherRecord = TeacherProfile & {
+  assignments: { subject_name: string; section_name: string; academic_year_name: string }[]
+}

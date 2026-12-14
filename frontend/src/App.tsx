@@ -32,6 +32,7 @@ type View =
   | 'anecdotal'
   | 'conduct'
   | 'tasks'
+  | 'teacher-profile'
   | 'admin-years'
   | 'admin-sections'
   | 'admin-subjects'
@@ -54,6 +55,7 @@ type NavItem = {
 }
 
 const SIDEBAR_KEY = 'teacherapp.sidebar.collapsed'
+const TeacherProfilePage = lazy(() => import('@/components/teacher-profile-page').then(module => ({ default: module.TeacherProfilePage })))
 const JournalPage = lazy(() => import('@/components/journal-page').then(module => ({ default: module.JournalPage })))
 const ConductPage = lazy(() => import('@/components/conduct-page').then(module => ({ default: module.ConductPage })))
 const ReportCenter = lazy(() => import('@/components/reports/report-center').then(module => ({ default: module.ReportCenter })))
@@ -129,6 +131,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'anecdotal', label: 'Anecdótico', short: 'Anec.', icon: FileText, group: 'teaching' },
     { view: 'conduct', label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'teaching' },
     { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
+    { view: 'teacher-profile', label: 'Mi perfil', short: 'Perfil', icon: UserRound, group: 'teaching' },
   ] : []
 
   const allAdminItems: NavItem[] = [
@@ -320,6 +323,8 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <ContentPlanner key={user.id} userId={user.id} onDirtyChange={setDirty} />
             ) : view === 'tasks' ? (
               <KanbanBoard key={user.id} onDirtyChange={setDirty} />
+            ) : view === 'teacher-profile' && isTeacher ? (
+              <TeacherProfilePage key={user.id} userId={user.id} onDirtyChange={setDirty} />
             ) : view === 'journal' && isTeacher ? (
               <JournalPage key={user.id} userId={user.id} mode="reflection" onDirtyChange={setDirty} />
             ) : view === 'anecdotal' && isTeacher ? (
