@@ -2,25 +2,39 @@
 
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #18354a;
-  background: #f0f4f7;
+  color: var(--brand-ink);
+  background: var(--brand-surface);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --background: #f0f4f7;
-  --foreground: #18354a;
-  --card: #fff;
-  --primary: #176b63;
-  --primary-foreground: #fff;
-  --muted: #eaf0f3;
-  --muted-foreground: #526575;
-  --border: #d6e0e6;
-  --ring: #176b63;
-  --gold: #ae8738;
-  --gold-foreground: #74551c;
-  --info: #2c5d80;
-  --info-soft: #e8f1f8;
-  --warning-soft: #fbf7ed;
+  /* Marca TeacherApp 2.0 (brand kit v1.0) */
+  --brand-primary: #0B3D91;
+  --brand-secondary: #1976D2;
+  --brand-accent: #14B8A6;
+  --brand-mint: #A7F3D0;
+  --brand-white: #FFFFFF;
+  --brand-surface: #E6F4FF;
+  --brand-ink: #09274F;
+
+  --background: var(--brand-surface);
+  --foreground: var(--brand-ink);
+  --card: var(--brand-white);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-white);
+  --secondary: var(--brand-secondary);
+  --muted: #d9eafb;
+  --muted-foreground: #3d5a7a;
+  --border: #c3dcf2;
+  --ring: var(--brand-accent);
+  --success: #0f766e;
+  --success-soft: #d6f5ee;
+  --gold: #a16207;
+  --gold-foreground: #6b4405;
+  --info: var(--brand-secondary);
+  --info-soft: #dfeeff;
+  --warning-soft: #fdf6e7;
+  --danger: #9a2f2f;
+  --danger-soft: #fbecec;
 }
 
 @theme inline {
@@ -160,7 +174,7 @@
   margin-bottom: 12px;
   padding: 11px 14px;
   border-left: 3px solid var(--gold);
-  background: #fbf7ed;
+  background: var(--warning-soft);
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.65;
@@ -247,6 +261,20 @@
 }
 
 /* E3 — notas */
+.brand-symbol-image { background: none; border-radius: 0; object-fit: contain; }
+.brand-logo { display: block; width: auto; max-width: 100%; max-height: 32px; }
+.auth-brand { display: flex; flex-direction: column; gap: 6px; }
+.auth-brand-logo { display: block; height: 72px; width: auto; max-width: min(340px, 100%); }
+.app-shell.is-collapsed .brand-logo { display: none; }
+.app-shell.is-collapsed .sidebar-brand { justify-content: center; }
+.app-shell.is-collapsed .sidebar-brand::after {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 32px;
+  background: url("/brand/brand/symbol.svg") center / contain no-repeat;
+}
+
 .gradebook-block {
   margin-top: 30px;
   padding: 21px;
@@ -339,7 +367,7 @@
   margin: 4px 0 12px;
   padding: 11px 14px;
   border-left: 3px solid var(--gold);
-  background: #fbf7ed;
+  background: var(--warning-soft);
 }
 .eval-summary > span { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
 .eval-summary strong { color: var(--foreground); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -385,7 +413,7 @@
   margin: 0 0 10px;
   padding: 9px 12px;
   border-radius: 8px;
-  background: #eef2f9;
+  background: var(--info-soft);
   font-size: 13px;
   font-weight: 700;
 }
@@ -403,7 +431,7 @@
   position: relative;
 }
 .rubric-level-card:hover { border-color: var(--muted-foreground); }
-.rubric-level-card.is-selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: #f4f8f7; }
+.rubric-level-card.is-selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: var(--success-soft); }
 .rubric-level-radio { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .rubric-level-card:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 .rubric-level-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -411,7 +439,7 @@
 .rubric-points-badge {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #1f2937;
+  background: var(--brand-ink);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -439,7 +467,7 @@
   margin-bottom: 12px;
   padding: 11px 14px;
   border-left: 3px solid var(--gold);
-  background: #fbf7ed;
+  background: var(--warning-soft);
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.65;
@@ -483,7 +511,7 @@
   text-align: right;
 }
 .grade-cell input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--ring); }
-.grade-cell input::placeholder { color: #9aa7b1; font-weight: 500; text-align: left; }
+.grade-cell input::placeholder { color: var(--muted-foreground); font-weight: 500; text-align: left; }
 .grade-cell.is-pending input { border-style: dashed; color: var(--muted-foreground); }
 .grade-cell.is-invalid input { border-color: var(--danger); background: var(--danger-soft); }
 .grade-cell input:disabled { opacity: .6; }
@@ -502,7 +530,7 @@
 :root {
   --danger: #9a2f2f;
   --danger-soft: #fbecec;
-  --success-soft: #e8f3f1;
+  --success-soft: var(--success-soft);
 }
 
 .splash {
@@ -1064,7 +1092,7 @@
   margin-bottom: 14px;
   padding: 11px 14px;
   border-left: 3px solid var(--gold);
-  background: #fbf7ed;
+  background: var(--warning-soft);
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.65;
@@ -1748,13 +1776,13 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
 .settings-check-columns .report-blocks, .settings-group > .report-blocks { margin: 0; }
 .settings-orientations { display: flex; flex-wrap: wrap; gap: 1rem; }
 .settings-wysiwyg { position: sticky; top: 0; align-self: start; display: grid; gap: .55rem; }
-.settings-paper { border: 1px solid #cbd6df; border-top: 6px solid var(--primary); border-radius: .55rem; background: #fff; color: #172c3d; padding: 1.15rem; box-shadow: 0 12px 30px rgb(23 44 61 / .1); font-family: Georgia, serif; overflow-wrap: anywhere; }
+.settings-paper { border: 1px solid var(--border); border-top: 6px solid var(--primary); border-radius: .55rem; background: var(--card); color: var(--brand-ink); padding: 1.15rem; box-shadow: 0 12px 30px rgb(9 39 79 / .12); font-family: Georgia, serif; overflow-wrap: anywhere; }
 .settings-paper img { display: block; max-width: 8rem; max-height: 3.2rem; object-fit: contain; margin-bottom: .7rem; }
 .settings-paper strong { display: block; font-size: 1.05rem; line-height: 1.25; }
-.settings-paper > span { display: block; margin-top: .3rem; color: #526677; font-size: .72rem; line-height: 1.5; }
+.settings-paper > span { display: block; margin-top: .3rem; color: var(--muted-foreground); font-size: .72rem; line-height: 1.5; }
 .settings-paper-rule { height: 2px; margin: .85rem 0 .9rem; }
 .settings-paper h5 { margin: 0 0 .4rem; font-size: .95rem; line-height: 1.3; }
-.settings-paper p { margin: 0 0 .45rem; color: #526677; font-size: .72rem; line-height: 1.5; }
+.settings-paper p { margin: 0 0 .45rem; color: var(--muted-foreground); font-size: .72rem; line-height: 1.5; }
 .settings-preview-note { color: var(--muted-foreground); font-size: .72rem; line-height: 1.5; }
 .button-like { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--card); color: var(--foreground); font-size: .9rem; font-weight: 600; cursor: pointer; }
 .button-like:hover { background: var(--muted); }
