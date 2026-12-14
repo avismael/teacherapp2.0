@@ -576,3 +576,7 @@ export type TeacherProfile = {
   municipality: string
   updated_at: string
 }
+
+export type TeacherRecord = TeacherProfile & {
+  assignments: { subject_name: string; section_name: string; academic_year_name: string }[]
+}
