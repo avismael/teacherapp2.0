@@ -19,6 +19,7 @@ from core.models import (
     Grade,
     Period,
     Section,
+    Student,
 )
 from core.permissions import ROLE_TEACHER, RolePermission, user_roles
 
@@ -290,11 +291,29 @@ def coordination_block(date, shift):
             for gender in GENDERS:
                 gender_totals[row_status][gender] += row["by_gender"][row_status][gender]
 
+    # Desglose por género de los estudiantes con matrícula activa: es la
+    # estadística que el centro reporta, no solo el total.
+    active_students = Enrollment.objects.filter(status=Enrollment.STATUS_ACTIVE).values(
+        "student_id"
+    )
+    gender_rows = (
+        Student.objects.filter(pk__in=active_students)
+        .values("gender")
+        .annotate(total=Count("pk"))
+    )
+    students_by_gender = {gender: 0 for gender in GENDERS}
+    for row in gender_rows:
+        key = row["gender"] if row["gender"] in GENDERS else "unspecified"
+        students_by_gender[key] += row["total"]
+
     totals = {
         "students": Enrollment.objects.filter(status=Enrollment.STATUS_ACTIVE)
         .values("student_id")
         .distinct()
         .count(),
+        "students_female": students_by_gender["female"],
+        "students_male": students_by_gender["male"],
+        "students_unspecified": students_by_gender["unspecified"],
         "sections": Section.objects.count(),
         "teachers": User.objects.filter(groups__name=ROLE_TEACHER, is_active=True)
         .distinct()

@@ -120,6 +120,8 @@ export type Student = {
   gender: Gender
   gender_label: string
   full_name: string
+  section_name: string | null
+  academic_year_name: string | null
 }
 
 export type Enrollment = {
@@ -427,7 +429,15 @@ export type DashboardResponse = {
     gender_totals: GenderBreakdown
   } | null
   coordination: {
-    totals: { students: number; sections: number; teachers: number; assignments: number }
+    totals: {
+      students: number
+      sections: number
+      teachers: number
+      assignments: number
+      students_female?: number
+      students_male?: number
+      students_unspecified?: number
+    }
     gender_totals: GenderBreakdown
     attendance: DashboardSectionAttendance[]
     alerts: { section: number; section_name: string; reason: string }[]

@@ -143,10 +143,34 @@ class StudentSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(read_only=True)
     gender_label = serializers.CharField(source="get_gender_display", read_only=True)
     gender = serializers.ChoiceField(choices=Student.GENDER_CHOICES, required=True)
+    section_name = serializers.SerializerMethodField()
+    academic_year_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Student
-        fields = ["id", "nie", "first_name", "last_name", "gender", "gender_label", "full_name"]
+        fields = [
+            "id", "nie", "first_name", "last_name", "gender", "gender_label", "full_name",
+            "section_name", "academic_year_name",
+        ]
+
+    def current_enrollment(self, obj):
+        """Matrícula activa más reciente; el listado la precarga para no consultar por fila."""
+        enrollments = getattr(obj, "active_enrollments", None)
+        if enrollments is None:
+            enrollments = list(
+                obj.enrollments.filter(status="active").select_related("section", "academic_year")
+            )
+        if not enrollments:
+            return None
+        return max(enrollments, key=lambda item: (item.academic_year.name, item.pk))
+
+    def get_section_name(self, obj):
+        enrollment = self.current_enrollment(obj)
+        return str(enrollment.section) if enrollment else None
+
+    def get_academic_year_name(self, obj):
+        enrollment = self.current_enrollment(obj)
+        return enrollment.academic_year.name if enrollment else None
 
     def validate_nie(self, value):
         value = value.strip()

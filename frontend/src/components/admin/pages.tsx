@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type {
   AcademicYear,
   Assignment,
@@ -10,7 +10,9 @@ import type {
 } from '@/types'
 import { DeletionAuditPanel, StudentGenderEditor, TeacherToggle } from './panels'
 import { SectionRoster } from './section-roster'
-import { AdminError, AdminLoading, AdminPage, loadResource, ResourcePanel, useLoader } from './shared'
+import { api } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { AdminError, AdminLoading, AdminPage, describeError, loadResource, ResourcePanel, useLoader } from './shared'
 
 export function AcademicYearsPage({ permissions }: { permissions: Permissions }) {
   const load = useCallback(
@@ -149,21 +151,71 @@ export function SubjectsPage({ permissions }: { permissions: Permissions }) {
   )
 }
 
+const PAGE_SIZE = 20
+
 export function StudentsPage({ permissions }: { permissions: Permissions }) {
-  const load = useCallback(
-    () => loadResource<Student>('students/').then(page => page.results),
-    [],
-  )
-  const { state, reload } = useLoader(load)
+  const [input, setInput] = useState('')
+  const [term, setTerm] = useState('')
+  const [page, setPage] = useState(1)
+  const [state, setState] = useState<{
+    kind: 'loading' | 'ready' | 'error'
+    results?: Student[]
+    count?: number
+    next?: string | null
+    previous?: string | null
+    message?: string
+  }>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  // La búsqueda va al servidor, con una pausa para no consultar en cada tecla.
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setTerm(input.trim()); setPage(1) }, 300)
+    return () => window.clearTimeout(timer)
+  }, [input])
+
+  useEffect(() => {
+    let active = true
+    setState(current => (current.kind === 'ready' ? current : { kind: 'loading' }))
+    const params = new URLSearchParams({ page: String(page), page_size: String(PAGE_SIZE) })
+    if (term) params.set('search', term)
+    api.get<{ results: Student[]; count: number; next: string | null; previous: string | null }>(`students/?${params}`)
+      .then(data => { if (active) setState({ kind: 'ready', ...data }) })
+      .catch(cause => { if (active) setState({ kind: 'error', message: describeError(cause) }) })
+    return () => { active = false }
+  }, [page, term, attempt])
+
+  const results = state.results ?? []
+  const count = state.count ?? 0
+  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE))
+
   return (
     <AdminPage
       kicker="Administración académica"
       title="Estudiantes"
-      description="El NIE identifica al estudiante y conserva sus ceros iniciales."
+      description="El NIE identifica al estudiante y conserva sus ceros iniciales. La sección mostrada es la matrícula activa del año más reciente."
     >
+      <div className="admin-toolbar">
+        <label className="admin-search-field">
+          <span className="sr-only">Buscar estudiante por nombre o NIE</span>
+          <input
+            type="search"
+            value={input}
+            placeholder="Buscar por nombre o NIE…"
+            aria-label="Buscar estudiante por nombre o NIE"
+            onChange={event => setInput(event.target.value)}
+          />
+        </label>
+        <p className="admin-toolbar-count" role="status" aria-live="polite">
+          {term
+            ? `${count} ${count === 1 ? 'coincidencia' : 'coincidencias'}`
+            : `${count} estudiantes`}
+        </p>
+      </div>
+
       {state.kind === 'loading' && <AdminLoading message="Cargando estudiantes…" />}
-      {state.kind === 'error' && <AdminError message={state.message} onRetry={reload} />}
-      {state.kind === 'ready' && <div className="resource-grid">
+      {state.kind === 'error' && <AdminError message={state.message ?? ''} onRetry={() => setAttempt(value => value + 1)} />}
+
+      {state.kind === 'ready' && <>
         <ResourcePanel
           title="Estudiantes"
           description="Registra los datos personales y el género del estudiante."
@@ -183,19 +235,31 @@ export function StudentsPage({ permissions }: { permissions: Permissions }) {
               ],
             },
           ]}
-          items={state.data}
+          items={results}
           renderPrimary={item => item.full_name}
-          renderMeta={item => [`NIE ${item.nie}`, item.gender_label]}
+          renderMeta={item => [
+            `NIE ${item.nie}`,
+            item.gender_label,
+            item.section_name
+              ? `${item.section_name} · ${item.academic_year_name ?? ''}`.trim()
+              : 'Sin matrícula activa',
+          ]}
           canCreate={permissions.manage_enrollments}
-          onSaved={reload}
-          emptyText="Aún no hay estudiantes."
+          onSaved={() => setAttempt(value => value + 1)}
+          emptyText={term ? 'Ningún estudiante coincide con la búsqueda.' : 'Aún no hay estudiantes.'}
           entityLabel="estudiante"
           createLabel="Nuevo estudiante"
           action={permissions.manage_enrollments
-            ? item => <StudentGenderEditor student={item} onSaved={reload} />
+            ? item => <StudentGenderEditor student={item} onSaved={() => setAttempt(value => value + 1)} />
             : undefined}
         />
-      </div>}
+
+        {totalPages > 1 && <nav className="admin-pagination" aria-label="Paginación de estudiantes">
+          <Button variant="outline" disabled={!state.previous} onClick={() => setPage(value => Math.max(1, value - 1))}>Anterior</Button>
+          <span>Página {page} de {totalPages}</span>
+          <Button variant="outline" disabled={!state.next} onClick={() => setPage(value => value + 1)}>Siguiente</Button>
+        </nav>}
+      </>}
     </AdminPage>
   )
 }
