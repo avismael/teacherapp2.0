@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Save } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
@@ -54,8 +55,8 @@ export function StudentGenderEditor({ student, onSaved }: { student: Student; on
         <option value="female">Femenino</option>
         <option value="male">Masculino</option>
       </select>
-      <Button variant="outline" onClick={save} disabled={pending || !value || value === student.gender}>
-        {pending ? 'Guardando…' : 'Guardar'}
+      <Button variant="outline" className="admin-action" aria-label={`Guardar género de ${student.full_name}`} onClick={save} disabled={pending || !value || value === student.gender}>
+        <Save aria-hidden="true" /><span className="admin-action-label">{pending ? 'Guardando…' : 'Guardar'}</span>
       </Button>
       {error && <Alert variant="danger" className="alert-inline">{error}</Alert>}
     </div>

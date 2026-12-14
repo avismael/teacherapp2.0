@@ -47,7 +47,7 @@ export function ConfirmDelete({ label, onDelete, disabled = false, onDeleted, de
     <Button ref={trigger} variant="outline" className={iconOnly ? 'delete-trigger icon-button' : 'delete-trigger'} disabled={disabled} aria-label={`Eliminar ${label}`} onClick={() => {
       if (beforeOpen && !beforeOpen()) return
       setError(''); setBlockers([]); setOpen(true)
-    }}>{iconOnly ? <Trash2 aria-hidden="true" /> : 'Eliminar'}</Button>
+    }}>{iconOnly ? <Trash2 aria-hidden="true" /> : <><Trash2 aria-hidden="true" /><span className="admin-action-label">Eliminar</span></>}</Button>
     {open && <dialog ref={dialog} className="delete-dialog" role="alertdialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} onCancel={event => {
       event.preventDefault(); if (!pending) setOpen(false)
     }}>

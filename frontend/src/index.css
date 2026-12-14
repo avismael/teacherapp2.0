@@ -885,6 +885,16 @@
 }
 .admin-search-field input::placeholder { color: var(--muted-foreground); }
 .admin-toolbar-count { margin: 0; color: var(--muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; }
+.admin-action { display: inline-flex; align-items: center; gap: 6px; }
+.admin-action svg { width: 16px; height: 16px; }
+
+/* En móvil las acciones quedan solo con icono; el nombre accesible se conserva. */
+@media (max-width: 640px) {
+  .admin-action-label { display: none; }
+  .admin-action { padding-inline: .7rem; }
+  .admin-action svg { width: 18px; height: 18px; }
+}
+
 .admin-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
 .admin-pagination span { color: var(--muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; }
 

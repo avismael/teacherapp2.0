@@ -3,6 +3,7 @@ import { LoaderCircle, Plus, RefreshCw } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Pencil } from 'lucide-react'
 import { ConfirmDelete } from '@/components/confirm-delete'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { SearchCombobox } from '@/components/ui/search-combobox'
@@ -323,7 +324,7 @@ export function ResourcePanel<T extends Identified>({
               </div>
               {action?.(item)}
               {canManage && <div className="kanban-controls">
-                <Button variant="outline" disabled={saving} aria-label={`Editar ${renderPrimary(item)}`} onClick={() => edit(item)}>Editar</Button>
+                <Button variant="outline" className="admin-action" disabled={saving} aria-label={`Editar ${renderPrimary(item)}`} onClick={() => edit(item)}><Pencil aria-hidden="true" /><span className="admin-action-label">Editar</span></Button>
                 <ConfirmDelete label={renderPrimary(item)} disabled={saving} onDelete={() => api.delete(`${endpoint}${item.id}/`)} onDeleted={() => {
                   if (editing?.id === item.id) { setDialog(null); setEditing(null); setValues({}) }
                   setError(null); setSuccess(true); onSaved()
