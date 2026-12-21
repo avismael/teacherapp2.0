@@ -10,6 +10,7 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
 - S3: desaparece el modelo y la API de plantillas (`ReportTemplate`, endpoints `report-templates/` y sus permisos), con migración nueva que los retira; no se edita una migración ya aplicada.
 - S4: los reportes se generan con **plantillas profesionales fijas** por tipo de reporte (notas de sección, notas individuales, asistencia de sección, asistencia individual), con encabezado institucional, tablas legibles, paginación y firmas.
 - S5: los datos configurables del centro que sigan siendo útiles (identidad, marca, orientación) se conservan; lo que solo existía para el editor (bloques, orden, estilos por plantilla) se retira.
+- S7: referencia visual entregada por el usuario (PDF de otro sistema, `INSE_Calificaciones_1A_2026.pdf`): encabezado con logotipo a la izquierda, nombre de la institución y leyenda de apartado en azul, y a la derecha «AÑO LECTIVO» + año; línea divisoria con acento tricolor; título grande en serif; subtítulo con sección, número de estudiantes y fecha de emisión. Tabla con cabecera azul oscuro y filas alternas: NIE, estudiante y una columna por materia, más «Estado». Las notas bajo el mínimo se resaltan en ámbar con un punto y una leyenda «Por debajo del mínimo» junto a «Nota mínima de aprobación: 6.00». Debajo, «Promedios por asignatura» como barras horizontales por materia con marca en 6.00, columna «Promedio» y «Con 6.00 o más» por materia. Notas al pie del cuadro cuando un promedio incluye 0.00. Cierre con línea de «Firma y sello» y pie con institución y «Página N de M».
 - S6: el PDF académico y las exportaciones (PDF, Markdown, Excel) siguen funcionando con el layout nuevo y mantienen contratos de contenido.
 
 ## Tasks
@@ -17,7 +18,7 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
 - [x] T1 · inventario de todo lo que depende del editor (modelo, endpoints, vistas, componentes, estilos, pruebas, seed, docs)
 - [x] T2 · backend · `0d410bc`: migración `0022` elimina ReportTemplate y los campos de bloques; REPORT_KINDS a constante; seed_demo limpio; pruebas de plantillas retiradas
 - [x] T3 · frontend · `f8e57fc`: fuera diseñador, editor de documentos, selector de diseño y configuración de bloques; queda identidad, formato y logo
-- [ ] T4 · diseño profesional de las plantillas por tipo de reporte (pendiente: hoy usa la configuración por defecto)
+- [ ] T4 · diseño profesional de las plantillas por tipo de reporte (referencia: PDF `INSE_Calificaciones_1A_2026.pdf`, ver S7)
 - [ ] T5 · pruebas backend y frontend, documentación y ADR
 - [ ] T6 · mover la configuración institucional al menú principal como apartado propio de la app
 
@@ -44,3 +45,5 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
 - L6: la sesión alcanzó el límite de contexto antes de iniciar T2; se documenta el mapa y se corta acá para no dejar el backend a medio refactorizar.
 
 - L7: verificación tras T2 y T3: **287/287** backend PostgreSQL (incluye retiro de `test_report_documents.py`), **151/151** frontend en serie, TypeScript exit 0, build exit 0. La corrida paralela de suites sobre la misma base de pruebas se rechaza: no lanzar dos a la vez.
+
+- L8: el usuario aportó `/home/avifernando/Pictures/diplomas/INSE_Calificaciones_1A_2026.pdf` como referencia del resultado profesional esperado; se transcribe a S7. Es una referencia visual de otro sistema, no un contrato que debamos replicar literalmente: el contenido propio (PF, pendientes en 0.00, estados) manda.
