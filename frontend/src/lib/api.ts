@@ -172,5 +172,5 @@ export const api = {
 }
 
 export function listPath(path: string) {
-  return `${path}?page_size=100`
+  return path.includes('?') ? `${path}&page_size=100` : `${path}?page_size=100`
 }

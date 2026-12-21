@@ -39,3 +39,5 @@ Implementa la separación entre materias regulares (regidas por el calendario in
 - L10 (2026-12-21): el usuario pidió reemplazar el turno «Nocturno» por «Ambos» en las secciones (la institución trabaja matutino y vespertino). `Section.SHIFT_CHOICES` pasa a morning/afternoon/both; migración 0025 convierte secciones existentes en `night` a `both`; el formulario de secciones ofrece Matutino, Vespertino y Ambos.
 
 - L11 (2026-12-21): Dirección puede ver las materias de una sección: `/api/assignments/` acepta filtros `section` y `academic_year`; `SectionRoster` muestra el bloque «Materias de la sección» (materia, régimen y docente) y la lista de secciones indica el número de materias por sección. Pruebas nuevas de filtro en test_e1.
+
+- L12 (2026-12-21): en el navegador la sección mostraba «No pudimos cargar la información»: `listPath` añadía `?page_size=100` aunque la ruta ya tuviera query, generando `assignments/?section=1?page_size=100`. Se corrigió `listPath` para añadir `&page_size=100` cuando ya hay `?`. Suite backend 294/294 OK.
