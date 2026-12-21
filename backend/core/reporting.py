@@ -1295,16 +1295,17 @@ def _authored_bars(values, passing, labels):
         drawing.add(
             Rect(left, y, width, 10, fillColor=colors.HexColor("#E7EDF3"), strokeColor=None)
         )
-        drawing.add(
-            Rect(
-                left,
-                y,
-                width * (min(value, 10) / 10),
-                10,
-                fillColor=colors.HexColor("#1E6BB8"),
-                strokeColor=None,
+        if value is not None:
+            drawing.add(
+                Rect(
+                    left,
+                    y,
+                    width * (min(value, 10) / 10),
+                    10,
+                    fillColor=colors.HexColor("#1E6BB8"),
+                    strokeColor=None,
+                )
             )
-        )
     return drawing
 
 
@@ -1446,14 +1447,16 @@ def export_section_pdf(report, config, buffer):
             Paragraph(str(student["student_nie"]), styles["cell"]),
             Paragraph(student["student_name"], styles["cell_bold"]),
         ]
+        pending_ids = set(student.get("pending_assignments") or [])
         for assignment in assignments:
             value = student["finals"].get(str(assignment["id"]))
+            star = " *" if str(assignment["id"]) in pending_ids else ""
             if value is None:
                 row.append(Paragraph("—", styles["cell"]))
             elif float(value) < passing:
-                row.append(Paragraph(f"• {float(value):.2f}", styles["cell_low"]))
+                row.append(Paragraph(f"• {float(value):.2f}{star}", styles["cell_low"]))
             else:
-                row.append(Paragraph(f"{float(value):.2f}", styles["cell"]))
+                row.append(Paragraph(f"{float(value):.2f}{star}", styles["cell"]))
         row.append(
             Paragraph("Pendiente" if student.get("pending") else "Con notas", styles["cell"])
         )
@@ -1483,14 +1486,18 @@ def export_section_pdf(report, config, buffer):
     legend = Table(
         [
             [
-                Paragraph('<font color="#B45309">●</font> Por debajo del mínimo', styles["legend"]),
+                Paragraph(
+                    '<font color="#B45309">●</font> Por debajo del mínimo &nbsp;·&nbsp; '
+                    "* Con períodos pendientes",
+                    styles["legend"],
+                ),
                 Paragraph(
                     f"Nota mínima de aprobación: {passing:.2f}",
                     ParagraphStyle("lr", parent=styles["legend"], alignment=TA_RIGHT),
                 ),
             ]
         ],
-        colWidths=[110 * mm, 64 * mm],
+        colWidths=[124 * mm, 50 * mm],
     )
     legend.setStyle(
         TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
@@ -1547,32 +1554,36 @@ def export_section_pdf(report, config, buffer):
             frames.append(mod_table)
             frames.append(Spacer(1, 6))
 
-    frames.append(Paragraph("Promedios por asignatura", styles["h2"]))
+    frames.append(Paragraph("Promedios por asignatura (PF)", styles["h2"]))
     averages, zero_notes = [], []
     for assignment in assignments:
         values = [student["finals"].get(str(assignment["id"])) for student in students]
         numeric = [float(v) for v in values if v is not None]
-        average = sum(numeric) / len(values) if values else 0.0
-        averages.append((assignment["subject_name"], average, passing))
+        average = sum(numeric) / len(numeric) if numeric else None
+        averages.append((assignment["id"], assignment["subject_name"], average, passing))
         if any(float(v) == 0 for v in numeric):
             zero_notes.append(assignment["subject_name"])
     frames.append(
-        _authored_bars([item[1] for item in averages], passing, [item[0] for item in averages])
+        _authored_bars([item[2] for item in averages], passing, [item[1] for item in averages])
     )
     rows = []
-    for name, average, _ in averages:
+    for assignment_id, name, average, _ in averages:
         approved = 0
         for student in students:
-            value = student["finals"].get(
-                str(next(a["id"] for a in assignments if a["subject_name"] == name))
-            )
+            value = student["finals"].get(str(assignment_id))
             if value is not None and float(value) >= passing:
                 approved += 1
+        if average is None:
+            average_text = "Sin datos"
+            approved_text = "—"
+        else:
+            average_text = f"{average:.2f}"
+            approved_text = f"{approved} de {count}"
         rows.append(
             [
                 Paragraph(name, styles["cell_bold"]),
-                Paragraph(f"{average:.2f}", styles["cell_bold"]),
-                Paragraph(f"{approved} de {count}", styles["cell"]),
+                Paragraph(average_text, styles["cell_bold"]),
+                Paragraph(approved_text, styles["cell"]),
             ]
         )
     summary = Table(
@@ -1603,7 +1614,11 @@ def export_section_pdf(report, config, buffer):
             Paragraph(f"El promedio de {name} incluye una calificación de 0.00.", styles["note"])
         )
     frames.append(
-        Paragraph("Cada período pendiente aporta 0.00 al promedio final (PF).", styles["note"])
+        Paragraph(
+            "Cada valor por asignatura es su promedio final (PF); cada período pendiente "
+            "aporta 0.00.",
+            styles["note"],
+        )
     )
     frames.append(Spacer(1, 36))
     signature = Table(
