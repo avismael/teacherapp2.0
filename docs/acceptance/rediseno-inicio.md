@@ -34,8 +34,8 @@ Especificación: `odd/tasks/rediseno-inicio.md` (fuente `/home/avifernando/Pictu
 
 ## Verificación automática
 
-- Backend: `python manage.py test` (suite completa PostgreSQL) y Ruff/formato/migraciones.
-- Frontend: `npx tsc --noEmit`, `npx vitest run` (160 pruebas, incluida la suite nueva de Inicio y App con menú lateral), `npm run build`.
+- Backend: `python manage.py test` — **297/297** pruebas PostgreSQL, Ruff/formato/migraciones y `makemigrations --check` en verde.
+- Frontend: `npx tsc --noEmit`, `npx vitest run` — **160/160** pruebas (incluida la suite nueva de Inicio y App con menú lateral), `npm run build` OK (513.51 kB, aviso de tamaño preexistente).
 - Documentación: `python3 scripts/check-docs.py`.
 
 ## Limitaciones
