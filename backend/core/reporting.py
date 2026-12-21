@@ -1462,7 +1462,32 @@ def export_institutional_pdf(report, config, buffer):
     section = report.get("section") or {}
     year = section.get("academic_year_name", "")
     notes = report["kind"].startswith("notes")
-    headers, rows = _notes_rows(report) if notes else _attendance_rows(report)
+    if report["kind"] == "notes_individual" and report.get("periods"):
+        # El docente define los períodos: van como columnas y el PF cierra la fila.
+        entries = (report.get("students") or [{}])[0].get("periods", [])
+        totals = {item["period_id"]: item["total"] for item in entries}
+        student = (report.get("students") or [{}])[0]
+        headers = ["Estudiante", *[period["name"] for period in report["periods"]], "PF", "Estado"]
+        state = (
+            "Pendiente"
+            if student.get("passed") is None
+            else ("Aprobado" if student.get("passed") else "Reprobado")
+        )
+        rows = [
+            [
+                student.get("student_name", ""),
+                *[
+                    totals.get(period["id"])
+                    if totals.get(period["id"]) is not None
+                    else Decimal("0.00")
+                    for period in report["periods"]
+                ],
+                student.get("final"),
+                state,
+            ]
+        ]
+    else:
+        headers, rows = _notes_rows(report) if notes else _attendance_rows(report)
     title = config["title"] or (
         "Boleta individual de calificaciones"
         if report["kind"] == "notes_individual"
