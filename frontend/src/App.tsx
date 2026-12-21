@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   BookOpen, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileText, History, Layers,
-  LayoutDashboard, LayoutTemplate, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
-  PanelLeftClose, PanelLeftOpen, ShieldAlert, UserPlus, UserRound, Users, X,
+  LayoutDashboard, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
+  PanelLeftClose, PanelLeftOpen, Settings, ShieldAlert, UserPlus, UserRound, Users, X,
   type LucideIcon,
 } from 'lucide-react'
 import { ContentPlanner } from '@/components/content-planner'
@@ -147,7 +147,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'admin-teachers', label: 'Docentes', short: 'Docentes', icon: Users, group: 'admin' },
     { view: 'admin-audit', label: 'Auditoría de eliminaciones', short: 'Auditoría', icon: History, group: 'admin' },
     { view: 'admin-reports', label: 'Reportes institucionales', short: 'Reportes', icon: FileText, group: 'admin' },
-    { view: 'admin-report-templates', label: 'Plantillas de reportes', short: 'Plantillas', icon: LayoutTemplate, group: 'admin' },
+    { view: 'admin-report-templates', label: 'Configuración institucional', short: 'Configuración', icon: Settings, group: 'admin' },
     ...(isCoordination && !isTeacher ? [{ view: 'conduct' as View, label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'admin' as NavGroup }] : []),
   ]
   const adminItems = isCoordination

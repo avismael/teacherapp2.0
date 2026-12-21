@@ -11,8 +11,6 @@ const settings: ReportSettings = {
   department: 'San Salvador',
   municipality: 'Soyapango',
   district: 'Distrito 3',
-  allowed_blocks: ['header', 'logo', 'summary', 'roster', 'details', 'text', 'spacer', 'divider', 'page_break', 'signatures', 'footer'],
-  required_blocks: ['header'],
   allowed_orientations: ['portrait', 'landscape'],
   accent_color: '#176b63',
 }
@@ -32,7 +30,7 @@ describe('Configuración de reportes', () => {
     const user = userEvent.setup()
     render(<ReportSettingsPage />)
 
-    expect(await screen.findByRole('heading', { name: 'Plantillas de reportes' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Configuración institucional' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Nombre de la institución')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Abrir configuración institucional' }))
     expect(await screen.findByRole('heading', { name: 'Configuración de reportes' })).toBeInTheDocument()

@@ -1,52 +1,38 @@
 import { useEffect, useState } from 'react'
-import { Plus, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { AdminError, AdminLoading, AdminPage } from '@/components/admin/shared'
 import { api } from '@/lib/api'
-import type { ReportKind, ReportSettings, ReportTemplate } from '@/types'
-import { ReportTemplateDesigner } from './report-designer'
+import type { ReportSettings } from '@/types'
 import { ReportSettingsModal } from './report-settings-modal'
-
-const KINDS: { value: ReportKind; label: string }[] = [
-  { value: 'notes_section', label: 'Notas de la sección' },
-  { value: 'notes_individual', label: 'Notas individuales' },
-  { value: 'attendance_section', label: 'Asistencia de la sección' },
-  { value: 'attendance_individual', label: 'Asistencia individual' },
-]
 
 export function ReportSettingsPage() {
   const [settings, setSettings] = useState<ReportSettings | null>(null)
-  const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [message, setMessage] = useState('')
-  const [kind, setKind] = useState<ReportKind>('notes_section')
-  const [editing, setEditing] = useState<ReportTemplate | null>(null)
-  const [designerOpen, setDesignerOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     let active = true
     setLoading(true)
-    Promise.all([
-      api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
-      api.get<ReportTemplate[]>('report-templates/'),
-    ]).then(([options, rows]) => {
-      if (!active) return
-      setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
-      setTemplates(rows.filter(item => item.is_institutional))
-      setError('')
-    }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar la configuración.') })
+    api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/')
+      .then(options => {
+        if (!active) return
+        setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
+        setError('')
+      })
+      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'No pudimos cargar la configuración.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [attempt])
 
   return <AdminPage
     kicker="Administración académica"
-    title="Plantillas de reportes"
-    description="Diseña las plantillas institucionales y define los límites que usarán los docentes."
+    title="Configuración institucional"
+    description="Identidad y formato que llevan los reportes del centro."
     action={settings && <Button variant="outline" aria-label="Abrir configuración institucional" onClick={() => setSettingsOpen(true)}>
       <Settings aria-hidden="true" />Configuración
     </Button>}
@@ -66,24 +52,6 @@ export function ReportSettingsPage() {
       </article>
       {message && <Alert variant="success" className="alert-spaced">{message}</Alert>}
 
-      <article className="resource-panel">
-        <div className="resource-heading">
-          <div><h3>Plantillas institucionales</h3><p className="resource-description">Los docentes pueden usar estas plantillas como base y duplicarlas.</p></div>
-        </div>
-        <div className="field">
-          <label htmlFor="report-template-kind">Tipo de reporte</label>
-          <select id="report-template-kind" value={kind} onChange={event => setKind(event.target.value as ReportKind)}>
-            {KINDS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-        </div>
-        <Button variant="outline" onClick={() => { setEditing(null); setDesignerOpen(true) }}><Plus aria-hidden="true" />Nueva plantilla institucional</Button>
-        <ul className="record-list">{templates.filter(item => item.kind === kind).map(item => <li className="record" key={item.id}>
-          <div className="record-main"><strong>{item.name}</strong><span>Versión {item.version}</span></div>
-          <Button variant="outline" onClick={() => { setEditing(item); setDesignerOpen(true) }}>Editar</Button>
-        </li>)}</ul>
-        {!templates.some(item => item.kind === kind) && <p className="record-empty">No hay plantillas institucionales para este tipo.</p>}
-      </article>
-
       {settingsOpen && <ReportSettingsModal
         settings={settings}
         onClose={() => setSettingsOpen(false)}
@@ -91,17 +59,6 @@ export function ReportSettingsPage() {
           setSettings(saved.settings)
           setSettingsOpen(false)
           setMessage('Configuración institucional guardada.')
-        }}
-      />}
-      {designerOpen && <ReportTemplateDesigner
-        kind={kind}
-        settings={settings}
-        template={editing}
-        institutional
-        onClose={() => setDesignerOpen(false)}
-        onSaved={saved => {
-          setTemplates(current => [...current.filter(item => item.id !== saved.id), saved])
-          setDesignerOpen(false)
         }}
       />}
     </>}

@@ -16,11 +16,13 @@ from openpyxl import Workbook
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from reportlab.graphics.shapes import Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas as canvas_module
 from reportlab.platypus import (
     HRFlowable,
     Image,
@@ -71,8 +73,6 @@ BLOCK_LABELS = {
 }
 DEFAULT_SETTINGS = {
     "institution_name": "TeacherApp",
-    "allowed_blocks": DEFAULT_BLOCKS,
-    "required_blocks": ["header"],
     "allowed_orientations": ["portrait", "landscape"],
     "accent_color": "#176b63",
     "center_code": "",
@@ -95,20 +95,13 @@ def get_report_settings():
         pk=1,
         defaults={
             "institution_name": DEFAULT_SETTINGS["institution_name"],
-            "allowed_blocks": DEFAULT_SETTINGS["allowed_blocks"],
-            "required_blocks": DEFAULT_SETTINGS["required_blocks"],
             "allowed_orientations": DEFAULT_SETTINGS["allowed_orientations"],
             "accent_color": DEFAULT_SETTINGS["accent_color"],
         },
     )
-    allowed = settings.allowed_blocks or DEFAULT_SETTINGS["allowed_blocks"]
     orientations = settings.allowed_orientations or DEFAULT_SETTINGS["allowed_orientations"]
     return {
         "institution_name": settings.institution_name or DEFAULT_SETTINGS["institution_name"],
-        "allowed_blocks": [block for block in allowed if block in BLOCK_LABELS],
-        "required_blocks": [
-            block for block in (settings.required_blocks or []) if block in allowed
-        ],
         "allowed_orientations": [
             orientation for orientation in orientations if orientation in {"portrait", "landscape"}
         ]
@@ -134,7 +127,7 @@ def element_id(base, used):
 def normalize_template_config(config, settings=None):
     settings = settings or get_report_settings()
     config = config if isinstance(config, dict) else {}
-    allowed = settings["allowed_blocks"]
+    allowed = list(BLOCK_LABELS)
     raw_blocks = config.get("blocks")
     if not isinstance(raw_blocks, list):
         raw_blocks = allowed
@@ -177,7 +170,7 @@ def normalize_template_config(config, settings=None):
             structural_seen.add(block_type)
 
     present = {block["type"] for block in blocks}
-    for required in settings["required_blocks"]:
+    for required in ("header",):
         if required in present:
             continue
         block = {"id": element_id(f"{required}-required", used_ids), "type": required}
@@ -1048,8 +1041,679 @@ def _document_pdf_story(report, config, styles, width):
             yield Spacer(1, 6 * mm)
 
 
+NAVY = colors.HexColor("#16263D")
+AMBER = colors.HexColor("#B45309")
+SERIF = "Times-Roman"
+SERIF_BOLD = "Times-Bold"
+SANS = "Helvetica"
+SANS_BOLD = "Helvetica-Bold"
+
+
+def _static_footer(canvas, doc, institution):
+    """Pie con institución a la izquierda y paginación a la derecha."""
+    width, _ = doc.pagesize
+    canvas.saveState()
+    canvas.setStrokeColor(colors.HexColor("#D7DEE7"))
+    canvas.setLineWidth(0.6)
+    canvas.line(16 * mm, 12 * mm, width - 16 * mm, 12 * mm)
+    canvas.setFont(SANS, 7.5)
+    canvas.setFillColor(colors.HexColor("#5B6B7C"))
+    canvas.drawString(16 * mm, 8 * mm, f"Generado por {institution}")
+    canvas.drawRightString(
+        width - 16 * mm, 8 * mm, f"Página {doc.page} de {getattr(doc, 'total_pages', doc.page)}"
+    )
+    canvas.restoreState()
+
+
+class _NumberedCanvas(canvas_module.Canvas):
+    """Canvas que conoce el total de páginas para «Página N de M»."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved = []
+
+    def showPage(self):
+        self._saved.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        total = len(self._saved)
+        for state in self._saved:
+            self.__dict__.update(state)
+            self._draw_total(total)
+            super().showPage()
+        super().save()
+
+    def _draw_total(self, total):
+        # El ancho lo aporta el documento; el canvas no expone pagesize.
+        pagesize = getattr(self, "pagesize", None) or A4
+        width = pagesize[0]
+        self.saveState()
+        self.setFont(SANS, 7.5)
+        self.setFillColor(colors.HexColor("#5B6B7B"))
+        self.drawRightString(width - 16 * mm, 8 * mm, f"Página {self._pageNumber} de {total}")
+        self.restoreState()
+
+
+def _authored_bars(values, passing, labels):
+    """Barras horizontales por asignatura con eje 0-10 y marca compartida en la nota mínima."""
+    row = 24
+    top = 18
+    height = top + row * len(values) + 6
+    drawing = Drawing(470, height)
+    left = 110
+    width = 300
+    # eje y etiquetas 0 · mínimo · 10
+    for value in (0, passing, 10):
+        x = left + width * (value / 10)
+        drawing.add(
+            String(
+                x - 3,
+                height - 10,
+                f"{value:.0f}",
+                fontName=SANS,
+                fontSize=7,
+                fillColor=NAVY if value == passing else colors.HexColor("#5B6B7C"),
+            )
+        )
+    marker = left + width * (passing / 10)
+    drawing.add(Line(marker, top - row + 6, marker, height - 14, strokeColor=NAVY, strokeWidth=0.8))
+    for index, value in enumerate(values):
+        y = height - top - row * (index + 1) + 8
+        drawing.add(
+            String(
+                left - 8,
+                y + 1,
+                labels[index],
+                fontName=SANS_BOLD,
+                fontSize=8,
+                fillColor=NAVY,
+                textAnchor="end",
+            )
+        )
+        drawing.add(
+            Rect(left, y, width, 10, fillColor=colors.HexColor("#E7EDF3"), strokeColor=None)
+        )
+        drawing.add(
+            Rect(
+                left,
+                y,
+                width * (min(value, 10) / 10),
+                10,
+                fillColor=colors.HexColor("#1E6BB8"),
+                strokeColor=None,
+            )
+        )
+    return drawing
+
+
+def export_section_pdf(report, config, buffer):
+    """Informe de calificaciones de una sección: réplica del formato institucional de referencia."""
+    config = normalize_template_config(config)
+    section = report["section"]
+    assignments = report["assignments"]
+    students = report["students"]
+    passing = float(report.get("passing_grade") or 6)
+    institution = config["institution_name"]
+    issued = (report.get("generated_at") or "")[:10]
+    issued = "/".join(reversed(issued.split("-"))) if issued else ""
+
+    styles = {
+        "kicker": ParagraphStyle(
+            "k", fontName=SANS_BOLD, fontSize=7.5, leading=9, textColor=colors.HexColor("#2F6FB5")
+        ),
+        "institution": ParagraphStyle(
+            "i", fontName=SANS_BOLD, fontSize=13, leading=15, textColor=NAVY
+        ),
+        "year_label": ParagraphStyle(
+            "yl",
+            fontName=SANS,
+            fontSize=7,
+            leading=8,
+            textColor=colors.HexColor("#5B6B7C"),
+            alignment=TA_RIGHT,
+        ),
+        "year": ParagraphStyle(
+            "y", fontName=SANS_BOLD, fontSize=17, leading=19, textColor=NAVY, alignment=TA_RIGHT
+        ),
+        "title": ParagraphStyle(
+            "t", fontName=SERIF_BOLD, fontSize=25, leading=28, textColor=NAVY, spaceBefore=6
+        ),
+        "sub": ParagraphStyle(
+            "s", fontName=SANS, fontSize=8.5, leading=11, textColor=colors.HexColor("#334155")
+        ),
+        "cell": ParagraphStyle(
+            "c", fontName=SANS, fontSize=8, leading=10, textColor=colors.HexColor("#1F2937")
+        ),
+        "cell_bold": ParagraphStyle(
+            "cb", fontName=SANS_BOLD, fontSize=8, leading=10, textColor=NAVY
+        ),
+        "cell_low": ParagraphStyle(
+            "cl", fontName=SANS_BOLD, fontSize=8, leading=10, textColor=AMBER
+        ),
+        "head": ParagraphStyle(
+            "h", fontName=SANS_BOLD, fontSize=7.5, leading=9, textColor=colors.white
+        ),
+        "legend": ParagraphStyle(
+            "lg", fontName=SANS, fontSize=7, leading=9, textColor=colors.HexColor("#5B6B7C")
+        ),
+        "h2": ParagraphStyle(
+            "h2",
+            fontName=SERIF_BOLD,
+            fontSize=15,
+            leading=18,
+            textColor=NAVY,
+            spaceBefore=10,
+            spaceAfter=6,
+        ),
+        "note": ParagraphStyle(
+            "n", fontName=SANS, fontSize=7.5, leading=10, textColor=colors.HexColor("#5B6B7C")
+        ),
+    }
+
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=16 * mm,
+        rightMargin=16 * mm,
+        topMargin=13 * mm,
+        bottomMargin=18 * mm,
+    )
+    frames = []
+    logo = institution_logo_path()
+    header_cells = [
+        [
+            Image(logo, width=20 * mm, height=20 * mm) if logo else "",
+            [
+                Paragraph(institution, styles["institution"]),
+                Paragraph("REGISTRO ACADÉMICO", styles["kicker"]),
+            ],
+            [
+                Paragraph("AÑO LECTIVO", styles["year_label"]),
+                Paragraph(report["section"].get("academic_year_name", ""), styles["year"]),
+            ],
+        ]
+    ]
+    header = Table(header_cells, colWidths=[24 * mm, 108 * mm, 42 * mm])
+    header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+    frames += [header, Spacer(1, 3), _tricolor_rule(), Spacer(1, 10)]
+    frames.append(Paragraph(report.get("title") or "Informe de calificaciones", styles["title"]))
+    count = len(students)
+    frames.append(Spacer(1, 2))
+    sub = Table(
+        [
+            [
+                Paragraph(
+                    f"<b>Sección</b> {section['name']} &nbsp;|&nbsp; {count} estudiantes",
+                    styles["sub"],
+                ),
+                Paragraph(
+                    f"Emitido el {issued}",
+                    ParagraphStyle("r", parent=styles["sub"], alignment=TA_RIGHT),
+                ),
+            ]
+        ],
+        colWidths=[110 * mm, 64 * mm],
+    )
+    sub.setStyle(
+        TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
+    )
+    frames.append(sub)
+    frames.append(Spacer(1, 8))
+
+    header_row = (
+        [Paragraph("NIE", styles["head"]), Paragraph("Estudiante", styles["head"])]
+        + [Paragraph(a["subject_name"], styles["head"]) for a in assignments]
+        + [Paragraph("Estado", styles["head"])]
+    )
+    rows = [header_row]
+    for student in students:
+        row = [
+            Paragraph(str(student["student_nie"]), styles["cell"]),
+            Paragraph(student["student_name"], styles["cell_bold"]),
+        ]
+        for assignment in assignments:
+            value = student["finals"].get(str(assignment["id"]))
+            if value is None:
+                row.append(Paragraph("—", styles["cell"]))
+            elif float(value) < passing:
+                row.append(Paragraph(f"• {float(value):.2f}", styles["cell_low"]))
+            else:
+                row.append(Paragraph(f"{float(value):.2f}", styles["cell"]))
+        row.append(
+            Paragraph("Pendiente" if student.get("pending") else "Con notas", styles["cell"])
+        )
+        rows.append(row)
+    widths = (
+        [19 * mm, 45 * mm]
+        + [max(18 * mm, 78 * mm / max(len(assignments), 1))] * len(assignments)
+        + [22 * mm]
+    )
+    table = Table(rows, colWidths=widths, repeatRows=1)
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F6FA")]),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.6, NAVY),
+            ]
+        )
+    )
+    frames.append(table)
+    frames.append(Spacer(1, 5))
+    legend = Table(
+        [
+            [
+                Paragraph('<font color="#B45309">●</font> Por debajo del mínimo', styles["legend"]),
+                Paragraph(
+                    f"Nota mínima de aprobación: {passing:.2f}",
+                    ParagraphStyle("lr", parent=styles["legend"], alignment=TA_RIGHT),
+                ),
+            ]
+        ],
+        colWidths=[110 * mm, 64 * mm],
+    )
+    legend.setStyle(
+        TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
+    )
+    frames.append(legend)
+
+    frames.append(Paragraph("Promedios por asignatura", styles["h2"]))
+    averages, zero_notes = [], []
+    for assignment in assignments:
+        values = [student["finals"].get(str(assignment["id"])) for student in students]
+        numeric = [float(v) for v in values if v is not None]
+        average = sum(numeric) / len(values) if values else 0.0
+        averages.append((assignment["subject_name"], average, passing))
+        if any(float(v) == 0 for v in numeric):
+            zero_notes.append(assignment["subject_name"])
+    frames.append(
+        _authored_bars([item[1] for item in averages], passing, [item[0] for item in averages])
+    )
+    rows = []
+    for name, average, _ in averages:
+        approved = 0
+        for student in students:
+            value = student["finals"].get(
+                str(next(a["id"] for a in assignments if a["subject_name"] == name))
+            )
+            if value is not None and float(value) >= passing:
+                approved += 1
+        rows.append(
+            [
+                Paragraph(name, styles["cell_bold"]),
+                Paragraph(f"{average:.2f}", styles["cell_bold"]),
+                Paragraph(f"{approved} de {count}", styles["cell"]),
+            ]
+        )
+    summary = Table(
+        [
+            [
+                Paragraph("Asignatura", styles["head"]),
+                Paragraph("Promedio", styles["head"]),
+                Paragraph(f"Con {passing:.2f} o más", styles["head"]),
+            ]
+        ]
+        + rows,
+        colWidths=[70 * mm, 30 * mm, 40 * mm],
+    )
+    summary.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    frames.append(summary)
+    frames.append(Spacer(1, 8))
+    for name in zero_notes:
+        frames.append(
+            Paragraph(f"El promedio de {name} incluye una calificación de 0.00.", styles["note"])
+        )
+    frames.append(
+        Paragraph("Cada período pendiente aporta 0.00 al promedio final (PF).", styles["note"])
+    )
+    frames.append(Spacer(1, 36))
+    signature = Table(
+        [
+            [""],
+            [
+                Paragraph(
+                    "<b>Firma y sello</b>",
+                    ParagraphStyle(
+                        "f", fontName=SANS_BOLD, fontSize=8, alignment=TA_CENTER, textColor=NAVY
+                    ),
+                )
+            ],
+        ],
+        colWidths=[62 * mm],
+        rowHeights=[10 * mm, 6 * mm],
+    )
+    signature.setStyle(
+        TableStyle(
+            [
+                ("LINEABOVE", (0, 1), (0, 1), 0.8, NAVY),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("TOPPADDING", (0, 1), (0, 1), 3),
+            ]
+        )
+    )
+    signature.hAlign = "CENTER"
+    frames.append(signature)
+
+    def page_footer(canv, doc):
+        width = doc.pagesize[0]
+        canv.saveState()
+        canv.setStrokeColor(colors.HexColor("#D7DEE7"))
+        canv.setLineWidth(0.6)
+        canv.line(16 * mm, 12 * mm, width - 16 * mm, 12 * mm)
+        canv.setFont(SANS, 7.5)
+        canv.setFillColor(colors.HexColor("#5B6B7C"))
+        canv.drawString(16 * mm, 8 * mm, f"Generado por {institution}")
+        canv.restoreState()
+
+    document.build(
+        frames, canvasmaker=_NumberedCanvas, onFirstPage=page_footer, onLaterPages=page_footer
+    )
+    return buffer
+
+
+def _tricolor_rule():
+    """Línea divisoria con acento azul, blanco y ámbar como en la referencia."""
+    from reportlab.platypus import Flowable
+
+    class _Rule(Flowable):
+        def wrap(self, aw, ah):
+            self.width = aw
+            return aw, 4
+
+        def draw(self):
+            self.canv.setStrokeColor(colors.HexColor("#1E6BB8"))
+            self.canv.setLineWidth(1.6)
+            self.canv.line(0, 2, self.width * 0.62, 2)
+            self.canv.setStrokeColor(colors.HexColor("#FFFFFF"))
+            self.canv.line(self.width * 0.62, 2, self.width * 0.68, 2)
+            self.canv.setStrokeColor(colors.HexColor("#E8A33D"))
+            self.canv.setLineWidth(1.6)
+            self.canv.line(self.width * 0.68, 2, self.width, 2)
+
+    return _Rule()
+
+
+def _student_subtitle(student):
+    return (
+        f"<b>{student.get('student_name', '')}</b> &nbsp;|&nbsp; "
+        f"NIE {student.get('student_nie', '')}"
+    )
+
+
+def export_institutional_pdf(report, config, buffer):
+    """Boletas y asistencias con la misma línea visual del informe de sección."""
+    config = normalize_template_config(config)
+    institution = config["institution_name"]
+    section = report.get("section") or {}
+    year = section.get("academic_year_name", "")
+    notes = report["kind"].startswith("notes")
+    if report["kind"] == "notes_individual" and report.get("periods"):
+        # El docente define los períodos: van como columnas y el PF cierra la fila.
+        entries = (report.get("students") or [{}])[0].get("periods", [])
+        totals = {item["period_id"]: item["total"] for item in entries}
+        student = (report.get("students") or [{}])[0]
+        headers = ["Estudiante", *[period["name"] for period in report["periods"]], "PF", "Estado"]
+        state = (
+            "Pendiente"
+            if student.get("passed") is None
+            else ("Aprobado" if student.get("passed") else "Reprobado")
+        )
+        rows = [
+            [
+                student.get("student_name", ""),
+                *[
+                    totals.get(period["id"])
+                    if totals.get(period["id"]) is not None
+                    else Decimal("0.00")
+                    for period in report["periods"]
+                ],
+                student.get("final"),
+                state,
+            ]
+        ]
+    else:
+        headers, rows = _notes_rows(report) if notes else _attendance_rows(report)
+    title = config["title"] or (
+        "Boleta individual de calificaciones"
+        if report["kind"] == "notes_individual"
+        else "Control de asistencia"
+        if report["kind"] == "attendance_section"
+        else "Constancia de asistencia"
+    )
+    if notes and report["kind"] == "notes_individual":
+        student = (report.get("students") or [{}])[0]
+        subtitle = _student_subtitle(student)
+    elif report["kind"] == "attendance_individual":
+        student = report.get("student") or {}
+        subtitle = _student_subtitle(student)
+    else:
+        count = len(report.get("students") or [])
+        subtitle = f"<b>Sección</b> {section.get('name', '')} &nbsp;|&nbsp; {count} estudiantes"
+    issued = (report.get("generated_at") or "")[:10]
+    issued = "/".join(reversed(issued.split("-"))) if issued else ""
+    passing = float(report.get("passing_grade") or 6)
+
+    styles = {
+        "kicker": ParagraphStyle(
+            "k", fontName=SANS_BOLD, fontSize=7.5, leading=9, textColor=colors.HexColor("#2F6FB5")
+        ),
+        "institution": ParagraphStyle(
+            "i", fontName=SANS_BOLD, fontSize=13, leading=15, textColor=NAVY
+        ),
+        "year_label": ParagraphStyle(
+            "yl",
+            fontName=SANS,
+            fontSize=7,
+            leading=8,
+            textColor=colors.HexColor("#5B6B7C"),
+            alignment=TA_RIGHT,
+        ),
+        "year": ParagraphStyle(
+            "y", fontName=SANS_BOLD, fontSize=17, leading=19, textColor=NAVY, alignment=TA_RIGHT
+        ),
+        "title": ParagraphStyle(
+            "t", fontName=SERIF_BOLD, fontSize=24, leading=27, textColor=NAVY, spaceBefore=4
+        ),
+        "sub": ParagraphStyle(
+            "s", fontName=SANS, fontSize=8.5, leading=11, textColor=colors.HexColor("#334155")
+        ),
+        "cell": ParagraphStyle(
+            "c", fontName=SANS, fontSize=8, leading=10, textColor=colors.HexColor("#1F2937")
+        ),
+        "cell_bold": ParagraphStyle(
+            "cb", fontName=SANS_BOLD, fontSize=8, leading=10, textColor=NAVY
+        ),
+        "cell_low": ParagraphStyle(
+            "cl", fontName=SANS_BOLD, fontSize=8, leading=10, textColor=AMBER
+        ),
+        "head": ParagraphStyle(
+            "h", fontName=SANS_BOLD, fontSize=7.5, leading=9, textColor=colors.white
+        ),
+        "note": ParagraphStyle(
+            "n", fontName=SANS, fontSize=7.5, leading=10, textColor=colors.HexColor("#5B6B7C")
+        ),
+    }
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=16 * mm,
+        rightMargin=16 * mm,
+        topMargin=13 * mm,
+        bottomMargin=18 * mm,
+    )
+    story = []
+    logo = institution_logo_path()
+    header = Table(
+        [
+            [
+                Image(logo, width=20 * mm, height=20 * mm) if logo else "",
+                [
+                    Paragraph(institution, styles["institution"]),
+                    Paragraph("REGISTRO ACADÉMICO", styles["kicker"]),
+                ],
+                [Paragraph("AÑO LECTIVO", styles["year_label"]), Paragraph(year, styles["year"])],
+            ]
+        ],
+        colWidths=[24 * mm, 108 * mm, 42 * mm],
+    )
+    header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+    story += [header, Spacer(1, 3), _tricolor_rule(), Spacer(1, 10)]
+    story.append(Paragraph(title, styles["title"]))
+    story.append(Spacer(1, 2))
+    sub = Table(
+        [
+            [
+                Paragraph(subtitle, styles["sub"]),
+                Paragraph(
+                    f"Emitido el {issued}",
+                    ParagraphStyle("r", parent=styles["sub"], alignment=TA_RIGHT),
+                ),
+            ]
+        ],
+        colWidths=[110 * mm, 64 * mm],
+    )
+    sub.setStyle(
+        TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
+    )
+    story += [sub, Spacer(1, 8)]
+
+    if headers:
+        data = [[Paragraph(str(h), styles["head"]) for h in headers]]
+        for row in rows:
+            cells = []
+            for index, value in enumerate(row):
+                text = (
+                    "—"
+                    if value is None or value == ""
+                    else (
+                        f"{float(value):.2f}"
+                        if isinstance(value, (int, float, Decimal)) and index > 1
+                        else str(value)
+                    )
+                )
+                style = styles["cell_bold"] if index <= 1 else styles["cell"]
+                if (
+                    notes
+                    and index > 1
+                    and isinstance(value, (int, float, Decimal))
+                    and float(value) < passing
+                    and float(value) > 0
+                ):
+                    cells.append(Paragraph(f"• {float(value):.2f}", styles["cell_low"]))
+                else:
+                    cells.append(Paragraph(text, style))
+            data.append(cells)
+        width = 178 * mm / max(len(headers), 1)
+        table = Table(data, colWidths=[width] * len(headers), repeatRows=1)
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#F2F6FA")],
+                    ),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
+        story += [table, Spacer(1, 6)]
+    if notes:
+        story.append(
+            Paragraph(
+                '<font color="#B45309">●</font> Por debajo del mínimo &nbsp;&nbsp;·&nbsp;&nbsp; '
+                f"Nota mínima de aprobación: {passing:.2f} &nbsp;&nbsp;·&nbsp;&nbsp; "
+                "Cada período pendiente aporta 0.00 al promedio final (PF).",
+                styles["note"],
+            )
+        )
+    else:
+        summary = report.get("summary") or {}
+        percentage = summary.get("attendance_percentage")
+        if percentage is not None:
+            story.append(
+                Paragraph(
+                    f"Asistencia del grupo: <b>{percentage}%</b> &nbsp;&nbsp;·&nbsp;&nbsp; "
+                    "Permisos fuera del denominador; Escape cuenta como jornada no completada.",
+                    styles["note"],
+                )
+            )
+    story.append(Spacer(1, 34))
+    signature = Table(
+        [
+            [""],
+            [
+                Paragraph(
+                    "<b>Firma y sello</b>",
+                    ParagraphStyle(
+                        "f", fontName=SANS_BOLD, fontSize=8, alignment=TA_CENTER, textColor=NAVY
+                    ),
+                )
+            ],
+        ],
+        colWidths=[62 * mm],
+        rowHeights=[10 * mm, 6 * mm],
+    )
+    signature.setStyle(
+        TableStyle(
+            [
+                ("LINEABOVE", (0, 1), (0, 1), 0.8, NAVY),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("TOPPADDING", (0, 1), (0, 1), 3),
+            ]
+        )
+    )
+    signature.hAlign = "CENTER"
+    story.append(signature)
+
+    def page_footer(canv, doc):
+        width = doc.pagesize[0]
+        canv.saveState()
+        canv.setStrokeColor(colors.HexColor("#D7DEE7"))
+        canv.setLineWidth(0.6)
+        canv.line(16 * mm, 12 * mm, width - 16 * mm, 12 * mm)
+        canv.setFont(SANS, 7.5)
+        canv.setFillColor(colors.HexColor("#5B6B7C"))
+        canv.drawString(16 * mm, 8 * mm, f"Generado por {institution}")
+        canv.restoreState()
+
+    document.build(
+        story, canvasmaker=_NumberedCanvas, onFirstPage=page_footer, onLaterPages=page_footer
+    )
+    return buffer
+
+
 def export_pdf(report, config):
     config = normalize_template_config(config)
+    if report["kind"] == "notes_section" and "assignments" in report:
+        buffer = io.BytesIO()
+        export_section_pdf(report, config, buffer)
+        return buffer.getvalue()
+    if report["kind"] != "notes_section":
+        buffer = io.BytesIO()
+        export_institutional_pdf(report, config, buffer)
+        return buffer.getvalue()
     notes = report["kind"].startswith("notes")
     accent = config["accent_color"]
     heading_ink = "#334155" if notes and _academic_accent_uses_dark_ink(accent) else accent

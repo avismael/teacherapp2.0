@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Download, FileSpreadsheet, FileText, LayoutTemplate, LoaderCircle, RefreshCw, Users, X,
+  Download, FileSpreadsheet, FileText, LoaderCircle, RefreshCw, Users, X,
 } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -11,10 +11,7 @@ import type {
   ReportDataResponse,
   ReportKind,
   ReportSettings,
-  ReportTemplate,
 } from '@/types'
-import { ReportTemplateDesigner } from './report-designer'
-import { DocumentReportPreview } from './document-report-preview'
 import { RosterStudentCombobox } from './roster-student-combobox'
 
 type Action = { assignment: Assignment; kind: ReportKind }
@@ -24,7 +21,6 @@ type Filters = {
   dateTo: string
   shift: string
   includeWithdrawn: boolean
-  template: string
 }
 type PreviewState =
   | { kind: 'idle' }
@@ -54,7 +50,6 @@ const defaultFilters = (): Filters => ({
   dateTo: '',
   shift: '',
   includeWithdrawn: false,
-  template: '',
 })
 
 function errorText(cause: unknown) {
@@ -74,7 +69,6 @@ function reportParams(action: Action, filters: Filters) {
     if (filters.shift) params.set('shift', filters.shift)
     if (filters.includeWithdrawn) params.set('include_withdrawn', 'true')
   }
-  if (filters.template) params.set('template', filters.template)
   return params
 }
 
@@ -86,12 +80,9 @@ export function ReportCenter({ userId }: { userId: number }) {
   const [active, setActive] = useState<Action | null>(null)
   const [filters, setFilters] = useState<Filters>(defaultFilters)
   const [selectedStudent, setSelectedStudent] = useState<{ value: string; label: string; detail?: string } | null>(null)
-  const [settings, setSettings] = useState<ReportSettings | null>(null)
-  const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [loadingOptions, setLoadingOptions] = useState(false)
   const [preview, setPreview] = useState<PreviewState>({ kind: 'idle' })
   const [exporting, setExporting] = useState('')
-  const [designerOpen, setDesignerOpen] = useState(false)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -115,18 +106,14 @@ export function ReportCenter({ userId }: { userId: number }) {
     setLoadingOptions(true)
     setPreview({ kind: 'idle' })
     setMessage('')
-    Promise.all([
-      api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
-      api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`),
-    ]).then(([options, templateRows]) => {
-      if (!activeRequest) return
-      setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
-      setTemplates(templateRows)
-    }).catch(cause => {
-      if (activeRequest) setError(errorText(cause))
-    }).finally(() => {
-      if (activeRequest) setLoadingOptions(false)
-    })
+    api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/')
+      .then(() => { if (!activeRequest) return })
+      .catch(cause => {
+        if (activeRequest) setError(errorText(cause))
+      })
+      .finally(() => {
+        if (activeRequest) setLoadingOptions(false)
+      })
     return () => { activeRequest = false }
   }, [active])
 
@@ -134,7 +121,6 @@ export function ReportCenter({ userId }: { userId: number }) {
     setActive({ assignment, kind })
     setFilters(defaultFilters())
     setSelectedStudent(null)
-    setDesignerOpen(false)
     setError('')
   }
 
@@ -142,8 +128,6 @@ export function ReportCenter({ userId }: { userId: number }) {
     setActive(null)
     setPreview({ kind: 'idle' })
     setSelectedStudent(null)
-    setTemplates([])
-    setDesignerOpen(false)
   }
 
   function updateFilters(patch: Partial<Filters>) {
@@ -189,14 +173,6 @@ export function ReportCenter({ userId }: { userId: number }) {
     }
   }
 
-  async function refreshTemplates() {
-    if (!active) return
-    const rows = await api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`)
-    setTemplates(rows)
-  }
-
-  const selectedTemplate = templates.find(template => String(template.id) === filters.template) ?? null
-  const canEditTemplate = Boolean(selectedTemplate && !selectedTemplate.is_institutional)
 
   if (loading) {
     return <div className="loading-panel" role="status"><LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /><p>Cargando tus grupos…</p></div>
@@ -272,36 +248,16 @@ export function ReportCenter({ userId }: { userId: number }) {
               <div className="field"><label htmlFor="report-shift">Turno</label><select id="report-shift" value={filters.shift} onChange={event => updateFilters({ shift: event.target.value })}><option value="">Ambos</option><option value="morning">Mañana</option><option value="afternoon">Tarde</option></select></div>
               <label className="report-check"><input type="checkbox" checked={filters.includeWithdrawn} onChange={event => updateFilters({ includeWithdrawn: event.target.checked })} /> Incluir retirados con historial</label>
             </>}
-            <div className="field">
-              <label htmlFor="report-template">Diseño</label>
-              <select id="report-template" value={filters.template} onChange={event => updateFilters({ template: event.target.value })}>
-                <option value="">Diseño institucional por defecto</option>
-                {templates.map(template => <option key={template.id} value={template.id}>{template.name}{template.is_institutional ? ' · Institucional' : ''}</option>)}
-              </select>
-            </div>
           </div>
 
           <div className="report-config-actions">
             <Button onClick={() => void loadPreview()}><FileText aria-hidden="true" />Vista previa</Button>
-            <Button variant="outline" onClick={() => setDesignerOpen(true)}><LayoutTemplate aria-hidden="true" />{canEditTemplate ? 'Editar plantilla' : 'Diseñar plantilla'}</Button>
             <Button variant="outline" disabled={exporting !== ''} onClick={() => void exportReport('pdf')}>{exporting === 'pdf' ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}PDF</Button>
             <Button variant="outline" disabled={exporting !== ''} onClick={() => void exportReport('md')}>{exporting === 'md' ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <FileText aria-hidden="true" />}Markdown</Button>
             <Button variant="outline" disabled={exporting !== ''} onClick={() => void exportReport('xlsx')}>{exporting === 'xlsx' ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />}Excel</Button>
           </div>
           {message && <Alert variant={message.includes('descargado') ? 'success' : 'danger'} className="alert-spaced">{message}</Alert>}
 
-          {designerOpen && settings && <ReportTemplateDesigner
-            kind={active.kind}
-            settings={settings}
-            template={canEditTemplate ? selectedTemplate : null}
-            duplicateFrom={selectedTemplate}
-            onClose={() => setDesignerOpen(false)}
-            onSaved={async saved => {
-              await refreshTemplates()
-              updateFilters({ template: String(saved.id) })
-              setDesignerOpen(false)
-            }}
-          />}
 
           {preview.kind === 'loading' && <p role="status">Generando vista previa…</p>}
           {preview.kind === 'error' && <Alert variant="danger" className="alert-spaced">{preview.message}</Alert>}
@@ -319,7 +275,6 @@ export function ReportPreview({ data }: { data: ReportDataResponse }) {
   const individual = report.kind.endsWith('individual')
   const sectionName = report.section?.name ?? report.assignment?.section_name ?? 'Sección'
   const summary = report.summary
-  if (data.document) return <DocumentReportPreview document={data.document} logoUrl={data.document_logo_url} />
   return <article className="report-preview" aria-labelledby="report-preview-heading">
     <header>
       <p className="section-kicker">{config.institution_name}</p>

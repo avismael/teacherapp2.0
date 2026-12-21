@@ -504,7 +504,6 @@ export type ReportConfig = {
   blocks: ReportElement[]
   show_gender: boolean
   show_justifications: boolean
-  document?: import('@/components/reports/document-template-model').TemplateDocument
 }
 
 export type ReportSettings = {
@@ -513,22 +512,9 @@ export type ReportSettings = {
   department?: string
   municipality?: string
   district?: string
-  allowed_blocks: ReportElementType[]
-  required_blocks: ReportElementType[]
   allowed_orientations: ('portrait' | 'landscape')[]
   accent_color: string
   logo_url?: string | null
-}
-
-export type ReportTemplate = {
-  id: number
-  name: string
-  kind: ReportKind
-  is_institutional: boolean
-  config: ReportConfig
-  version: number
-  created_at: string
-  updated_at: string
 }
 
 export type ReportPayload = {
@@ -548,10 +534,6 @@ export type ReportPayload = {
 export type ReportDataResponse = {
   report: ReportPayload
   config: ReportConfig
-  template: ReportTemplate | null
-  templates: ReportTemplate[]
-  document?: import('@/components/reports/document-template-model').ResolvedDocument
-  document_logo_url?: string | null
 }
 
 export type AttendanceJustification = {

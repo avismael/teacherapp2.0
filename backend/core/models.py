@@ -998,8 +998,6 @@ class ReportSettings(models.Model):
     department = models.CharField(max_length=120, blank=True)
     municipality = models.CharField(max_length=120, blank=True)
     district = models.CharField(max_length=120, blank=True)
-    allowed_blocks = models.JSONField(default=list)
-    required_blocks = models.JSONField(default=list)
     allowed_orientations = models.JSONField(default=list)
     accent_color = models.CharField(max_length=20, default="#176b63")
     logo = models.ImageField(upload_to="report-assets/", blank=True)
@@ -1014,48 +1012,6 @@ class ReportSettings(models.Model):
 
     class Meta:
         verbose_name_plural = "report settings"
-
-
-class ReportTemplate(models.Model):
-    KIND_CHOICES = [
-        ("notes_section", "Notas de la sección"),
-        ("notes_individual", "Notas individuales"),
-        ("attendance_section", "Asistencia de la sección"),
-        ("attendance_individual", "Asistencia individual"),
-    ]
-
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="report_templates"
-    )
-    name = models.CharField(max_length=120)
-    kind = models.CharField(max_length=40, choices=KIND_CHOICES)
-    is_institutional = models.BooleanField(default=False)
-    config = models.JSONField(default=dict)
-    version = models.PositiveIntegerField(default=1)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ["name", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["owner", "kind", "name"], name="unique_report_template_owner_kind_name"
-            ),
-            models.CheckConstraint(
-                condition=Q(
-                    kind__in=[
-                        "notes_section",
-                        "notes_individual",
-                        "attendance_section",
-                        "attendance_individual",
-                    ]
-                ),
-                name="report_template_kind_valid",
-            ),
-            models.CheckConstraint(
-                condition=Q(version__gte=1), name="report_template_version_positive"
-            ),
-        ]
 
 
 class TeacherProfile(models.Model):

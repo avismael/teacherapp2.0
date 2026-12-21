@@ -9,7 +9,6 @@ import type {
   ReportDataResponse,
   ReportKind,
   ReportSettings,
-  ReportTemplate,
   Section,
 } from '@/types'
 import { ReportPreview } from './report-center'
@@ -22,7 +21,6 @@ type Filters = {
   dateTo: string
   shift: string
   includeWithdrawn: boolean
-  template: string
 }
 
 const ACTIONS: { kind: ReportKind; label: string }[] = [
@@ -38,7 +36,7 @@ const TITLES: Record<ReportKind, string> = {
   attendance_individual: 'Asistencia individual',
 }
 const emptyFilters = (): Filters => ({
-  student: '', dateFrom: '', dateTo: '', shift: '', includeWithdrawn: false, template: '',
+  student: '', dateFrom: '', dateTo: '', shift: '', includeWithdrawn: false,
 })
 
 function officeParams(action: OfficeAction, filters: Filters) {
@@ -50,7 +48,6 @@ function officeParams(action: OfficeAction, filters: Filters) {
     if (filters.shift) params.set('shift', filters.shift)
     if (filters.includeWithdrawn) params.set('include_withdrawn', 'true')
   }
-  if (filters.template) params.set('template', filters.template)
   return params
 }
 
@@ -63,7 +60,6 @@ export function OfficeReportCenter() {
   const [filters, setFilters] = useState<Filters>(emptyFilters)
   const [selectedStudent, setSelectedStudent] = useState<{ value: string; label: string; detail?: string } | null>(null)
   const [settings, setSettings] = useState<ReportSettings | null>(null)
-  const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [optionsLoading, setOptionsLoading] = useState(false)
   const [preview, setPreview] = useState<ReportDataResponse | null>(null)
   const [previewError, setPreviewError] = useState('')
@@ -88,13 +84,9 @@ export function OfficeReportCenter() {
     setOptionsLoading(true)
     setPreview(null)
     setPreviewError('')
-    Promise.all([
-      api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/'),
-      api.get<ReportTemplate[]>(`report-templates/?kind=${active.kind}`),
-    ]).then(([options, rows]) => {
+    api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/').then(options => {
       if (!alive) return
       setSettings({ ...options.settings, logo_url: options.logo_url ?? null })
-      setTemplates(rows)
     }).catch(cause => { if (alive) setPreviewError(cause instanceof Error ? cause.message : 'No pudimos cargar las opciones.') })
       .finally(() => { if (alive) setOptionsLoading(false) })
     return () => { alive = false }
@@ -204,7 +196,6 @@ export function OfficeReportCenter() {
               <div className="field"><label htmlFor="office-shift">Turno</label><select id="office-shift" value={filters.shift} onChange={event => update({ shift: event.target.value })}><option value="">Ambos</option><option value="morning">Mañana</option><option value="afternoon">Tarde</option></select></div>
               <label className="report-check"><input type="checkbox" checked={filters.includeWithdrawn} onChange={event => update({ includeWithdrawn: event.target.checked })} /> Incluir retirados con historial</label>
             </>}
-            <div className="field"><label htmlFor="office-template">Diseño</label><select id="office-template" value={filters.template} onChange={event => update({ template: event.target.value })}><option value="">Diseño institucional por defecto</option>{templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
           </div>
           <div className="report-config-actions">
             <Button onClick={() => void loadPreview()}><FileText aria-hidden="true" />Vista previa</Button>
