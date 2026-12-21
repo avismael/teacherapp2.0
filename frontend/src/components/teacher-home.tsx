@@ -171,8 +171,8 @@ type Selection =
   | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster' }
   | null
 
-export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift }: {
-  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string
+export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift, initialPeriodId }: {
+  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string; initialPeriodId?: number
 }) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -211,7 +211,7 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
     return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} backLabel="Volver a asistencia" />
   }
   if (selection?.mode === 'grades') {
-    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" />
+    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" initialPeriodId={initialPeriodId} />
   }
   if (selection?.mode === 'report') {
     return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a reportes" onBack={() => setSelection(null)} />
@@ -1141,14 +1141,14 @@ function periodDates(period: Period) {
   return 'Sin fechas definidas'
 }
 
-function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }: {
-  assignment: Assignment; onBack: () => void; backLabel?: string
+function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', initialPeriodId }: {
+  assignment: Assignment; onBack: () => void; backLabel?: string; initialPeriodId?: number
 }) {
   const [baseState, setBaseState] = useState<RequestState<{ periods: Period[]; roster: Enrollment[] }>>({ kind: 'loading' })
   const [resultsState, setResultsState] = useState<RequestState<AssignmentResults>>({ kind: 'loading' })
   const [detailState, setDetailState] = useState<RequestState<{ evaluations: Evaluation[]; grades: Grade[] }>>({ kind: 'ready', data: { evaluations: [], grades: [] } })
   const [attempt, setAttempt] = useState(0)
-  const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null)
+  const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(initialPeriodId ?? null)
   const loadedPeriod = useRef<number | null>(null)
 
   const [showPeriodForm, setShowPeriodForm] = useState(false)

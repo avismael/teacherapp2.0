@@ -30,3 +30,5 @@ Implementa el rediseño de **Inicio → Resumen del día** descrito por el usuar
 ## Log
 
 - L1 (2026-12-22): el usuario pidió trabajar en el dashboard docente del inicio y entregó el documento `/home/avifernando/Pictures/diplomas/TeacherApp_2.0_Rediseno_Inicio.md` con la especificación completa del rediseño.
+
+- L2 (2026-12-22): implementados backend (`only`, `missing`, `assignment`, capturadas con valor no nulo) y frontend (Inicio en 12 columnas, franja, asistencia con filas y detalle desplegable, calificaciones con pestañas y límite de 5, contenidos, estados por módulo, menú lateral móvil con Escape y foco, enlace directo a notas con período). Pruebas frontend nuevas (14 en dashboard, App actualizado). Verificación en navegador: flujo Inicio → asistencia → Inicio (conserva turno) y Inicio → notas → Inicio, sin overflow en 390/768/1366/1440, Escape devuelve foco. Interpretación de contadores: registradas = notas con valor (0.00 cuenta, pendiente no); total = evaluaciones × matrículas activas; faltantes = total − registradas; 0/0 y períodos cerrados excluidos.

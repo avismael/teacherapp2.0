@@ -113,15 +113,18 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   const [view, setView] = useState<View>('dashboard')
   const [leaving, setLeaving] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [attendanceTarget, setAttendanceTarget] = useState<{
     assignment: number; date: string; shift: string
+  } | null>(null)
+  const [gradesTarget, setGradesTarget] = useState<{
+    assignment: number; period: number
   } | null>(null)
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(SIDEBAR_KEY) === '1' } catch { return false }
   })
-  const moreButton = useRef<HTMLButtonElement>(null)
-  const moreDialog = useRef<HTMLDialogElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const menuDialog = useRef<HTMLDialogElement>(null)
 
   const teachingItems: NavItem[] = isTeacher ? [
     { view: 'groups', label: 'Mis grupos', short: 'Grupos', icon: Users, group: 'teaching' },
@@ -162,27 +165,19 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     ...adminItems,
   ]
   const find = (candidate: View) => allItems.find(item => item.view === candidate)
-  const quickItems: NavItem[] = isTeacher
-    ? [find('dashboard'), find('groups'), find('teacher-attendance'), find('teacher-grades')].filter((item): item is NavItem => Boolean(item))
-    : isCoordination
-      ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-assignments')].filter((item): item is NavItem => Boolean(item))
-      : isRegistrar
-        ? [find('dashboard'), find('admin-students'), find('admin-enrollments'), find('admin-reports')].filter((item): item is NavItem => Boolean(item))
-        : [find('dashboard')].filter((item): item is NavItem => Boolean(item))
-  const hiddenItems = allItems.filter(item => !quickItems.some(quick => quick.view === item.view))
-  const moreIsActive = hiddenItems.some(item => item.view === view)
+  const dashboardItem = find('dashboard') as NavItem
 
   useEffect(() => {
-    if (!moreOpen) return
-    const dialog = moreDialog.current
+    if (!menuOpen) return
+    const dialog = menuDialog.current
     if (!dialog) return
     if (typeof dialog.showModal === 'function') dialog.showModal()
     else dialog.setAttribute('open', '')
     return () => {
       if (dialog.open && typeof dialog.close === 'function') dialog.close()
-      moreButton.current?.focus()
+      menuButton.current?.focus()
     }
-  }, [moreOpen])
+  }, [menuOpen])
 
   function toggleCollapsed() {
     setCollapsed(value => {
@@ -220,12 +215,13 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   }
 
   function navigate(next: View) {
-    setMoreOpen(false)
+    setMenuOpen(false)
     if (next === view) return
     if (!canLeave()) return
     if (window.location.hash !== hashForView(next)) window.history.pushState(null, '', hashForView(next))
     setView(next)
     if (next !== 'groups') setAttendanceTarget(null)
+    if (next !== 'teacher-grades') setGradesTarget(null)
   }
 
   function navButton(item: NavItem) {
@@ -235,6 +231,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
       type="button"
       className={`sidebar-item${view === item.view ? ' is-active' : ''}`}
       aria-current={view === item.view ? 'page' : undefined}
+      aria-label={item.label}
       title={item.label}
       onClick={() => navigate(item.view)}
     >
@@ -248,6 +245,27 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     setAttendanceTarget({ assignment, date, shift })
     if (window.location.hash !== hashForView('teacher-attendance')) window.history.pushState(null, '', hashForView('teacher-attendance'))
     setView('teacher-attendance')
+  }
+
+  function openGrades(assignment: number, period: number) {
+    if (!canLeave()) return
+    setGradesTarget({ assignment, period })
+    if (window.location.hash !== hashForView('teacher-grades')) window.history.pushState(null, '', hashForView('teacher-grades'))
+    setView('teacher-grades')
+  }
+
+  function drawerItem(item: NavItem) {
+    const Icon = item.icon
+    return <button
+      key={item.view}
+      type="button"
+      className={`mobile-drawer-item${view === item.view ? ' is-active' : ''}`}
+      aria-current={view === item.view ? 'page' : undefined}
+      onClick={() => navigate(item.view)}
+    >
+      <Icon aria-hidden="true" size={20} />
+      <span>{item.label}</span>
+    </button>
   }
 
   async function handleLogout() {
@@ -313,15 +331,29 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
                 <span className="brand-caption">{user.full_name}</span>
               </div>
             </div>
-            <Button variant="outline" onClick={handleLogout} disabled={leaving} aria-label="Cerrar sesión">
-              <LogOut aria-hidden="true" />
+            <Button
+              ref={menuButton}
+              variant="outline"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menú"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+            >
+              <MenuIcon aria-hidden="true" /><span>Menú</span>
             </Button>
           </header>
 
           <main id="contenido" className="app-main" tabIndex={-1}>
             <Suspense fallback={<ViewLoading />}>
             {view === 'dashboard' ? (
-              <DashboardHome onOpenAttendance={openAttendance} onNavigate={navigate} />
+              <DashboardHome
+                onOpenAttendance={openAttendance}
+                onOpenGrades={openGrades}
+                onNavigate={navigate}
+                userName={user.full_name}
+                isTeacher={isTeacher}
+                hasCoordination={isCoordination || isRegistrar}
+              />
             ) : view === 'contents' ? (
               <ContentPlanner key={user.id} userId={user.id} onDirtyChange={setDirty} />
             ) : view === 'tasks' ? (
@@ -346,7 +378,13 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
                 initialShift={attendanceTarget?.shift}
               />
             ) : view === 'teacher-grades' ? (
-              <TeacherHome key={view} userId={user.id} mode="grades" />
+              <TeacherHome
+                key={view}
+                userId={user.id}
+                mode="grades"
+                initialAssignmentId={gradesTarget?.assignment}
+                initialPeriodId={gradesTarget?.period}
+              />
             ) : view === 'teacher-reports' ? (
               <ReportCenter userId={user.id} />
             ) : view === 'admin-years' ? (
@@ -382,80 +420,43 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
         </div>
       </div>
 
-      <nav className="app-bottom-nav" aria-label="Módulos móvil">
-        {quickItems.map(item => {
-          const Icon = item.icon
-          return <button
-            key={item.view}
-            type="button"
-            className={`bottom-nav-item${view === item.view ? ' is-active' : ''}`}
-            aria-current={view === item.view ? 'page' : undefined}
-            onClick={() => navigate(item.view)}
-          >
-            <Icon aria-hidden="true" size={22} />
-            <span>{item.short}</span>
-          </button>
-        })}
-        {hiddenItems.length > 0 && <button
-          ref={moreButton}
-          type="button"
-          className={`bottom-nav-item${moreIsActive ? ' is-active' : ''}`}
-          aria-current={moreIsActive ? 'page' : undefined}
-          aria-haspopup="dialog"
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen(true)}
-        >
-          <MenuIcon aria-hidden="true" size={22} />
-          <span>Más</span>
-        </button>}
-      </nav>
-      {moreOpen && <dialog
-        ref={moreDialog}
-        className="mobile-more"
-        aria-labelledby="mobile-more-title"
-        onCancel={event => { event.preventDefault(); setMoreOpen(false) }}
-        onClose={() => setMoreOpen(false)}
-        onClick={event => { if (event.target === event.currentTarget) setMoreOpen(false) }}
+      {menuOpen && <dialog
+        ref={menuDialog}
+        className="mobile-drawer"
+        aria-labelledby="mobile-drawer-title"
+        onCancel={event => { event.preventDefault(); setMenuOpen(false) }}
+        onClose={() => setMenuOpen(false)}
+        onClick={event => { if (event.target === event.currentTarget) setMenuOpen(false) }}
       >
-        <header className="mobile-more-head">
-          <div>
-            <p className="section-kicker">Módulos</p>
-            <h2 id="mobile-more-title">Más opciones</h2>
-          </div>
-          <Button variant="ghost" onClick={() => setMoreOpen(false)} aria-label="Cerrar menú"><X aria-hidden="true" /></Button>
-        </header>
-        {hiddenItems.some(item => item.group === 'teaching') && <section className="mobile-more-section">
-          <h3>Docencia</h3>
-          {hiddenItems.filter(item => item.group === 'teaching').map(item => {
-            const Icon = item.icon
-            return <button
-              key={item.view}
-              type="button"
-              className={`mobile-more-item${view === item.view ? ' is-active' : ''}`}
-              aria-current={view === item.view ? 'page' : undefined}
-              onClick={() => navigate(item.view)}
-            >
-              <Icon aria-hidden="true" size={20} />
-              <span>{item.label}</span>
-            </button>
-          })}
-        </section>}
-        {hiddenItems.some(item => item.group === 'admin') && <section className="mobile-more-section">
-          <h3>Administración académica</h3>
-          {hiddenItems.filter(item => item.group === 'admin').map(item => {
-            const Icon = item.icon
-            return <button
-              key={item.view}
-              type="button"
-              className={`mobile-more-item${view === item.view ? ' is-active' : ''}`}
-              aria-current={view === item.view ? 'page' : undefined}
-              onClick={() => navigate(item.view)}
-            >
-              <Icon aria-hidden="true" size={20} />
-              <span>{item.label}</span>
-            </button>
-          })}
-        </section>}
+        <div className="mobile-drawer-inner">
+          <header className="mobile-drawer-head">
+            <div>
+              <p className="section-kicker">TeacherApp 2.0</p>
+              <h2 id="mobile-drawer-title">Módulos</h2>
+            </div>
+            <Button variant="ghost" onClick={() => setMenuOpen(false)} aria-label="Cerrar menú"><X aria-hidden="true" /></Button>
+          </header>
+          <nav className="mobile-drawer-nav" aria-label="Módulos móvil">
+            {drawerItem(dashboardItem)}
+            {teachingItems.length > 0 && <section className="mobile-drawer-section">
+              <h3>Docencia</h3>
+              {teachingItems.map(drawerItem)}
+            </section>}
+            {adminItems.length > 0 && <section className="mobile-drawer-section">
+              <h3>Administración académica</h3>
+              {adminItems.map(drawerItem)}
+            </section>}
+          </nav>
+          <footer className="mobile-drawer-footer">
+            <div className="sidebar-user">
+              <strong>{user.full_name}</strong>
+              <span>{user.roles.map(role => ROLE_LABELS[role]).join(' · ')}</span>
+            </div>
+            <Button variant="outline" onClick={handleLogout} disabled={leaving} aria-label="Cerrar sesión">
+              <LogOut aria-hidden="true" /><span>{leaving ? 'Saliendo…' : 'Cerrar sesión'}</span>
+            </Button>
+          </footer>
+        </div>
       </dialog>}
     </>
   )

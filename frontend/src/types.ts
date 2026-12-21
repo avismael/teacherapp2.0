@@ -424,11 +424,13 @@ export type DashboardContent = {
 
 export type DashboardGrading = {
   period: number
+  assignment?: number
   period_name: string
   subject_name: string
   section_name: string
   captured: number
   total: number
+  missing?: number
 }
 
 export type DashboardOpenPeriod = DashboardGrading & { missing: number }
