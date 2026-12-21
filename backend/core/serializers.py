@@ -635,10 +635,6 @@ class PeriodSerializer(serializers.ModelSerializer):
     def validate_assignment(self, value):
         if self.instance is not None and self.instance.assignment_id != value.pk:
             raise serializers.ValidationError("No se puede cambiar la asignación de un período.")
-        if not value.subject.is_modular:
-            raise serializers.ValidationError(
-                "Los períodos de las materias regulares los define el calendario institucional."
-            )
         return value
 
     def validate_name(self, value):

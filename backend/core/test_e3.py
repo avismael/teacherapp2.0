@@ -108,6 +108,9 @@ class E3Base(TestCase):
         cls.section_a = Section.objects.create(academic_year=cls.year, grade="1°", name="A")
         cls.section_b = Section.objects.create(academic_year=cls.year, grade="1°", name="B")
         cls.subject = Subject.objects.create(name="Matemática E3")
+        cls.modular_subject = Subject.objects.create(
+            name="Taller Modular E3", kind=Subject.KIND_MODULAR
+        )
         cls.teacher_a = cls.make_user("docente.e3.a", ROLE_TEACHER)
         cls.teacher_b = cls.make_user("docente.e3.b", ROLE_TEACHER)
         cls.director = cls.make_user("direccion.e3", ROLE_DIRECTOR)
@@ -118,6 +121,12 @@ class E3Base(TestCase):
         )
         cls.assignment_b = Assignment.objects.create(
             teacher=cls.teacher_b, subject=cls.subject, section=cls.section_b
+        )
+        cls.modular_assignment_a = Assignment.objects.create(
+            teacher=cls.teacher_a, subject=cls.modular_subject, section=cls.section_a
+        )
+        cls.modular_assignment_b = Assignment.objects.create(
+            teacher=cls.teacher_b, subject=cls.modular_subject, section=cls.section_b
         )
         cls.enroll_a = cls.make_enrollment("920000001", "Ana", "Álvarez", cls.section_a)
         cls.enroll_a2 = cls.make_enrollment("920000002", "Beto", "Benítez", cls.section_a)
@@ -150,11 +159,11 @@ class E3Base(TestCase):
 
 
 class PeriodTests(E3Base):
-    def test_teacher_creates_period_for_own_assignment(self):
+    def test_teacher_creates_module_for_own_assignment(self):
         self.login(self.teacher_a.username)
         response = self.client.post(
             reverse("period-list"),
-            data=json.dumps({"assignment": self.assignment_a.pk, "name": "Trimestre 1"}),
+            data=json.dumps({"assignment": self.modular_assignment_a.pk, "name": "Mod.1"}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 201, response.content)
@@ -163,11 +172,20 @@ class PeriodTests(E3Base):
         self.assertEqual(data["weight_total"], 0.0)
         self.assertFalse(data["complete"])
 
+    def test_regular_subject_rejects_period_creation(self):
+        self.login(self.teacher_a.username)
+        response = self.client.post(
+            reverse("period-list"),
+            data=json.dumps({"assignment": self.assignment_a.pk, "name": "Trimestre 1"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+
     def test_teacher_cannot_create_period_for_other_assignment(self):
         self.login(self.teacher_a.username)
         response = self.client.post(
             reverse("period-list"),
-            data=json.dumps({"assignment": self.assignment_b.pk, "name": "Trimestre 1"}),
+            data=json.dumps({"assignment": self.modular_assignment_b.pk, "name": "Mod.1"}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 404)
@@ -184,7 +202,7 @@ class PeriodTests(E3Base):
 
     def test_period_name_unique_per_assignment(self):
         self.login(self.director.username)
-        payload = {"assignment": self.assignment_a.pk, "name": "Trimestre 1"}
+        payload = {"assignment": self.modular_assignment_a.pk, "name": "Mod.1"}
         first = self.client.post(
             reverse("period-list"), data=json.dumps(payload), content_type="application/json"
         )
@@ -209,10 +227,36 @@ class PeriodTests(E3Base):
         self.login(self.director.username)
         response = self.client.post(
             reverse("period-list"),
-            data=json.dumps({"assignment": self.assignment_b.pk, "name": "Trimestre B"}),
+            data=json.dumps({"assignment": self.modular_assignment_b.pk, "name": "Mod. B"}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 201, response.content)
+
+    def test_academic_period_propagates_to_regular_assignments(self):
+        self.login(self.director.username)
+        response = self.client.post(
+            reverse("academic-period-list"),
+            data=json.dumps({"academic_year": self.year.pk, "name": "Período 1", "order": 1}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        data = response.json()
+        self.assertEqual(data["propagated_periods"], 2)
+        self.assertTrue(
+            Period.objects.filter(
+                assignment=self.assignment_a, academic_period_id=data["id"]
+            ).exists()
+        )
+        self.assertTrue(
+            Period.objects.filter(
+                assignment=self.assignment_b, academic_period_id=data["id"]
+            ).exists()
+        )
+        self.assertFalse(
+            Period.objects.filter(
+                assignment=self.modular_assignment_a, academic_period_id=data["id"]
+            ).exists()
+        )
 
 
 class EvaluationTests(E3Base):

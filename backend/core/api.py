@@ -497,6 +497,7 @@ def period_weights_complete(evaluations):
 
 def build_assignment_report(assignment, rule):
     """Reporte de notas por asignación (E5), reutilizando el cálculo E3/E4."""
+    is_modular = assignment.subject.is_modular
     periods = list(assignment.periods.order_by("id"))
     evaluations = list(Evaluation.objects.filter(period__in=periods).order_by("id"))
     evaluations_by_period = {}
@@ -564,12 +565,16 @@ def build_assignment_report(assignment, rule):
                     "pending": raw is None,
                 }
             )
-        result = assignment_final(
-            totals,
-            passing_grade=rule.passing_grade,
-            decimal_places=rule.decimal_places,
-        )
-        final, passed = result if result is not None else (None, None)
+        if is_modular:
+            # Las materias modulares no promedian módulos: cada módulo es su nota final.
+            final, passed = None, None
+        else:
+            result = assignment_final(
+                totals,
+                passing_grade=rule.passing_grade,
+                decimal_places=rule.decimal_places,
+            )
+            final, passed = result if result is not None else (None, None)
         students.append(
             {
                 "enrollment": enrollment.pk,
@@ -587,8 +592,10 @@ def build_assignment_report(assignment, rule):
             "subject_name": assignment.subject.name,
             "section_name": assignment.section.__str__(),
             "academic_year_name": assignment.academic_year.name,
+            "is_modular": is_modular,
         },
         "rule_version": rule.version,
+        "is_modular": is_modular,
         "periods": period_rows,
         "students": students,
     }
@@ -650,35 +657,62 @@ def build_section_report(section, assignments, rule):
             ).select_related("student")
         )
     )
+    regular_assignments = [a for a in assignments if not a.subject.is_modular]
+    modular_assignments = [a for a in assignments if a.subject.is_modular]
+
     finals_by_assignment = {}
     pending_by_assignment = {}
+    modular_finals = {}
+    modular_meta = []
     for assignment in assignments:
         report = build_assignment_report(assignment, rule)
-        finals_by_assignment[assignment.pk] = {
-            student["enrollment"]: student["final"] for student in report["students"]
-        }
-        pending_by_assignment[assignment.pk] = {
-            student["enrollment"]: any(period["pending"] for period in student["periods"])
-            for student in report["students"]
-        }
+        if assignment.subject.is_modular:
+            modular_meta.append(
+                {
+                    "id": assignment.pk,
+                    "subject_name": assignment.subject.name,
+                    "modules": [
+                        {"id": period["id"], "name": period["name"]} for period in report["periods"]
+                    ],
+                }
+            )
+            modular_finals[assignment.pk] = {
+                student["enrollment"]: {
+                    str(period["period_id"]): period["total"] for period in student["periods"]
+                }
+                for student in report["students"]
+            }
+        else:
+            finals_by_assignment[assignment.pk] = {
+                student["enrollment"]: student["final"] for student in report["students"]
+            }
+            pending_by_assignment[assignment.pk] = {
+                student["enrollment"]: any(period["pending"] for period in student["periods"])
+                for student in report["students"]
+            }
 
     students = []
     for enrollment in enrollments:
         finals = {
             str(assignment.pk): finals_by_assignment[assignment.pk].get(enrollment.pk)
-            for assignment in assignments
+            for assignment in regular_assignments
         }
         pending_assignments = [
             str(assignment.pk)
-            for assignment in assignments
+            for assignment in regular_assignments
             if pending_by_assignment[assignment.pk].get(enrollment.pk, False)
         ]
+        modules = {
+            str(assignment.pk): modular_finals[assignment.pk].get(enrollment.pk, {})
+            for assignment in modular_assignments
+        }
         students.append(
             {
                 "enrollment": enrollment.pk,
                 "student_name": enrollment.student.full_name,
                 "student_nie": enrollment.student.nie,
                 "finals": finals,
+                "modules": modules,
                 "pending_assignments": pending_assignments,
                 "pending": bool(pending_assignments),
             }
@@ -692,19 +726,21 @@ def build_section_report(section, assignments, rule):
         },
         "assignments": [
             {"id": assignment.pk, "subject_name": assignment.subject.name}
-            for assignment in assignments
+            for assignment in regular_assignments
         ],
+        "modular_assignments": modular_meta,
         "students": students,
     }
 
 
 def section_report_csv(section, assignments, report, rule):
-    labels = assignment_column_labels(assignments)
+    regular = [a for a in assignments if not a.subject.is_modular]
+    labels = assignment_column_labels(regular)
     header = ["NIE", "estudiante", *labels, "estado"]
     rows = []
     for student in report["students"]:
-        finals = [student["finals"].get(str(assignment.pk)) for assignment in assignments]
-        if not assignments:
+        finals = [student["finals"].get(str(assignment.pk)) for assignment in regular]
+        if not regular:
             state = ""
         elif any(final is None for final in finals):
             state = "Pendiente"
@@ -1220,9 +1256,20 @@ class PeriodViewSet(BaseResourceViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        scope = grading_write_scope_error(request.user, serializer.validated_data["assignment"])
+        assignment = serializer.validated_data["assignment"]
+        scope = grading_write_scope_error(request.user, assignment)
         if scope:
             return scope
+        if not assignment.subject.is_modular:
+            return Response(
+                {
+                    "assignment": (
+                        "Los períodos de las materias regulares los define el "
+                        "calendario institucional."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
