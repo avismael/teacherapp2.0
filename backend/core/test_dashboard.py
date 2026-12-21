@@ -183,6 +183,44 @@ class DashboardTests(TestCase):
         self.assertEqual(grading["captured"], 3)
         self.assertEqual(grading["total"], 6)
 
+    def test_grading_counts_only_captured_values_and_reports_missing(self):
+        Grade.objects.filter(evaluation__period=self.period).delete()
+        evaluation = self.period.evaluations.first()
+        enrollments = list(Enrollment.objects.filter(section=self.section_a).order_by("pk"))
+        Grade.objects.create(evaluation=evaluation, enrollment=enrollments[0], value="0.00")
+        Grade.objects.create(evaluation=evaluation, enrollment=enrollments[1], value=None)
+        response = self.get(self.teacher, date="2031-05-10", shift="morning")
+        row = response.json()["teacher"]["grading"][0]
+        self.assertEqual(row["assignment"], self.assign_a.pk)
+        self.assertEqual(row["total"], 6)
+        self.assertEqual(row["captured"], 1)
+        self.assertEqual(row["missing"], 5)
+
+    def test_closed_and_empty_periods_are_not_pending_work(self):
+        empty = Period.objects.create(assignment=self.assign_b, name="Sin evaluaciones")
+        closed = Period.objects.create(assignment=self.assign_a, name="Cerrado", closed=True)
+        Evaluation.objects.create(period=closed, name="Examen", weight="100.00")
+        self.assertNotEqual(empty.pk, closed.pk)
+        response = self.get(self.teacher, date="2031-05-10", shift="morning")
+        names = [row["period_name"] for row in response.json()["teacher"]["grading"]]
+        self.assertEqual(names, ["Trimestre 1"])
+
+    def test_only_loads_one_module_and_rejects_unknown(self):
+        self.assertEqual(self.get(self.teacher, only="loquesea").status_code, 400)
+        attendance = self.get(self.teacher, date="2031-05-10", shift="morning", only="attendance")
+        self.assertEqual(attendance.status_code, 200)
+        block = attendance.json()["teacher"]
+        self.assertEqual(len(block["attendance"]), 2)
+        self.assertEqual(block["contents"], [])
+        self.assertEqual(block["grading"], [])
+        grading = self.get(self.teacher, only="grading").json()["teacher"]
+        self.assertEqual(grading["attendance"], [])
+        self.assertEqual(len(grading["grading"]), 1)
+        contents = self.get(self.teacher, only="contents").json()["teacher"]
+        self.assertEqual(len(contents["contents"]), 1)
+        self.assertEqual(contents["attendance"], [])
+        self.assertEqual(contents["grading"], [])
+
     def test_teacher_only_sees_own_assignments(self):
         other = User.objects.create_user(username="dash.other")
         other.groups.add(self.teacher_group)
