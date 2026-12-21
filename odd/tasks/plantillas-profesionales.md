@@ -32,3 +32,13 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
   - `ReportTemplate` (models.py:977-983): owner, name, kind, is_institutional, config. **Se retira completo**, con migración nueva.
   - Endpoint: `router.register("report-templates", ...)` en `backend/core/urls.py:43`.
   - Frontend con referencias: `office-report-center.tsx`, `document-template-editor.tsx`, `report-center.tsx`, `report-settings-page.tsx`, `App.tsx` (ruta y menú), más cuatro archivos de prueba.
+
+- L5: mapa de T2 para implementar sin volver a descubrir:
+  - `backend/core/report_views.py` (599 líneas): `selected_template` (:77), `accessible_templates` (:102), `ReportTemplateSerializer` (:379), validadores `validate_allowed_blocks` (:307) y `validate_required_blocks` (:312), y el payload de settings con `allowed_blocks`/`required_blocks` (:286-287).
+  - `REPORT_KINDS` (:45) sale de `ReportTemplate.KIND_CHOICES`: al retirar el modelo hay que mover esa lista a constante propia.
+  - `normalize_template_config` viene de un módulo de plantillas de documento: revisar su import y el camino de exportación con `document` (bloques) para retirarlo entero.
+  - `backend/core/reporting.py` (1277 líneas) genera PDF/Markdown/Excel: el layout profesional fijo (T4) se implementa aquí.
+  - Migración nueva: `DeleteModel` de `ReportTemplate` + `RemoveField` de `allowed_blocks` y `required_blocks`; la `0013` no se toca.
+  - `seed_demo.py` crea 4 plantillas institucionales: quitar ese bloque.
+  - Frontend: `office-report-center.tsx`, `document-template-editor.tsx`, `report-center.tsx`, `report-settings-page.tsx`, `App.tsx` y cuatro archivos de prueba.
+- L6: la sesión alcanzó el límite de contexto antes de iniciar T2; se documenta el mapa y se corta acá para no dejar el backend a medio refactorizar.
