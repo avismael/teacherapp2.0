@@ -7,7 +7,7 @@
 La dirección de la barra del navegador identifica el módulo: `#/notas`, `#/diario`, `#/contenidos`. Eso significa que **actualizar la página te deja donde estabas**, que los botones **Atrás y Adelante** recorren los módulos visitados y que en el teléfono el gesto de retroceso ya no cierra la aplicación. Si abres un enlace de un módulo que tu rol no permite, la aplicación vuelve a Inicio sin mostrar un error.
 
 
-Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. Las opciones administrativas están agrupadas en **Administración académica**, cada una en su propio apartado.
+Al entrar verás **Inicio**, un resumen del día. En escritorio, usa el **panel lateral** para moverte entre módulos; el botón al pie lo **contrae** a iconos y recuerda tu preferencia. Las opciones administrativas están agrupadas en **Administración académica**, cada una en su propio apartado; para el docente las de docencia van en **Docencia** y las de seguimiento en **Seguimiento**. Abajo está el perfil (avatar con iniciales, nombre y rol) que abre el menú de cuenta con **Mi perfil** y **Cerrar sesión**; el botón de contraer está en la cabecera del panel.
 
 En tableta y móvil la navegación se contrae en un botón **Menú** que abre el **menú lateral desplegable** con todos los módulos, tu perfil y **Cerrar sesión**; el estado activo se marca y **Escape** o **Cerrar menú** lo cierra devolviendo el foco al botón.
 

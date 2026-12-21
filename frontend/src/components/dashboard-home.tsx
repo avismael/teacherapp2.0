@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowRight, BookOpen, ClipboardCheck, Copy, GraduationCap, LoaderCircle,
-  RefreshCw, ShieldCheck, Users,
+  ArrowRight, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, Copy, GraduationCap,
+  LoaderCircle, Pencil, RefreshCw, ShieldCheck, Sun, Users,
 } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -14,8 +14,8 @@ import type {
 } from '@/types'
 
 const SHIFTS = [
-  { value: 'morning', label: 'Mañana' },
-  { value: 'afternoon', label: 'Tarde' },
+  { value: 'morning', label: 'Turno mañana' },
+  { value: 'afternoon', label: 'Turno tarde' },
 ]
 
 const STATUS_ROWS: { key: 'present' | 'absent' | 'permission' | 'escape' | 'pending'; label: string }[] = [
@@ -40,6 +40,17 @@ function todayIso() {
 
 function currentShift() {
   return new Date().getHours() < 12 ? 'morning' : 'afternoon'
+}
+
+function greetingForNow() {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Buenos días'
+  if (hour < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+function greetingName(fullName?: string) {
+  return (fullName ?? '').trim().split(/\s+/)[0] ?? ''
 }
 
 function formatDate(value: string) {
@@ -289,6 +300,12 @@ export function DashboardHome({
         ? <p className="dashboard-empty">Aún no hay registros completos.</p>
         : <GradingGroups groups={completeGroups} showMissing={false} onOpen={openGrades} />)
 
+  const allExpanded = sortedAttendance.length > 0 && sortedAttendance.every(row => expandedSections.includes(row.section))
+
+  function toggleAllDetails() {
+    setExpandedSections(allExpanded ? [] : sortedAttendance.map(row => row.section))
+  }
+
   if (!isTeacher && !hasCoordination) {
     return <section className="content-section dashboard" aria-labelledby="dashboard-heading">
       <div className="empty-panel">
@@ -305,15 +322,16 @@ export function DashboardHome({
         <div className="dash-home-heading">
           <p className="section-kicker">Inicio</p>
           <h2 id="dashboard-heading">Resumen del día</h2>
-          {userName && <p className="dash-greeting">Hola, {userName}</p>}
+          {userName && <p className="dash-greeting">{greetingForNow()}, {greetingName(userName)}</p>}
         </div>
         <div className="dash-home-filters">
-          <div className="field">
-            <label htmlFor="dashboard-date">Fecha</label>
+          <div className="field dash-field">
+            <label className="sr-only" htmlFor="dashboard-date">Fecha</label>
             <input id="dashboard-date" type="date" value={date} max={todayIso()} onChange={event => setDate(event.target.value)} />
           </div>
-          <div className="field">
-            <label htmlFor="dashboard-shift">Turno</label>
+          <div className="field dash-field dash-field-shift">
+            <label className="sr-only" htmlFor="dashboard-shift">Turno</label>
+            <Sun aria-hidden="true" size={17} />
             <select id="dashboard-shift" value={shift} onChange={event => setShift(event.target.value)}>
               {SHIFTS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
@@ -324,19 +342,28 @@ export function DashboardHome({
       {isTeacher && <>
         <section className="dash-summary" aria-label="Indicadores del día">
           <div className="dash-stat">
-            <span className="dash-stat-label">Estudiantes</span>
-            <strong className="dash-stat-value">{studentsValue}</strong>
+            <span className="dash-stat-icon dash-stat-icon-blue"><Users aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Estudiantes</span>
+              <strong className="dash-stat-value">{studentsValue}</strong>
+            </div>
           </div>
           <div className="dash-stat">
-            <span className="dash-stat-label">Secciones con asistencia registrada</span>
-            <strong className="dash-stat-value">{sectionsValue}</strong>
+            <span className="dash-stat-icon dash-stat-icon-teal"><ClipboardCheck aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Secciones con asistencia registrada</span>
+              <strong className="dash-stat-value">{sectionsValue}</strong>
+            </div>
           </div>
           <div className="dash-stat">
-            <span className="dash-stat-label">Notas por ingresar</span>
-            <strong className="dash-stat-value">{notesValue}</strong>
-            {gradingData && pendingRows.length > 0 && <small className="dash-stat-detail">
-              en {pendingRows.length} {pendingRows.length === 1 ? 'registro' : 'registros'}
-            </small>}
+            <span className="dash-stat-icon dash-stat-icon-amber"><Pencil aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Notas por ingresar</span>
+              <strong className="dash-stat-value">{notesValue}</strong>
+              {gradingData && pendingRows.length > 0 && <small className="dash-stat-detail">
+                en {pendingRows.length} {pendingRows.length === 1 ? 'registro' : 'registros'}
+              </small>}
+            </div>
           </div>
         </section>
 
@@ -344,10 +371,15 @@ export function DashboardHome({
           <article className="dash-card dash-attendance-card" aria-labelledby="dash-attendance">
             <header className="dash-card-head">
               <span className="dashboard-icon"><ClipboardCheck aria-hidden="true" /></span>
-              <div>
-                <h3 id="dash-attendance">Asistencia</h3>
-                <p className="dash-card-sub">Jornada del turno seleccionado</p>
-              </div>
+              <h3 id="dash-attendance">Asistencia de hoy</h3>
+              {withStudents.length > 0 && <button
+                type="button"
+                className="dash-link-btn"
+                aria-expanded={allExpanded}
+                onClick={toggleAllDetails}
+              >
+                {allExpanded ? 'Ocultar detalle' : 'Ver detalle'}<ChevronRight aria-hidden="true" size={16} />
+              </button>}
             </header>
             {attendanceModule.state.status === 'loading' && <ModuleLoading label="Cargando asistencia…" />}
             {attendanceModule.state.status === 'error' && <ModuleError
@@ -355,107 +387,88 @@ export function DashboardHome({
               message={attendanceModule.state.message}
               onRetry={attendanceModule.retry}
             />}
-            {attendanceData && <>
-              {withStudents.length === 0
-                ? <p className="dashboard-empty">No hay secciones para este turno.</p>
-                : <>
-                  <ul className="dash-attendance-summary" aria-label="Resumen de asistencia">
-                    {STATUS_ROWS.map(row => <li key={row.key}>
-                      <span>{row.label}</span>
-                      <strong>{totalOf(attendanceData.gender_totals?.[row.key] ?? { male: 0, female: 0, unspecified: 0 })}</strong>
-                    </li>)}
-                  </ul>
-                  <div className="dash-table-wrap">
-                    <table className="dash-table dash-attendance-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Sección</th>
-                          <th scope="col">Estudiantes</th>
-                          <th scope="col">Estado</th>
-                          <th scope="col">Acción</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sortedAttendance.map(row => {
-                          const badge = attendanceBadge(row)
-                          const expanded = expandedSections.includes(row.section)
-                          const detailId = `attendance-detail-${row.section}`
-                          return <Fragment key={row.section}>
-                            <tr className="dash-attendance-row">
-                              <th scope="row">
-                                <span className="dash-row-title">{row.section_name}</span>
-                                <button
-                                  type="button"
-                                  className="dash-detail-toggle"
-                                  aria-expanded={expanded}
-                                  aria-controls={detailId}
-                                  onClick={() => toggleSection(row.section)}
-                                >
-                                  {expanded ? 'Ocultar detalle' : 'Ver detalle'}
-                                </button>
-                              </th>
-                              <td className="dash-col-students" data-label="Estudiantes">{row.total}</td>
-                              <td className="dash-col-status"><Badge variant={badge.variant}>{badge.label}</Badge></td>
-                              <td className="dash-col-action">
-                                <Button
-                                  className="dash-action-btn"
-                                  variant={row.registered ? 'outline' : 'default'}
-                                  disabled={!row.assignment || row.total === 0}
-                                  onClick={() => row.assignment && onOpenAttendance(row.assignment, date, shift)}
-                                >
-                                  {attendanceAction(row)}
-                                </Button>
-                              </td>
-                            </tr>
-                            {expanded && <tr className="dash-attendance-detail">
-                              <td colSpan={4} id={detailId}>
-                                <div className="dash-detail-body">
-                                  <p><strong>Materias:</strong> {row.subjects?.length ? row.subjects.join(' · ') : 'Sin materias'}</p>
-                                  <div className="dash-detail-scroll">
-                                    <table className="dash-detail-table">
-                                      <caption>Desglose por sexo · {row.section_name}</caption>
-                                      <thead>
-                                        <tr>
-                                          <th scope="col">Estado</th>
-                                          <th scope="col">Total</th>
-                                          <th scope="col">M</th>
-                                          <th scope="col">F</th>
-                                          <th scope="col">No especificado</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {STATUS_ROWS.map(status => {
-                                          const value = row.by_gender[status.key]
-                                          return <tr key={status.key}>
-                                            <th scope="row">{status.label}</th>
-                                            <td>{totalOf(value)}</td>
-                                            <td>{value.male}</td>
-                                            <td>{value.female}</td>
-                                            <td>{value.unspecified}</td>
-                                          </tr>
-                                        })}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>}
-                          </Fragment>
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </>}
-            </>}
+            {attendanceData && (withStudents.length === 0
+              ? <p className="dashboard-empty">No hay secciones para este turno.</p>
+              : <>
+                <ul className="dash-attendance-summary" aria-label="Resumen de asistencia">
+                  {STATUS_ROWS.map(row => <li key={row.key}>
+                    <strong>{totalOf(attendanceData.gender_totals?.[row.key] ?? { male: 0, female: 0, unspecified: 0 })}</strong>
+                    <span>{row.label}</span>
+                  </li>)}
+                </ul>
+                <ul className="dash-attendance-list">
+                  {sortedAttendance.map(row => {
+                    const badge = attendanceBadge(row)
+                    const expanded = expandedSections.includes(row.section)
+                    const detailId = `attendance-detail-${row.section}`
+                    return <li key={row.section} className="dash-attend-row">
+                      <button
+                        type="button"
+                        className={`dash-row-expand${expanded ? ' is-expanded' : ''}`}
+                        aria-expanded={expanded}
+                        aria-controls={detailId}
+                        aria-label={`Ver detalle de ${row.section_name}`}
+                        onClick={() => toggleSection(row.section)}
+                      >
+                        <ChevronDown aria-hidden="true" size={18} />
+                      </button>
+                      <div className="dash-attend-main">
+                        <strong className="dash-row-title">{row.section_name}</strong>
+                        <small className="dash-attend-count">{row.total} estudiantes</small>
+                      </div>
+                      <div className="dash-attend-side">
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                        <Button
+                          className="dash-action-btn"
+                          variant={row.registered ? 'outline' : 'default'}
+                          disabled={!row.assignment || row.total === 0}
+                          onClick={() => row.assignment && onOpenAttendance(row.assignment, date, shift)}
+                        >
+                          {attendanceAction(row)}
+                        </Button>
+                      </div>
+                      {expanded && <div className="dash-detail-body" id={detailId}>
+                        <p><strong>Materias:</strong> {row.subjects?.length ? row.subjects.join(' · ') : 'Sin materias'}</p>
+                        <div className="dash-detail-scroll">
+                          <table className="dash-detail-table">
+                            <caption>Desglose por sexo · {row.section_name}</caption>
+                            <thead>
+                              <tr>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Total</th>
+                                <th scope="col">M</th>
+                                <th scope="col">F</th>
+                                <th scope="col">No especificado</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {STATUS_ROWS.map(status => {
+                                const value = row.by_gender[status.key]
+                                return <tr key={status.key}>
+                                  <th scope="row">{status.label}</th>
+                                  <td>{totalOf(value)}</td>
+                                  <td>{value.male}</td>
+                                  <td>{value.female}</td>
+                                  <td>{value.unspecified}</td>
+                                </tr>
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>}
+                    </li>
+                  })}
+                </ul>
+              </>)}
           </article>
 
           <article className="dash-card dash-contents-card" aria-labelledby="dash-contents">
             <header className="dash-card-head">
               <span className="dashboard-icon"><BookOpen aria-hidden="true" /></span>
-              <div>
-                <h3 id="dash-contents">Contenidos en desarrollo</h3>
-                <p className="dash-card-sub">Tema actual y avance por sección</p>
-              </div>
+              <h3 id="dash-contents">Contenidos en desarrollo</h3>
+              <button type="button" className="dash-link-btn" onClick={() => onNavigate('contents')}>
+                Abrir contenidos <ArrowRight aria-hidden="true" size={16} />
+              </button>
             </header>
             {contentsModule.state.status === 'loading' && <ModuleLoading label="Cargando contenidos…" />}
             {contentsModule.state.status === 'error' && <ModuleError
@@ -466,22 +479,23 @@ export function DashboardHome({
             {contentsData && (contentsData.length === 0
               ? <p className="dashboard-empty">Aún no hay programas con contenidos.</p>
               : <ul className="dash-contents-list">
-                  {contentsData.map(plan => <li key={plan.plan} className="dash-content-plan">
-                    <p className="dash-content-plan-title">{plan.subject_name} · {plan.grade} · {plan.academic_year_name}</p>
+                  {contentsData.map(plan => <li key={plan.plan}>
                     <ul className="dash-content-sections">
-                      {plan.sections.map(section => <li key={section.assignment} className="dash-content-row">
-                        <strong className="dash-content-topic">{contentTopic(section)}</strong>
-                        <span className="dash-content-meta">
-                          {plan.subject_name} · {section.section_name} · {section.completed} de {section.total} contenidos
-                        </span>
-                        <Progress completed={section.completed} total={section.total} />
-                      </li>)}
+                      {plan.sections.map(section => {
+                        const topic = contentTopic(section)
+                        return <li key={section.assignment} className="dash-content-row">
+                          {section.in_progress.length > 0 && <strong className="dash-content-topic">{topic}</strong>}
+                          <div className="dash-content-line">
+                            <span className="dash-content-meta">{plan.subject_name} · {section.section_name}</span>
+                            <span className="dash-content-count">{section.completed} de {section.total}</span>
+                          </div>
+                          <Progress completed={section.completed} total={section.total} />
+                          {section.in_progress.length === 0 && <span className="dash-content-status">{topic}</span>}
+                        </li>
+                      })}
                     </ul>
                   </li>)}
                 </ul>)}
-            <Button variant="ghost" onClick={() => onNavigate('contents')}>
-              Abrir contenidos <ArrowRight aria-hidden="true" />
-            </Button>
           </article>
         </div>
 
@@ -489,10 +503,7 @@ export function DashboardHome({
           <article className="dash-card dash-grading-card" aria-labelledby="dash-grading">
             <header className="dash-card-head">
               <span className="dashboard-icon"><GraduationCap aria-hidden="true" /></span>
-              <div>
-                <h3 id="dash-grading">Calificaciones</h3>
-                <p className="dash-card-sub">Períodos abiertos con sus notas</p>
-              </div>
+              <h3 id="dash-grading">Calificaciones</h3>
             </header>
             {gradingModule.state.status === 'loading' && <ModuleLoading label="Cargando calificaciones…" />}
             {gradingModule.state.status === 'error' && <ModuleError
@@ -545,8 +556,9 @@ export function DashboardHome({
                 {gradingPanel}
               </div>
               {gradingTab === 'pending' && pendingFlat.length > PENDING_LIMIT && (
-                <Button variant="ghost" onClick={() => setShowAllPending(value => !value)}>
-                  {showAllPending ? 'Mostrar menos' : 'Ver todos'}
+                <Button variant="ghost" className="dash-all-link" onClick={() => setShowAllPending(value => !value)}>
+                  {showAllPending ? 'Mostrar menos' : 'Ver todos los pendientes'}
+                  {!showAllPending && <ArrowRight aria-hidden="true" />}
                 </Button>
               )}
             </>}
@@ -699,18 +711,25 @@ function GradingGroups({ groups, showMissing, actionLabel, onOpen }: {
       <ul className="dash-grading-list">
         {group.rows.map(row => {
           const missing = missingOf(row)
+          const canOpen = showMissing && missing > 0 && actionLabel
           return <li key={row.period} className="dash-grading-row">
             <div className="dash-grading-main">
-              <strong>{row.subject_name} · {row.period_name}</strong>
-              <span className="dash-grading-meta">
-                {row.captured} de {row.total} registradas
-                {showMissing && missing > 0 && <> · <strong className="dash-missing">Faltan {missing}</strong></>}
-              </span>
-              <Progress completed={row.captured} total={row.total} />
+              <strong>{row.subject_name}</strong>
+              <span className="dash-grading-meta">{row.period_name} · {row.captured} de {row.total}</span>
             </div>
-            {showMissing && missing > 0 && actionLabel && <Button variant="outline" onClick={() => onOpen(row)}>
-              {actionLabel}
-            </Button>}
+            <div className="dash-grading-side">
+              {showMissing && missing > 0
+                ? <span className="dash-missing-pill">Faltan {missing}</span>
+                : <span className="dash-ok-pill">Completo</span>}
+              {canOpen && <button
+                type="button"
+                className="dash-grade-open"
+                aria-label={`${actionLabel}: ${row.subject_name} · ${row.period_name}`}
+                onClick={() => onOpen(row)}
+              >
+                <ChevronRight aria-hidden="true" size={18} />
+              </button>}
+            </div>
           </li>
         })}
       </ul>

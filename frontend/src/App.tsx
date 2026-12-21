@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileText, History, Layers,
-  LayoutDashboard, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
-  PanelLeftClose, PanelLeftOpen, Settings, ShieldAlert, UserPlus, UserRound, Users, X,
+  BookOpen, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList,
+  FileText, History, Layers, LayoutDashboard, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon,
+  NotebookPen, PanelLeftClose, PanelLeftOpen, Settings, ShieldAlert, UserPlus, UserRound, Users, X,
   type LucideIcon,
 } from 'lucide-react'
 import { ContentPlanner } from '@/components/content-planner'
@@ -13,6 +13,10 @@ import { TeacherHome } from '@/components/teacher-home'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import type { Role, SessionUser } from '@/types'
+
+function initialsOf(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('') || 'TA'
+}
 
 const ROLE_LABELS: Record<Role, string> = {
   director: 'Dirección',
@@ -45,7 +49,7 @@ type View =
   | 'admin-report-templates'
   | 'admin-reports'
 
-type NavGroup = 'teaching' | 'admin'
+type NavGroup = 'teaching' | 'followup' | 'admin'
 
 type NavItem = {
   view: View
@@ -132,11 +136,12 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'teacher-grades', label: 'Notas', short: 'Notas', icon: NotebookPen, group: 'teaching' },
     { view: 'teacher-reports', label: 'Reportes', short: 'Reportes', icon: FileText, group: 'teaching' },
     { view: 'contents', label: 'Contenidos', short: 'Contenidos', icon: BookOpen, group: 'teaching' },
-    { view: 'journal', label: 'Diario reflexivo', short: 'Diario', icon: NotebookPen, group: 'teaching' },
-    { view: 'anecdotal', label: 'Anecdótico', short: 'Anec.', icon: FileText, group: 'teaching' },
-    { view: 'conduct', label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'teaching' },
-    { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'teaching' },
-    { view: 'teacher-profile', label: 'Mi perfil', short: 'Perfil', icon: UserRound, group: 'teaching' },
+  ] : []
+  const followUpItems: NavItem[] = isTeacher ? [
+    { view: 'journal', label: 'Diario reflexivo', short: 'Diario', icon: NotebookPen, group: 'followup' },
+    { view: 'anecdotal', label: 'Anecdótico', short: 'Anec.', icon: FileText, group: 'followup' },
+    { view: 'conduct', label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'followup' },
+    { view: 'tasks', label: 'Tareas personales', short: 'Tareas', icon: ListTodo, group: 'followup' },
   ] : []
 
   const allAdminItems: NavItem[] = [
@@ -162,6 +167,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
   const allItems: NavItem[] = [
     { view: 'dashboard', label: 'Inicio', short: 'Inicio', icon: LayoutDashboard },
     ...teachingItems,
+    ...followUpItems,
     ...adminItems,
   ]
   const find = (candidate: View) => allItems.find(item => item.view === candidate)
@@ -289,6 +295,15 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
         <aside className="app-sidebar" aria-label="Panel de módulos">
           <div className="sidebar-brand">
             <img className="brand-logo" src="/brand/brand/logo-horizontal-light.svg" alt="TeacherApp" height={30} />
+            <button
+              type="button"
+              className="sidebar-collapse"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
+              aria-expanded={!collapsed}
+            >
+              {collapsed ? <PanelLeftOpen aria-hidden="true" size={18} /> : <PanelLeftClose aria-hidden="true" size={18} />}
+            </button>
           </div>
           <nav className="sidebar-nav" aria-label="Módulos">
             {navButton(find('dashboard') as NavItem)}
@@ -296,29 +311,34 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <p className="sidebar-section-title">Docencia</p>
               {teachingItems.map(navButton)}
             </div>}
+            {followUpItems.length > 0 && <div className="sidebar-section">
+              <p className="sidebar-section-title">Seguimiento</p>
+              {followUpItems.map(navButton)}
+            </div>}
             {adminItems.length > 0 && <div className="sidebar-section">
               <p className="sidebar-section-title">Administración académica</p>
               {adminItems.map(navButton)}
             </div>}
           </nav>
           <div className="sidebar-footer">
-            <div className="sidebar-user">
-              <strong>{user.full_name}</strong>
-              <span>{user.roles.map(role => ROLE_LABELS[role]).join(' · ')}</span>
-            </div>
-            <Button variant="outline" className="sidebar-logout" onClick={handleLogout} disabled={leaving} aria-label="Cerrar sesión">
-              <LogOut aria-hidden="true" /><span className="sidebar-label">{leaving ? 'Saliendo…' : 'Cerrar sesión'}</span>
-            </Button>
-            <button
-              type="button"
-              className="sidebar-toggle"
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
-              aria-expanded={!collapsed}
-            >
-              {collapsed ? <PanelLeftOpen aria-hidden="true" size={20} /> : <PanelLeftClose aria-hidden="true" size={20} />}
-              <span className="sidebar-label">{collapsed ? 'Expandir' : 'Contraer'}</span>
-            </button>
+            <details className="sidebar-account">
+              <summary className="sidebar-profile">
+                <span className="sidebar-avatar" aria-hidden="true">{initialsOf(user.full_name)}</span>
+                <span className="sidebar-profile-text sidebar-label">
+                  <strong>{user.full_name}</strong>
+                  <span>{user.roles.map(role => ROLE_LABELS[role]).join(' · ')}</span>
+                </span>
+                <ChevronDown aria-hidden="true" size={18} className="sidebar-profile-chevron" />
+              </summary>
+              <div className="sidebar-account-menu">
+                {isTeacher && <button type="button" className="sidebar-account-item" onClick={() => navigate('teacher-profile')}>
+                  <UserRound aria-hidden="true" size={18} /><span>Mi perfil</span>
+                </button>}
+                <button type="button" className="sidebar-account-item" onClick={() => void handleLogout()} disabled={leaving}>
+                  <LogOut aria-hidden="true" size={18} /><span>{leaving ? 'Saliendo…' : 'Cerrar sesión'}</span>
+                </button>
+              </div>
+            </details>
           </div>
         </aside>
 
@@ -442,16 +462,32 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <h3>Docencia</h3>
               {teachingItems.map(drawerItem)}
             </section>}
+            {followUpItems.length > 0 && <section className="mobile-drawer-section">
+              <h3>Seguimiento</h3>
+              {followUpItems.map(drawerItem)}
+            </section>}
             {adminItems.length > 0 && <section className="mobile-drawer-section">
               <h3>Administración académica</h3>
               {adminItems.map(drawerItem)}
             </section>}
           </nav>
           <footer className="mobile-drawer-footer">
-            <div className="sidebar-user">
-              <strong>{user.full_name}</strong>
-              <span>{user.roles.map(role => ROLE_LABELS[role]).join(' · ')}</span>
-            </div>
+            {isTeacher
+              ? <button type="button" className="sidebar-profile mobile-drawer-profile" aria-label="Mi perfil" onClick={() => navigate('teacher-profile')}>
+                  <span className="sidebar-avatar" aria-hidden="true">{initialsOf(user.full_name)}</span>
+                  <span className="sidebar-profile-text">
+                    <strong>{user.full_name}</strong>
+                    <span>{user.roles.map(role => ROLE_LABELS[role]).join(' · ')}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" size={18} />
+                </button>
+              : <div className="sidebar-profile mobile-drawer-profile">
+                  <span className="sidebar-avatar" aria-hidden="true">{initialsOf(user.full_name)}</span>
+                  <span className="sidebar-profile-text">
+                    <strong>{user.full_name}</strong>
+                    <span>{user.roles.map(role => ROLE_LABELS[role]).join(' · ')}</span>
+                  </span>
+                </div>}
             <Button variant="outline" onClick={handleLogout} disabled={leaving} aria-label="Cerrar sesión">
               <LogOut aria-hidden="true" /><span>{leaving ? 'Saliendo…' : 'Cerrar sesión'}</span>
             </Button>

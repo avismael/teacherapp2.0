@@ -142,7 +142,7 @@ describe('Inicio del docente', () => {
     const { onOpenAttendance } = renderDashboard()
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Resumen del día' })).toBeInTheDocument()
-    expect(screen.getByText('Hola, Fernanda Díaz')).toBeInTheDocument()
+    expect(screen.getByText(/Buenas (días|tardes|noches), Fernanda/)).toBeInTheDocument()
     expect(screen.getByLabelText('Fecha')).toBeInTheDocument()
     expect(screen.getByLabelText('Turno')).toBeInTheDocument()
 
@@ -153,15 +153,15 @@ describe('Inicio del docente', () => {
     expect(within(summary).getByText('18')).toBeInTheDocument()
     expect(within(summary).getByText('en 7 registros')).toBeInTheDocument()
 
-    const rows = await screen.findAllByRole('row')
-    const sectionRows = rows.filter(row => row.classList.contains('dash-attendance-row'))
+    const attendanceCard = await screen.findByRole('article', { name: 'Asistencia de hoy' })
+    const sectionRows = Array.from(attendanceCard.querySelectorAll('.dash-attend-row'))
     expect(sectionRows.map(row => row.textContent)).toEqual([
       expect.stringContaining('1.º A'),
       expect.stringContaining('1.º Demo móvil'),
       expect.stringContaining('2.º A'),
     ])
-    expect(within(sectionRows[0]).getByText('Sin registrar')).toBeInTheDocument()
-    const action = within(sectionRows[0]).getByRole('button', { name: 'Tomar asistencia' })
+    expect(within(sectionRows[0] as HTMLElement).getByText('Sin registrar')).toBeInTheDocument()
+    const action = within(sectionRows[0] as HTMLElement).getByRole('button', { name: 'Tomar asistencia' })
     const user = userEvent.setup()
     await user.click(action)
     expect(onOpenAttendance).toHaveBeenCalledTimes(1)
@@ -192,20 +192,21 @@ describe('Inicio del docente', () => {
       ],
     })
     renderDashboard()
-    await screen.findByText('2 de 3')
+    await within(screen.getByRole('region', { name: 'Indicadores del día' })).findByText('2 de 3')
 
-    const rows = (await screen.findAllByRole('row')).filter(row => row.classList.contains('dash-attendance-row'))
-    expect(rows.map(row => row.querySelector('th')?.textContent)).toEqual([
-      expect.stringContaining('1.º Demo móvil'),
-      expect.stringContaining('1.º A'),
-      expect.stringContaining('2.º A'),
+    const attendanceCard = await screen.findByRole('article', { name: 'Asistencia de hoy' })
+    const rows = Array.from(attendanceCard.querySelectorAll('.dash-attend-row'))
+    expect(rows.map(row => row.querySelector('.dash-row-title')?.textContent)).toEqual([
+      '1.º Demo móvil',
+      '1.º A',
+      '2.º A',
     ])
-    expect(within(rows[0]).getByRole('button', { name: 'Tomar asistencia' })).toBeInTheDocument()
-    expect(within(rows[1]).getByRole('button', { name: 'Continuar' })).toBeInTheDocument()
-    expect(within(rows[2]).getByRole('button', { name: 'Ver registro' })).toBeInTheDocument()
+    expect(within(rows[0] as HTMLElement).getByRole('button', { name: 'Tomar asistencia' })).toBeInTheDocument()
+    expect(within(rows[1] as HTMLElement).getByRole('button', { name: 'Continuar' })).toBeInTheDocument()
+    expect(within(rows[2] as HTMLElement).getByRole('button', { name: 'Ver registro' })).toBeInTheDocument()
 
     const user = userEvent.setup()
-    const toggle = within(rows[1]).getByRole('button', { name: 'Ver detalle' })
+    const toggle = within(rows[1] as HTMLElement).getByRole('button', { name: 'Ver detalle de 1.º A' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await user.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
@@ -213,7 +214,7 @@ describe('Inicio del docente', () => {
     expect(detail?.textContent).toContain('Matemática')
     expect(detail?.textContent).toContain('Desglose por sexo')
     expect(detail?.textContent).toContain('No especificado')
-    await user.click(screen.getByRole('button', { name: 'Ocultar detalle' }))
+    await user.click(toggle)
     expect(screen.queryByText('Desglose por sexo')).not.toBeInTheDocument()
   })
 
@@ -238,7 +239,7 @@ describe('Inicio del docente', () => {
   it('al cambiar fecha y turno solo recarga asistencia y descarta respuestas viejas', async () => {
     const fetch = mockTeacherFetch()
     renderDashboard()
-    await screen.findByText('0 de 3')
+    await within(screen.getByRole('region', { name: 'Indicadores del día' })).findByText('0 de 3')
     const callsBefore = fetch.mock.calls.map(call => String(call[0]))
     expect(callsBefore.filter(url => url.includes('only=attendance'))).toHaveLength(1)
     expect(callsBefore.filter(url => url.includes('only=contents'))).toHaveLength(1)
@@ -258,7 +259,7 @@ describe('Inicio del docente', () => {
   it('abre la asistencia con la fecha y el turno activos', async () => {
     mockTeacherFetch()
     const { onOpenAttendance } = renderDashboard()
-    await screen.findByText('0 de 3')
+    await within(screen.getByRole('region', { name: 'Indicadores del día' })).findByText('0 de 3')
     const user = userEvent.setup()
     await user.selectOptions(screen.getByLabelText('Turno'), 'afternoon')
     const dateInput = screen.getByLabelText('Fecha')
@@ -321,30 +322,30 @@ describe('Inicio del docente', () => {
     expect(screen.getByRole('tab', { name: 'Completos (3)' })).toBeInTheDocument()
 
     const groupOne = screen.getByRole('region', { name: '1.º A' })
-    expect(within(groupOne).getByText('Ciencias Naturales · Trimestre 1')).toBeInTheDocument()
-    expect(within(groupOne).getByText(/17 de 24 registradas/)).toBeInTheDocument()
+    expect(within(groupOne).getByText('Ciencias Naturales')).toBeInTheDocument()
+    expect(within(groupOne).getByText('Trimestre 1 · 17 de 24')).toBeInTheDocument()
     expect(within(groupOne).getByText('Faltan 7')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Ingresar notas' })).toHaveLength(5)
-    expect(screen.queryByText('Lengua · Trimestre 2')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Ingresar notas/ })).toHaveLength(5)
+    expect(screen.queryByText('Trimestre 1 · 3 de 4')).not.toBeInTheDocument()
 
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Ver todos' }))
-    expect(screen.getAllByRole('button', { name: 'Ingresar notas' })).toHaveLength(7)
-    expect(screen.getByText('Lengua · Trimestre 2')).toBeInTheDocument()
-    expect(screen.getByText('Ciencias Sociales · Trimestre 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Ver todos los pendientes/ }))
+    expect(screen.getAllByRole('button', { name: /^Ingresar notas/ })).toHaveLength(7)
+    expect(screen.getByText('Trimestre 1 · 3 de 4')).toBeInTheDocument()
+    expect(screen.getAllByText('Trimestre 2 · 23 de 24')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Mostrar menos' }))
-    expect(screen.getAllByRole('button', { name: 'Ingresar notas' })).toHaveLength(5)
+    expect(screen.getAllByRole('button', { name: /^Ingresar notas/ })).toHaveLength(5)
     expect(screen.getByRole('tab', { name: 'Pendientes (7)' })).toHaveAttribute('aria-selected', 'true')
 
-    const cienciasRow = within(groupOne).getByText('Ciencias Naturales · Trimestre 1').closest('li')!
-    await user.click(within(cienciasRow).getByRole('button', { name: 'Ingresar notas' }))
+    const cienciasRow = within(groupOne).getByText('Ciencias Naturales').closest('li')!
+    await user.click(within(cienciasRow).getByRole('button', { name: /^Ingresar notas/ }))
     expect(onOpenGrades).toHaveBeenCalledWith(101, 1)
 
     await user.click(screen.getByRole('tab', { name: 'Completos (3)' }))
-    expect(screen.getByText('Ciencias Naturales · Trimestre 2')).toBeInTheDocument()
-    expect(screen.getByText(/6 de 6 registradas/)).toBeInTheDocument()
-    expect(screen.getByText(/48 de 48 registradas/)).toBeInTheDocument()
-    expect(screen.getAllByText(/registradas/).length).toBe(3)
+    expect(screen.getByText('Trimestre 2 · 6 de 6')).toBeInTheDocument()
+    expect(screen.getByText('Trimestre 1 · 48 de 48')).toBeInTheDocument()
+    expect(screen.getAllByText('Completo')).toHaveLength(3)
+    expect(screen.queryByText(/Faltan/)).not.toBeInTheDocument()
   })
 
   it('sin pendientes avisa que todas las notas están registradas y deja abrir Completos', async () => {
@@ -359,17 +360,20 @@ describe('Inicio del docente', () => {
     expect(screen.getByText('Todas las notas están registradas')).toBeInTheDocument()
     const user = userEvent.setup()
     await user.click(screen.getByRole('tab', { name: 'Completos (3)' }))
-    expect(screen.getByText('Ciencias Naturales · Trimestre 2')).toBeInTheDocument()
+    expect(screen.getByText('Trimestre 2 · 6 de 6')).toBeInTheDocument()
   })
 
   it('contenidos muestra el tema actual, Sin iniciar y abre contenidos', async () => {
     mockTeacherFetch()
     const { onNavigate } = renderDashboard()
-    expect(await screen.findByText('Operadores lógicos y relacionales')).toBeInTheDocument()
-    expect(screen.getByText('Matemática · 1.º A · 2 de 3 contenidos')).toBeInTheDocument()
-    expect(screen.getByText('Sin iniciar')).toBeInTheDocument()
-    expect(screen.getByText('Matemática · 3.º B · 0 de 3 contenidos')).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: /Abrir contenidos/ }))
+    const card = await screen.findByRole('article', { name: 'Contenidos en desarrollo' })
+    expect(await within(card).findByText('Operadores lógicos y relacionales')).toBeInTheDocument()
+    expect(within(card).getByText('Matemática · 1.º A')).toBeInTheDocument()
+    expect(within(card).getByText('2 de 3')).toBeInTheDocument()
+    expect(within(card).getByText('Sin iniciar')).toBeInTheDocument()
+    expect(within(card).getByText('Matemática · 3.º B')).toBeInTheDocument()
+    expect(within(card).getByText('0 de 3')).toBeInTheDocument()
+    await userEvent.setup().click(within(card).getByRole('button', { name: /Abrir contenidos/ }))
     expect(onNavigate).toHaveBeenCalledWith('contents')
   })
 
