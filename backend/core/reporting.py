@@ -407,10 +407,72 @@ def notes_report(*, section=None, assignment=None, enrollment_id=None):
             data["students"] = [
                 item for item in data["students"] if item["enrollment"] == enrollment_id
             ]
+            data.update(_student_subject_rows(section, enrollment_id, rule))
         data["rule_version"] = rule.version
         data["passing_grade"] = str(rule.passing_grade)
     data["generated_at"] = timezone.now().isoformat()
     return data
+
+
+def _student_subject_rows(section, enrollment_id, rule):
+    """Filas por asignatura del estudiante: períodos como columnas y PF al cierre."""
+    from core.api import build_assignment_report
+    from core.models import Enrollment, Subject
+
+    enrollment = Enrollment.objects.select_related("student").filter(pk=enrollment_id).first()
+    rows = []
+    approved = 0
+    pending = False
+    assignments = (
+        section.assignments.select_related("subject")
+        .filter(subject__kind=Subject.KIND_REGULAR)
+        .order_by("subject__name")
+    )
+    for assignment in assignments:
+        report = build_assignment_report(assignment, rule)
+        student = next(
+            (item for item in report["students"] if item["enrollment"] == enrollment_id),
+            None,
+        )
+        period_names = {item["id"]: item["name"] for item in report["periods"]}
+        periods = [
+            {"name": period_names.get(period["period_id"], ""), "total": period["total"]}
+            for period in (student["periods"] if student else [])
+        ]
+        final = student["final"] if student else None
+        passed = student["passed"] if student else None
+        if final is None:
+            pending = True
+        elif passed:
+            approved += 1
+        rows.append(
+            {
+                "id": assignment.pk,
+                "subject_name": assignment.subject.name,
+                "group": f"{section.grade} {section.name}".strip(),
+                "periods": periods,
+                "final": final,
+                "passed": passed,
+            }
+        )
+    total = len(rows)
+    return {
+        "student": {
+            "student_name": enrollment.student.full_name if enrollment else "",
+            "student_nie": enrollment.student.nie if enrollment else "",
+            "group": f"{section.grade} {section.name}".strip(),
+        },
+        "subject_rows": rows,
+        "cycle": {
+            "result": (
+                "PENDIENTE"
+                if pending or total == 0
+                else ("APROBADO" if approved == total else "REPROBADO")
+            ),
+            "approved": approved,
+            "total": total,
+        },
+    }
 
 
 def _title(report):
@@ -568,6 +630,34 @@ def _markdown_notes(report):
         return lines
 
     assignments = report.get("assignments", [])
+    if report["kind"] == "notes_individual" and report.get("subject_rows"):
+        student = report.get("student") or {}
+        names = []
+        for row in report["subject_rows"]:
+            for item in row.get("periods", []):
+                if item["name"] and item["name"] not in names:
+                    names.append(item["name"])
+        lines = [
+            f"## {student.get('student_name', '')} · NIE {student.get('student_nie', '')}",
+            "| Asignatura | " + " | ".join(names) + " | PF |",
+            "|" + "---|" * (len(names) + 2),
+        ]
+        for row in report["subject_rows"]:
+            by_name = {item["name"]: item.get("total") for item in row.get("periods", [])}
+            lines.append(
+                f"| {row['subject_name']} | "
+                + " | ".join(
+                    "0.00" if by_name.get(name) is None else str(by_name[name]) for name in names
+                )
+                + f" | {row['final'] if row['final'] is not None else '—'} |"
+            )
+        cycle = report.get("cycle") or {}
+        lines.append("")
+        lines.append(
+            f"Resultado de ciclo: {cycle.get('result', 'PENDIENTE')} · "
+            f"Materias aprobadas: {cycle.get('approved', 0)}/{cycle.get('total', 0)}"
+        )
+        return lines
     if report["kind"] == "notes_individual":
         student = report["students"][0] if report["students"] else None
         if not student:
@@ -593,6 +683,20 @@ def _markdown_notes(report):
             + " | ".join("—" if value is None else str(value) for value in values)
             + f" | {state} |"
         )
+    for mod in report.get("modular_assignments", []):
+        modules = mod["modules"]
+        lines.append("")
+        lines.append(f"### {mod['subject_name']} (módulos)")
+        lines.append("| NIE | Estudiante | " + " | ".join(m["name"] for m in modules) + " |")
+        lines.append("|" + "---|" * (len(modules) + 2))
+        for student in report["students"]:
+            student_modules = student.get("modules", {}).get(str(mod["id"]), {})
+            values = [student_modules.get(str(m["id"])) for m in modules]
+            lines.append(
+                f"| {student['student_nie']} | {student['student_name']} | "
+                + " | ".join("—" if v is None else str(v) for v in values)
+                + " |"
+            )
     return lines
 
 
@@ -644,6 +748,27 @@ def _markdown_attendance_details(report):
 
 
 def _notes_rows(report):
+    if report.get("subject_rows"):
+        names = []
+        for row in report["subject_rows"]:
+            for item in row.get("periods", []):
+                if item["name"] and item["name"] not in names:
+                    names.append(item["name"])
+        headers = ["Asignatura", *names, "PF"]
+        rows = []
+        for row in report["subject_rows"]:
+            by_name = {item["name"]: item.get("total") for item in row.get("periods", [])}
+            rows.append(
+                [
+                    row["subject_name"],
+                    *[
+                        by_name.get(name) if by_name.get(name) is not None else Decimal("0.00")
+                        for name in names
+                    ],
+                    row["final"],
+                ]
+            )
+        return headers, rows
     if "periods" in report:
         if report["kind"] == "notes_individual":
             student = report["students"][0] if report["students"] else None
@@ -704,6 +829,31 @@ def _notes_rows(report):
         state = "Pendiente" if any(value is None for value in values) else "Con notas"
         rows.append([student["student_nie"], student["student_name"], *values, state])
     return headers, rows
+
+
+def _modular_blocks(report):
+    """Bloques modulares de un informe de sección: una tabla por materia modular."""
+    blocks = []
+    for mod in report.get("modular_assignments", []):
+        modules = mod["modules"]
+        rows = []
+        for student in report["students"]:
+            student_modules = student.get("modules", {}).get(str(mod["id"]), {})
+            rows.append(
+                [
+                    student["student_nie"],
+                    student["student_name"],
+                    *[student_modules.get(str(m["id"])) for m in modules],
+                ]
+            )
+        blocks.append(
+            {
+                "subject_name": mod["subject_name"],
+                "modules": modules,
+                "rows": rows,
+            }
+        )
+    return blocks
 
 
 def _attendance_rows(report):
@@ -845,6 +995,15 @@ def export_xlsx(report, config):
     data_sheet.auto_filter.ref = data_sheet.dimensions
     for column in data_sheet.columns:
         data_sheet.column_dimensions[get_column_letter(column[0].column)].width = 18
+    blocks = _modular_blocks(report)
+    if blocks:
+        modular_sheet = workbook.create_sheet("Módulos")
+        for block in blocks:
+            modular_sheet.append([block["subject_name"]])
+            modular_sheet.append(["NIE", "Estudiante", *[m["name"] for m in block["modules"]]])
+            for row in block["rows"]:
+                modular_sheet.append(["" if v is None else v for v in row])
+            modular_sheet.append([])
     stream = io.BytesIO()
     workbook.save(stream)
     return stream.getvalue()
@@ -1261,9 +1420,22 @@ def export_section_pdf(report, config, buffer):
     frames.append(sub)
     frames.append(Spacer(1, 8))
 
+    subject_counts = {}
+    for assignment in assignments:
+        subject_counts[assignment["subject_name"]] = (
+            subject_counts.get(assignment["subject_name"], 0) + 1
+        )
+    labels = {
+        assignment["id"]: (
+            f"{assignment['subject_name']} ({assignment['id']})"
+            if subject_counts[assignment["subject_name"]] > 1
+            else assignment["subject_name"]
+        )
+        for assignment in assignments
+    }
     header_row = (
         [Paragraph("NIE", styles["head"]), Paragraph("Estudiante", styles["head"])]
-        + [Paragraph(a["subject_name"], styles["head"]) for a in assignments]
+        + [Paragraph(labels[a["id"]], styles["head"]) for a in assignments]
         + [Paragraph("Estado", styles["head"])]
     )
     rows = [header_row]
@@ -1322,6 +1494,56 @@ def export_section_pdf(report, config, buffer):
         TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)])
     )
     frames.append(legend)
+
+    modular_assignments = report.get("modular_assignments", [])
+    if modular_assignments:
+        frames.append(Paragraph("Módulos", styles["h2"]))
+        for mod in modular_assignments:
+            modules = mod["modules"]
+            mod_rows = [
+                [Paragraph("NIE", styles["head"]), Paragraph("Estudiante", styles["head"])]
+                + [Paragraph(m["name"], styles["head"]) for m in modules]
+            ]
+            for student in students:
+                student_modules = student.get("modules", {}).get(str(mod["id"]), {})
+                row = [
+                    Paragraph(str(student["student_nie"]), styles["cell"]),
+                    Paragraph(student["student_name"], styles["cell_bold"]),
+                ]
+                for m in modules:
+                    value = student_modules.get(str(m["id"]))
+                    if value is None:
+                        row.append(Paragraph("—", styles["cell"]))
+                    elif float(value) < passing:
+                        row.append(Paragraph(f"• {float(value):.2f}", styles["cell_low"]))
+                    else:
+                        row.append(Paragraph(f"{float(value):.2f}", styles["cell"]))
+                mod_rows.append(row)
+            mod_widths = [19 * mm, 45 * mm] + [max(18 * mm, 78 * mm / max(len(modules), 1))] * len(
+                modules
+            )
+            mod_table = Table(mod_rows, colWidths=mod_widths, repeatRows=1)
+            mod_table.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+                        (
+                            "ROWBACKGROUNDS",
+                            (0, 1),
+                            (-1, -1),
+                            [colors.white, colors.HexColor("#F2F6FA")],
+                        ),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("TOPPADDING", (0, 0), (-1, -1), 5),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                    ]
+                )
+            )
+            frames.append(Paragraph(f"<b>{mod['subject_name']}</b>", styles["cell_bold"]))
+            frames.append(mod_table)
+            frames.append(Spacer(1, 6))
 
     frames.append(Paragraph("Promedios por asignatura", styles["h2"]))
     averages, zero_notes = [], []
@@ -1453,6 +1675,305 @@ def _student_subtitle(student):
         f"<b>{student.get('student_name', '')}</b> &nbsp;|&nbsp; "
         f"NIE {student.get('student_nie', '')}"
     )
+
+
+def export_student_pdf(report, config, buffer):
+    """Boleta consolidada del estudiante: asignaturas en filas y períodos en columnas."""
+    config = normalize_template_config(config)
+    institution = config["institution_name"]
+    section = report.get("section") or {}
+    year = section.get("academic_year_name", "")
+    student = report.get("student") or {}
+    cycle = report.get("cycle") or {}
+    rows_data = report.get("subject_rows") or []
+    passing = float(report.get("passing_grade") or 6)
+    issued = (report.get("generated_at") or "")[:10]
+    issued = "/".join(reversed(issued.split("-"))) if issued else ""
+    period_names = []
+    for row in rows_data:
+        for item in row.get("periods", []):
+            if item["name"] and item["name"] not in period_names:
+                period_names.append(item["name"])
+
+    styles = {
+        "kicker": ParagraphStyle(
+            "k", fontName=SANS_BOLD, fontSize=7.5, leading=9, textColor=colors.HexColor("#2F6FB5")
+        ),
+        "institution": ParagraphStyle(
+            "i", fontName=SANS_BOLD, fontSize=13, leading=15, textColor=NAVY
+        ),
+        "year_label": ParagraphStyle(
+            "yl",
+            fontName=SANS,
+            fontSize=7,
+            leading=8,
+            textColor=colors.HexColor("#5B6B7C"),
+            alignment=TA_RIGHT,
+        ),
+        "year": ParagraphStyle(
+            "y", fontName=SANS_BOLD, fontSize=17, leading=19, textColor=NAVY, alignment=TA_RIGHT
+        ),
+        "label": ParagraphStyle(
+            "lb", fontName=SANS_BOLD, fontSize=6.5, leading=8, textColor=colors.HexColor("#7B8794")
+        ),
+        "student_name": ParagraphStyle(
+            "sn", fontName=SANS_BOLD, fontSize=13, leading=15, textColor=colors.HexColor("#1F2937")
+        ),
+        "student_nie": ParagraphStyle(
+            "nie",
+            fontName=SANS_BOLD,
+            fontSize=15,
+            leading=18,
+            textColor=colors.HexColor("#3730A3"),
+            alignment=TA_RIGHT,
+        ),
+        "head_right": ParagraphStyle(
+            "hr",
+            fontName=SANS_BOLD,
+            fontSize=6.5,
+            leading=8,
+            textColor=colors.HexColor("#7B8794"),
+            alignment=TA_RIGHT,
+        ),
+        "head": ParagraphStyle(
+            "h",
+            fontName=SANS_BOLD,
+            fontSize=7.5,
+            leading=9,
+            textColor=colors.white,
+            alignment=TA_CENTER,
+        ),
+        "head_left": ParagraphStyle(
+            "hl", fontName=SANS_BOLD, fontSize=7.5, leading=9, textColor=colors.white
+        ),
+        "subject": ParagraphStyle(
+            "sj", fontName=SANS_BOLD, fontSize=10, leading=12, textColor=colors.HexColor("#1F2937")
+        ),
+        "subject_sub": ParagraphStyle(
+            "ss", fontName=SANS, fontSize=7, leading=9, textColor=colors.HexColor("#7B8794")
+        ),
+        "num": ParagraphStyle(
+            "num",
+            fontName=SANS,
+            fontSize=10,
+            leading=12,
+            textColor=colors.HexColor("#1F2937"),
+            alignment=TA_CENTER,
+        ),
+        "final_ok": ParagraphStyle(
+            "fo",
+            fontName=SANS_BOLD,
+            fontSize=10,
+            leading=12,
+            textColor=colors.HexColor("#1F8A4C"),
+            alignment=TA_CENTER,
+        ),
+        "final_low": ParagraphStyle(
+            "fl", fontName=SANS_BOLD, fontSize=10, leading=12, textColor=AMBER, alignment=TA_CENTER
+        ),
+        "final_none": ParagraphStyle(
+            "fn",
+            fontName=SANS,
+            fontSize=10,
+            leading=12,
+            textColor=colors.HexColor("#9AA5B1"),
+            alignment=TA_CENTER,
+        ),
+        "cycle_label": ParagraphStyle(
+            "cl", fontName=SANS_BOLD, fontSize=6.5, leading=8, textColor=colors.HexColor("#7B8794")
+        ),
+        "cycle_value": ParagraphStyle(
+            "cv", fontName=SANS_BOLD, fontSize=16, leading=19, textColor=colors.HexColor("#1F8A4C")
+        ),
+        "cycle_low": ParagraphStyle(
+            "cw", fontName=SANS_BOLD, fontSize=16, leading=19, textColor=AMBER
+        ),
+        "cycle_pending": ParagraphStyle(
+            "cp", fontName=SANS_BOLD, fontSize=16, leading=19, textColor=colors.HexColor("#5B6B7C")
+        ),
+        "cycle_right": ParagraphStyle(
+            "cr",
+            fontName=SANS_BOLD,
+            fontSize=14,
+            leading=17,
+            textColor=colors.HexColor("#1F2937"),
+            alignment=TA_RIGHT,
+        ),
+        "note": ParagraphStyle(
+            "n", fontName=SANS, fontSize=7.5, leading=10, textColor=colors.HexColor("#5B6B7C")
+        ),
+    }
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=16 * mm,
+        rightMargin=16 * mm,
+        topMargin=13 * mm,
+        bottomMargin=18 * mm,
+    )
+    story = []
+    logo = institution_logo_path()
+    header = Table(
+        [
+            [
+                Image(logo, width=20 * mm, height=20 * mm) if logo else "",
+                [
+                    Paragraph(institution, styles["institution"]),
+                    Paragraph("REGISTRO ACADÉMICO", styles["kicker"]),
+                ],
+                [Paragraph("AÑO LECTIVO", styles["year_label"]), Paragraph(year, styles["year"])],
+            ]
+        ],
+        colWidths=[24 * mm, 108 * mm, 42 * mm],
+    )
+    header.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+    story += [header, Spacer(1, 3), _tricolor_rule(), Spacer(1, 8)]
+
+    card = Table(
+        [
+            [
+                [
+                    Paragraph("NOMBRE COMPLETO DEL ESTUDIANTE", styles["label"]),
+                    Paragraph(student.get("student_name", "") or "—", styles["student_name"]),
+                ],
+                [
+                    Paragraph("NÚMERO DE IDENTIFICACIÓN (NIE)", styles["head_right"]),
+                    Paragraph(student.get("student_nie", "") or "—", styles["student_nie"]),
+                ],
+            ]
+        ],
+        colWidths=[112 * mm, 66 * mm],
+    )
+    card.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F7F9FC")),
+                ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D7DEE7")),
+                ("ROUNDEDCORNERS", [4]),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]
+        )
+    )
+    story += [card, Spacer(1, 10)]
+
+    count = len(period_names)
+    header_cells = [Paragraph("ASIGNATURA", styles["head_left"])]
+    header_cells += [Paragraph(name, styles["head"]) for name in period_names]
+    header_cells += [Paragraph("FINAL", styles["head"])]
+    table_rows = [header_cells]
+    for row in rows_data:
+        cells = [
+            [
+                Paragraph(row["subject_name"], styles["subject"]),
+                Paragraph(f"Grupo: {row.get('group', '')}", styles["subject_sub"])
+                if row.get("group")
+                else "",
+            ]
+        ]
+        by_name = {item["name"]: item.get("total") for item in row.get("periods", [])}
+        for name in period_names:
+            value = by_name.get(name)
+            cells.append(
+                Paragraph(
+                    f"{float(value):.1f}" if value is not None else "0.0",
+                    styles["num"] if value is not None else styles["final_none"],
+                )
+            )
+        final = row.get("final")
+        if final is None:
+            cells.append(Paragraph("—", styles["final_none"]))
+        else:
+            style = styles["final_ok"] if float(final) >= passing else styles["final_low"]
+            cells.append(Paragraph(f"{float(final):.2f}", style))
+        table_rows.append(cells)
+    subject_width = 52 * mm
+    period_width = (178 * mm - subject_width - 24 * mm) / max(count, 1)
+    widths = [subject_width] + [period_width] * count + [24 * mm]
+    subjects_table = Table(table_rows, colWidths=widths, repeatRows=1)
+    table_style = [
+        ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#D7DEE7")),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.4, colors.HexColor("#E7EDF3")),
+    ]
+    for index in range(1, len(table_rows)):
+        table_style.append(
+            ("BACKGROUND", (count + 1, index), (count + 1, index), colors.HexColor("#E9F7EF"))
+        )
+    subjects_table.setStyle(TableStyle(table_style))
+    story += [subjects_table, Spacer(1, 12)]
+
+    result = cycle.get("result", "PENDIENTE")
+    result_style = (
+        styles["cycle_value"]
+        if result == "APROBADO"
+        else styles["cycle_low"]
+        if result == "REPROBADO"
+        else styles["cycle_pending"]
+    )
+    approved = cycle.get("approved", 0)
+    total = cycle.get("total", len(rows_data))
+    summary = Table(
+        [
+            [
+                [
+                    Paragraph("RESULTADO DE CICLO", styles["cycle_label"]),
+                    Paragraph(result, result_style),
+                ],
+                [
+                    Paragraph("MATERIAS APROBADAS", styles["head_right"]),
+                    Paragraph(f"{approved} / {total}", styles["cycle_right"]),
+                ],
+            ]
+        ],
+        colWidths=[112 * mm, 66 * mm],
+    )
+    summary.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+                ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#1F2937")),
+                ("ROUNDEDCORNERS", [4]),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]
+        )
+    )
+    story += [summary, Spacer(1, 10)]
+    story.append(
+        Paragraph(
+            f"Nota mínima de aprobación: {passing:.2f} · Cada período pendiente aporta 0.00 al "
+            "promedio final (PF).",
+            styles["note"],
+        )
+    )
+
+    def page_footer(canv, doc):
+        width = doc.pagesize[0]
+        canv.saveState()
+        canv.setStrokeColor(colors.HexColor("#D7DEE7"))
+        canv.setLineWidth(0.6)
+        canv.line(16 * mm, 12 * mm, width - 16 * mm, 12 * mm)
+        canv.setFont(SANS, 7.5)
+        canv.setFillColor(colors.HexColor("#5B6B7C"))
+        canv.drawString(16 * mm, 8 * mm, f"Generado por {institution}")
+        canv.restoreState()
+
+    document.build(
+        story, canvasmaker=_NumberedCanvas, onFirstPage=page_footer, onLaterPages=page_footer
+    )
+    return buffer
 
 
 def export_institutional_pdf(report, config, buffer):
@@ -1709,6 +2230,10 @@ def export_pdf(report, config):
     if report["kind"] == "notes_section" and "assignments" in report:
         buffer = io.BytesIO()
         export_section_pdf(report, config, buffer)
+        return buffer.getvalue()
+    if report["kind"] == "notes_individual" and report.get("subject_rows"):
+        buffer = io.BytesIO()
+        export_student_pdf(report, config, buffer)
         return buffer.getvalue()
     if report["kind"] != "notes_section":
         buffer = io.BytesIO()

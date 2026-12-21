@@ -525,6 +525,8 @@ export type ReportPayload = {
   assignments?: { id: number; subject_name: string }[]
   students?: Record<string, any>[]
   student?: Record<string, any>
+  subject_rows?: Record<string, any>[]
+  cycle?: Record<string, any>
   summary?: Record<string, any>
   sessions?: Record<string, any>[]
   generated_at?: string

@@ -291,17 +291,44 @@ export function ReportPreview({ data }: { data: ReportDataResponse }) {
     {attendance && summary?.preliminary && <Alert variant="warning">Resultado preliminar: hay permisos o jornadas pendientes de justificar.</Alert>}
     {!attendance && <p className="panel-note">Regla de calificación v{report.rule_version ?? '—'}. Cada período pendiente se muestra y cuenta como 0.00 en el PF.</p>}
 
-    {individual && report.student ? <ReportStudentTable student={report.student} kind={report.kind} periods={report.periods} assignments={report.assignments} /> : <ReportTable report={report} students={students} />}
+    {individual && report.student ? <ReportStudentTable student={report.student} kind={report.kind} periods={report.periods} assignments={report.assignments} subjectRows={report.subject_rows} cycle={report.cycle} /> : <ReportTable report={report} students={students} />}
     {!students.length && !report.student && <p className="record-empty">No hay estudiantes para este reporte.</p>}
   </article>
 }
 
-function ReportStudentTable({ student, kind, periods, assignments }: {
+function ReportStudentTable({ student, kind, periods, assignments, subjectRows, cycle }: {
   student: Record<string, any>
   kind: ReportKind
   periods?: { id: number; name: string }[]
   assignments?: { id: number; subject_name: string }[]
+  subjectRows?: Record<string, any>[]
+  cycle?: Record<string, any>
 }) {
+  if (subjectRows && subjectRows.length) {
+    const names: string[] = []
+    subjectRows.forEach(row => (row.periods ?? []).forEach((item: Record<string, any>) => {
+      if (item.name && !names.includes(item.name)) names.push(item.name)
+    }))
+    return <>
+      <div className="grade-table-wrap"><table className="grade-table report-table">
+        <thead><tr><th>Asignatura</th>{names.map(name => <th key={name}>{name}</th>)}<th>FINAL</th></tr></thead>
+        <tbody>
+          {subjectRows.map(row => {
+            const byName = Object.fromEntries((row.periods ?? []).map((item: Record<string, any>) => [item.name, item.total]))
+            return <tr key={row.id}>
+              <td>{row.subject_name}{row.group ? <small>Grupo: {row.group}</small> : null}</td>
+              {names.map(name => <td key={name}>{byName[name] == null ? '0.00' : formatPf(byName[name])}</td>)}
+              <td>{row.final == null ? '—' : formatPf(row.final)}</td>
+            </tr>
+          })}
+        </tbody>
+      </table></div>
+      {cycle && <div className="roster-summary">
+        <div className="roster-stat"><span>Resultado de ciclo</span><strong>{String(cycle.result ?? '')}</strong></div>
+        <div className="roster-stat"><span>Materias aprobadas</span><strong>{String(cycle.approved ?? 0)} / {String(cycle.total ?? 0)}</strong></div>
+      </div>}
+    </>
+  }
   if (kind === 'attendance_individual') {
     const details: Record<string, any>[] = student.details ?? []
     return <table className="grade-table report-table"><thead><tr><th>Fecha</th><th>Turno</th><th>Estado</th><th>Justificación</th></tr></thead><tbody>

@@ -756,6 +756,19 @@ def section_report_csv(section, assignments, report, rule):
                 state,
             ]
         )
+    for mod in report.get("modular_assignments", []):
+        modules = mod["modules"]
+        rows.append([])
+        rows.append([f"Módulos: {mod['subject_name']}", "", *[m["name"] for m in modules]])
+        for student in report["students"]:
+            student_modules = student.get("modules", {}).get(str(mod["id"]), {})
+            rows.append(
+                [
+                    student["student_nie"],
+                    student["student_name"],
+                    *[format_report_value(student_modules.get(str(m["id"]))) for m in modules],
+                ]
+            )
     return csv_response(f"reporte_seccion_{section.pk}.csv", header, rows)
 
 

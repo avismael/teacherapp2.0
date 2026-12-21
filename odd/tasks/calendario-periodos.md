@@ -17,8 +17,8 @@ Implementa la separación entre materias regulares (regidas por el calendario in
 - T2: Backend — `AcademicPeriodViewSet` (Dirección) con auto-propagación a asignaciones regulares; `PeriodViewSet` restringido a módulos; serializadores. Commit `106e3ae`. ✔
 - T3: Backend — `build_assignment_report` distingue regular (PF) de modular (nota final por módulo); `build_section_report` separa matriz regular de apartado modular. Commit `2f54dc3`. ✔
 - T4: Frontend — pantalla de calendario institucional (Dirección) y manejo de módulos en el docente. Commit `0a9cb2a`. ✔
-- T5: Reportes — apartado de módulos en consolidado y boleta. **Pendiente: se coordina con la rama `refactor/plantillas-profesionales` (aún sin fusionar), que es la dueña del renderizado de reportes.** El dato ya se expone en `build_section_report` (`modular_assignments` + `students[].modules`); el CSV/PDF actual excluye los módulos de la matriz regular sin renderizarlos todavía.
-- T6: Pruebas y documentación — ADR 0009, guía, STATE, suites. Backend 297 OK; frontend 157/158 (1 fallo intermitente preexistente que pasa aislado); TypeScript OK. ✔
+- T5: Reportes — apartado de módulos en consolidado y boleta. **Implementado tras fusionar `refactor/plantillas-profesionales` (commit merge `dbd6c52` + migración de fusión `0024`).** El apartado de módulos se renderiza en el PDF consolidado, Markdown, Excel (hoja «Módulos») y CSV. ✔
+- T6: Pruebas y documentación — ADR 0009, guía, STATE, suites. Backend 297 OK (pre-merge); frontend 157/158; TypeScript OK. Se re-verifica tras el merge + T5. ✔
 
 ## Log
 
@@ -26,3 +26,6 @@ Implementa la separación entre materias regulares (regidas por el calendario in
 - L2 (2026-12-21): el usuario aclaró que las materias básicas se rigen por calendario global y las modulares por nota final por módulo; módulo = estructura de período con actividades evaluadas; varias notas que se promedian; apartado en el mismo informe.
 - L3 (2026-12-21): implementado T1–T4 y T6; T5 (apartado de módulos en reportes) queda pendiente de coordinación con la rama de reportes. Límite de slice superado (~400 líneas): el corte queda en el commit `2f54dc3`; la entrega se hará en PR separado por rama.
 - L4 (2026-12-21): PR #26 abierto desde `feat/calendario-periodos` contra `main`. Evaluación RDD del rango commiteado: riesgo medio, `reviewDue=false` (bajo presupuesto); verificación propia: 297 backend, 157/158 frontend, TypeScript/Ruff/migraciones PASS.
+- L5 (2026-12-21): el usuario revisó y reportó dos cosas: (1) una asignatura modular no mostraba reportes (T5 pendiente) y (2) seguían los rastros del diseñador de plantillas en docente y dirección. Ambas se debían a que `refactor/plantillas-profesionales` (retiro de plantillas + reportes profesionales) no estaba integrado. Se fusionó esa rama en `feat/calendario-periodos` (merge `dbd6c52`, conflicto resuelto en `App.tsx`, migración de fusión `0024_merge`) y se implementó T5: apartado de módulos en PDF/Markdown/Excel/CSV.
+
+- L6 (2026-12-21): el usuario pidió reordenar el reporte de un estudiante como en su referencia: tarjeta con nombre y NIE, tabla con una fila por asignatura (con «Grupo: …»), períodos como columnas y **FINAL** resaltado en verde, y tarjetas inferiores de **Resultado de ciclo** y **Materias aprobadas (x / y)**. Se implementó en PDF (`export_student_pdf`), Markdown/Excel/CSV y vista previa; aplica al informe individual consolidado de sección (administración). Se actualizaron dos pruebas de regresión PDF obsoletas (tinta fija del diseño y desambiguación de materias duplicadas).

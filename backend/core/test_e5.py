@@ -842,3 +842,23 @@ class SectionReportTests(E5Base):
         response = self.client.get(reverse("section-report-export", args=[self.section_a.pk]))
         content = response.content.decode("utf-8")
         self.assertIn("'@Beto Benítez", content)
+
+    def test_modular_subjects_appear_in_section_report(self):
+        module = self.make_period(assignment=self.modular_assignment, name="Mod.3.6")
+        evaluation = self.make_evaluation(module, "Actividad", "100.00")
+        self.set_grade(evaluation, self.enroll_a, "8.50")
+        response = self.section_report()
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual(
+            [item["subject_name"] for item in data["modular_assignments"]],
+            ["Taller Modular E5"],
+        )
+        self.assertEqual(
+            data["modular_assignments"][0]["modules"], [{"id": module.pk, "name": "Mod.3.6"}]
+        )
+        ana = next(item for item in data["students"] if item["enrollment"] == self.enroll_a.pk)
+        self.assertEqual(
+            ana["modules"],
+            {str(self.modular_assignment.pk): {str(module.pk): 8.5}},
+        )
