@@ -1,6 +1,8 @@
 import csv
 import io
+import unicodedata
 from decimal import Decimal
+from urllib.parse import quote
 
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
@@ -273,6 +275,7 @@ class SectionViewSet(BaseResourceViewSet):
                 get_report_settings,
                 normalize_template_config,
                 report_download,
+                report_download_name,
             )
 
             report.update(
@@ -281,7 +284,8 @@ class SectionViewSet(BaseResourceViewSet):
                 passing_grade=str(rule.passing_grade),
             )
             config = normalize_template_config({}, get_report_settings())
-            return report_download(report, config, "pdf", f"calificaciones-seccion-{section.pk}")
+            base_name = report_download_name({**report, "kind": "notes_section"}, "pdf")
+            return report_download(report, config, "pdf", base_name)
         return section_report_csv(section, assignments, report, rule)
 
 
@@ -769,7 +773,8 @@ def section_report_csv(section, assignments, report, rule):
                     *[format_report_value(student_modules.get(str(m["id"]))) for m in modules],
                 ]
             )
-    return csv_response(f"reporte_seccion_{section.pk}.csv", header, rows)
+    name = f"{section.grade} {section.name}".strip()
+    return csv_response(f"Notas de la sección - {name}.csv", header, rows)
 
 
 class AssignmentViewSet(BaseResourceViewSet):
@@ -1719,7 +1724,10 @@ def csv_response(filename, header, rows):
     for row in rows:
         writer.writerow([csv_cell(cell) for cell in row])
     response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    ascii_name = unicodedata.normalize("NFKD", filename).encode("ascii", "ignore").decode()
+    response["Content-Disposition"] = (
+        f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
+    )
     return response
 
 

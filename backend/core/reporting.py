@@ -5,9 +5,11 @@ from __future__ import annotations
 import csv
 import io
 import os
+import unicodedata
 from collections import Counter
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from django.http import HttpResponse
@@ -2446,6 +2448,42 @@ def export_pdf(report, config):
     return buffer.getvalue()
 
 
+KIND_FILE_LABELS = {
+    "notes_section": "Notas de la sección",
+    "notes_individual": "Notas individuales",
+    "attendance_section": "Asistencia de la sección",
+    "attendance_individual": "Asistencia individual",
+}
+
+
+def _safe_filename_part(value):
+    text = str(value or "").strip()
+    for bad in '\\/:*?"<>|':
+        text = text.replace(bad, " ")
+    return " ".join(text.split())
+
+
+def report_download_name(report, export_format):
+    """Nombre de archivo legible: NIE-Nombre en informes individuales; sección en grupales."""
+    kind = report.get("kind", "")
+    label = KIND_FILE_LABELS.get(kind, "Reporte")
+    student = report.get("student") or {}
+    if not student and kind == "notes_individual":
+        student = (report.get("students") or [{}])[0]
+    if kind.endswith("individual") and student:
+        nie = _safe_filename_part(student.get("student_nie"))
+        name = _safe_filename_part(student.get("student_name"))
+        subject = _safe_filename_part((report.get("assignment") or {}).get("subject_name"))
+        parts = [f"{nie}-{name}" if nie and name else name or nie]
+        if subject:
+            parts.append(subject)
+        return f"{label} - {' - '.join(part for part in parts if part)}"
+    section_name = _safe_filename_part((report.get("section") or {}).get("name"))
+    if not section_name:
+        section_name = _safe_filename_part((report.get("assignment") or {}).get("section_name"))
+    return f"{label} - {section_name}" if section_name else label
+
+
 def report_download(report, config, export_format, base_name):
     format_map = {
         "pdf": ("application/pdf", export_pdf),
@@ -2456,7 +2494,11 @@ def report_download(report, config, export_format, base_name):
     content_type, renderer = format_map[export_format]
     content = export_csv(report) if export_format == "csv" else renderer(report, config)
     response = HttpResponse(content, content_type=content_type)
-    response["Content-Disposition"] = f'attachment; filename="{base_name}.{export_format}"'
+    ascii_name = unicodedata.normalize("NFKD", base_name).encode("ascii", "ignore").decode()
+    response["Content-Disposition"] = (
+        f'attachment; filename="{ascii_name}.{export_format}"; '
+        f"filename*=UTF-8''{quote(f'{base_name}.{export_format}', safe='')}"
+    )
     return response
 
 

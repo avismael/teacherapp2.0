@@ -30,6 +30,31 @@ class ReportApiTests(E5Base):
         self.assertIn(b"tica E5", response.content)
         self.assertNotIn(b"Lengua E5", response.content)
 
+    def test_download_filenames_describe_report(self):
+        self.login("docente.e5.a")
+        section = self.client.get(
+            reverse("report-export"),
+            {"kind": "notes_section", "assignment": self.assignment_a.pk, "export_format": "pdf"},
+        )
+        self.assertEqual(section.status_code, 200, section.content)
+        self.assertIn(
+            'filename="Notas de la seccion - 1 A (2026 E5).pdf"', section["Content-Disposition"]
+        )
+        individual = self.client.get(
+            reverse("report-export"),
+            {
+                "kind": "notes_individual",
+                "assignment": self.assignment_a.pk,
+                "student": self.enroll_a.pk,
+                "export_format": "pdf",
+            },
+        )
+        self.assertEqual(individual.status_code, 200, individual.content)
+        self.assertIn(
+            'filename="Notas individuales - 940000001-Ana Alvarez - Matematica E5.pdf"',
+            individual["Content-Disposition"],
+        )
+
     def test_notes_pdfs_include_academic_heading_and_page_number(self):
         self.login("docente.e5.a")
         for kind in ("notes_section", "notes_individual"):

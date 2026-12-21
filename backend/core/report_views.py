@@ -36,6 +36,7 @@ from core.reporting import (
     normalize_template_config,
     notes_report,
     report_download,
+    report_download_name,
 )
 
 User = get_user_model()
@@ -440,10 +441,10 @@ class ReportExportView(APIView):
         export_format = request.query_params.get("export_format", "pdf")
         if export_format not in self.FORMATS:
             return Response({"detail": "Formato no soportado."}, status=400)
-        kind = report_kind(request)
+        report_kind(request)
         report, error = report_payload(request)
         if error:
             return error
         config = normalize_template_config({})
-        base_name = f"{kind}-{report.get('section', {}).get('id', 'reporte')}"
+        base_name = report_download_name(report, export_format)
         return report_download(report, config, export_format, base_name)
