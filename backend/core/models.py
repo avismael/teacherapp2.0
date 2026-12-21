@@ -91,7 +91,7 @@ class Section(models.Model):
     SHIFT_CHOICES = [
         ("morning", "Matutino"),
         ("afternoon", "Vespertino"),
-        ("night", "Nocturno"),
+        ("both", "Ambos"),
     ]
 
     academic_year = models.ForeignKey(

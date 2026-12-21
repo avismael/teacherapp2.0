@@ -89,7 +89,7 @@ export function SectionsPage({ permissions, canManageOrder = false }: {
         const shiftOptions = [
           { value: 'morning', label: 'Matutino' },
           { value: 'afternoon', label: 'Vespertino' },
-          { value: 'night', label: 'Nocturno' },
+          { value: 'both', label: 'Ambos' },
         ]
         return <div className="resource-grid">
           <ResourcePanel

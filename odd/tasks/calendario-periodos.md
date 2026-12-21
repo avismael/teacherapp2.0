@@ -35,3 +35,5 @@ Implementa la separación entre materias regulares (regidas por el calendario in
 - L8 (2026-12-21): el usuario confirmó que el informe general de sección muestra los promedios finales (PF) por asignatura. Se explicitó el PF en el encabezado de promedios y en la nota al pie, se marcó con `*` cada asignatura con períodos pendientes (leyenda) y las asignaturas sin períodos muestran «Sin datos» en lugar de 0.00 (también en la vista previa).
 
 - L9 (2026-12-21): el usuario pidió un reporte más: el informe por asignatura (una materia en una sección). Se implementó `export_assignment_pdf` con la línea institucional: matriz estudiantes x períodos, PF, Estado, leyenda de pendientes y bajo mínimo, resumen del grupo (promedio PF, aprobados, reprobados, pendientes) y soporte de materias modulares (módulos como columnas, sin PF).
+
+- L10 (2026-12-21): el usuario pidió reemplazar el turno «Nocturno» por «Ambos» en las secciones (la institución trabaja matutino y vespertino). `Section.SHIFT_CHOICES` pasa a morning/afternoon/both; migración 0025 convierte secciones existentes en `night` a `both`; el formulario de secciones ofrece Matutino, Vespertino y Ambos.
