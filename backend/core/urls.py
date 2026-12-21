@@ -14,7 +14,6 @@ from core.report_views import (
     ReportExportView,
     ReportSettingsLogoView,
     ReportSettingsView,
-    ReportTemplateViewSet,
 )
 
 router = DefaultRouter()
@@ -40,7 +39,6 @@ router.register("recoveries", api.RecoveryViewSet, basename="recovery")
 router.register(
     "attendance-justifications", AttendanceJustificationViewSet, basename="attendance-justification"
 )
-router.register("report-templates", ReportTemplateViewSet, basename="report-template")
 
 urlpatterns = [
     path("health/", views.health, name="health"),

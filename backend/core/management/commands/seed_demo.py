@@ -27,7 +27,6 @@ from core.models import (
     KanbanTask,
     Period,
     ReportSettings,
-    ReportTemplate,
     Section,
     Student,
     Subject,
@@ -38,7 +37,6 @@ from core.permissions import (
     ROLE_SUBDIRECTOR,
     ROLE_TEACHER,
 )
-from core.reporting import normalize_template_config
 
 User = get_user_model()
 
@@ -380,20 +378,6 @@ class Command(BaseCommand):
     def _seed_reports(self, users):
         settings_obj, _ = ReportSettings.objects.get_or_create(pk=1)
         settings_obj.institution_name = "Colegio Demo"
-        settings_obj.allowed_blocks = [
-            "header",
-            "logo",
-            "summary",
-            "roster",
-            "details",
-            "text",
-            "spacer",
-            "divider",
-            "page_break",
-            "signatures",
-            "footer",
-        ]
-        settings_obj.required_blocks = ["header"]
         settings_obj.allowed_orientations = ["portrait", "landscape"]
         settings_obj.accent_color = "#176b63"
         settings_obj.updated_by = users["direccion"]
@@ -403,32 +387,4 @@ class Command(BaseCommand):
                 "logotipo-demo.png",
                 image_file("Colegio Demo", "#176b63"),
                 save=True,
-            )
-
-        director = users["direccion"]
-        for kind, title in [
-            ("notes_section", "Notas institucionales"),
-            ("attendance_section", "Asistencia institucional"),
-            ("notes_individual", "Boleta individual"),
-            ("attendance_individual", "Asistencia individual"),
-        ]:
-            config = normalize_template_config(
-                {
-                    "title": title,
-                    "blocks": [
-                        "header",
-                        "logo",
-                        "summary",
-                        "roster",
-                        "text",
-                        "signatures",
-                        "footer",
-                    ],
-                }
-            )
-            ReportTemplate.objects.update_or_create(
-                owner=director,
-                kind=kind,
-                name=f"{title} · Demo",
-                defaults={"is_institutional": True, "config": config},
             )

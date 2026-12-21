@@ -71,8 +71,6 @@ BLOCK_LABELS = {
 }
 DEFAULT_SETTINGS = {
     "institution_name": "TeacherApp",
-    "allowed_blocks": DEFAULT_BLOCKS,
-    "required_blocks": ["header"],
     "allowed_orientations": ["portrait", "landscape"],
     "accent_color": "#176b63",
     "center_code": "",
@@ -95,20 +93,13 @@ def get_report_settings():
         pk=1,
         defaults={
             "institution_name": DEFAULT_SETTINGS["institution_name"],
-            "allowed_blocks": DEFAULT_SETTINGS["allowed_blocks"],
-            "required_blocks": DEFAULT_SETTINGS["required_blocks"],
             "allowed_orientations": DEFAULT_SETTINGS["allowed_orientations"],
             "accent_color": DEFAULT_SETTINGS["accent_color"],
         },
     )
-    allowed = settings.allowed_blocks or DEFAULT_SETTINGS["allowed_blocks"]
     orientations = settings.allowed_orientations or DEFAULT_SETTINGS["allowed_orientations"]
     return {
         "institution_name": settings.institution_name or DEFAULT_SETTINGS["institution_name"],
-        "allowed_blocks": [block for block in allowed if block in BLOCK_LABELS],
-        "required_blocks": [
-            block for block in (settings.required_blocks or []) if block in allowed
-        ],
         "allowed_orientations": [
             orientation for orientation in orientations if orientation in {"portrait", "landscape"}
         ]
@@ -134,7 +125,7 @@ def element_id(base, used):
 def normalize_template_config(config, settings=None):
     settings = settings or get_report_settings()
     config = config if isinstance(config, dict) else {}
-    allowed = settings["allowed_blocks"]
+    allowed = list(BLOCK_LABELS)
     raw_blocks = config.get("blocks")
     if not isinstance(raw_blocks, list):
         raw_blocks = allowed
@@ -177,7 +168,7 @@ def normalize_template_config(config, settings=None):
             structural_seen.add(block_type)
 
     present = {block["type"] for block in blocks}
-    for required in settings["required_blocks"]:
+    for required in ("header",):
         if required in present:
             continue
         block = {"id": element_id(f"{required}-required", used_ids), "type": required}
