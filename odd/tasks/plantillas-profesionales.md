@@ -14,13 +14,21 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
 
 ## Tasks
 
-- [ ] T1 · inventario de todo lo que depende del editor (modelo, endpoints, vistas, componentes, estilos, pruebas, seed, docs)
+- [x] T1 · inventario de todo lo que depende del editor (modelo, endpoints, vistas, componentes, estilos, pruebas, seed, docs)
 - [ ] T2 · backend: retirar modelo, endpoints y permisos con migración nueva; adaptar generación de PDF/Markdown/Excel a plantillas fijas
 - [ ] T3 · frontend: quitar editor, diseñador y configuración de bloques; dejar solo lo institucional que sobrevive
 - [ ] T4 · diseño profesional de las plantillas por tipo de reporte
 - [ ] T5 · pruebas backend y frontend, documentación y ADR
+- [ ] T6 · mover la configuración institucional al menú principal como apartado propio de la app
 
 ## Log
 
 - L1: «crea una rama eliminaremos el modulo de plantillas, y diseñaras las plantillas de reportes bien profesionales, ya que el editor de plantillas ya no lo usaremos».
 - L2: inventario inicial: backend `report_views.py`, `models.py`, `urls.py`, `seed_demo.py`, `test_reports.py`; frontend `report-designer.tsx`, `document-template-editor.tsx`, `document-template-model.ts`, `document-report-preview.tsx`, `report-settings-page.tsx`, `report-settings-modal.tsx`; docs con referencias en `reportes.md`, `document-template-editor.md`, `EP5`, `demo.md`, `permisos.md`, `STATE.md`.
+
+- L3: el usuario decidió que «la configuracion la pondremos en el menu principal ya que es parte de la app»; se agrega T6 y la configuración deja de vivir dentro de Reportes.
+- L4: inventario T1 cerrado:
+  - `ReportSettings` (models.py:946-963): institution_name, center_code, department, municipality, district, allowed_blocks, required_blocks, allowed_orientations, accent_color, logo. **Se conservan** los de identidad y formato; **se retiran** `allowed_blocks` y `required_blocks`, que solo existían para el editor.
+  - `ReportTemplate` (models.py:977-983): owner, name, kind, is_institutional, config. **Se retira completo**, con migración nueva.
+  - Endpoint: `router.register("report-templates", ...)` en `backend/core/urls.py:43`.
+  - Frontend con referencias: `office-report-center.tsx`, `document-template-editor.tsx`, `report-center.tsx`, `report-settings-page.tsx`, `App.tsx` (ruta y menú), más cuatro archivos de prueba.
