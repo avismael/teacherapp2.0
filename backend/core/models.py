@@ -26,7 +26,15 @@ class AcademicYear(models.Model):
 
 
 class Subject(models.Model):
+    KIND_REGULAR = "regular"
+    KIND_MODULAR = "modular"
+    KIND_CHOICES = [
+        (KIND_REGULAR, "Regular"),
+        (KIND_MODULAR, "Modular"),
+    ]
+
     name = models.CharField(max_length=100, unique=True)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default=KIND_REGULAR)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -34,6 +42,41 @@ class Subject(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_modular(self):
+        return self.kind == self.KIND_MODULAR
+
+
+class AcademicPeriod(models.Model):
+    """Calendario institucional de períodos de evaluación (definido por Dirección)."""
+
+    academic_year = models.ForeignKey(
+        AcademicYear, on_delete=models.PROTECT, related_name="academic_periods"
+    )
+    name = models.CharField(max_length=100)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["academic_year_id", "order", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["academic_year", "name"], name="unique_academic_period_year_name"
+            ),
+        ]
+
+    def clean(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError(
+                {"end_date": "La fecha final no puede ser anterior a la fecha de inicio."}
+            )
+
+    def __str__(self):
+        return f"{self.name} ({self.academic_year})"
 
 
 class Section(models.Model):
@@ -339,6 +382,13 @@ class GradingRule(models.Model):
 
 class Period(models.Model):
     assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT, related_name="periods")
+    academic_period = models.ForeignKey(
+        AcademicPeriod,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="periods",
+    )
     name = models.CharField(max_length=100)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
