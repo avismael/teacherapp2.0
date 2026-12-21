@@ -1,0 +1,26 @@
+# Eliminar el módulo de plantillas y dejar reportes profesionales fijos
+
+Objetivo: retirar el editor de plantillas de reportes y reemplazarlo por plantillas profesionales definidas por el producto.
+Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `main`; el merge lo aprueba el usuario.
+
+## Specs
+
+- S1: «crea una rama eliminaremos el modulo de plantillas, y diseñaras las plantillas de reportes bien profesionales, ya que el editor de plantillas ya no lo usaremos».
+- S2: el editor de plantillas desaparece de la interfaz; ningún rol lo ve ni lo usa.
+- S3: desaparece el modelo y la API de plantillas (`ReportTemplate`, endpoints `report-templates/` y sus permisos), con migración nueva que los retira; no se edita una migración ya aplicada.
+- S4: los reportes se generan con **plantillas profesionales fijas** por tipo de reporte (notas de sección, notas individuales, asistencia de sección, asistencia individual), con encabezado institucional, tablas legibles, paginación y firmas.
+- S5: los datos configurables del centro que sigan siendo útiles (identidad, marca, orientación) se conservan; lo que solo existía para el editor (bloques, orden, estilos por plantilla) se retira.
+- S6: el PDF académico y las exportaciones (PDF, Markdown, Excel) siguen funcionando con el layout nuevo y mantienen contratos de contenido.
+
+## Tasks
+
+- [ ] T1 · inventario de todo lo que depende del editor (modelo, endpoints, vistas, componentes, estilos, pruebas, seed, docs)
+- [ ] T2 · backend: retirar modelo, endpoints y permisos con migración nueva; adaptar generación de PDF/Markdown/Excel a plantillas fijas
+- [ ] T3 · frontend: quitar editor, diseñador y configuración de bloques; dejar solo lo institucional que sobrevive
+- [ ] T4 · diseño profesional de las plantillas por tipo de reporte
+- [ ] T5 · pruebas backend y frontend, documentación y ADR
+
+## Log
+
+- L1: «crea una rama eliminaremos el modulo de plantillas, y diseñaras las plantillas de reportes bien profesionales, ya que el editor de plantillas ya no lo usaremos».
+- L2: inventario inicial: backend `report_views.py`, `models.py`, `urls.py`, `seed_demo.py`, `test_reports.py`; frontend `report-designer.tsx`, `document-template-editor.tsx`, `document-template-model.ts`, `document-report-preview.tsx`, `report-settings-page.tsx`, `report-settings-modal.tsx`; docs con referencias en `reportes.md`, `document-template-editor.md`, `EP5`, `demo.md`, `permisos.md`, `STATE.md`.
