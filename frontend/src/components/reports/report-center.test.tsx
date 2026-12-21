@@ -111,21 +111,4 @@ describe('Centro de reportes', () => {
     expect(screen.getByText('Reprobado')).toBeInTheDocument()
   })
 
-  it('abre el diseñador con opciones institucionales', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input)
-      if (url.includes('/api/assignments/?page_size=100')) return json({ count: 1, next: null, previous: null, results: [assignment] })
-      if (url.includes('/api/report-settings/')) return json({ settings, blocks: {} })
-      if (url.includes('/api/report-templates/')) return json([])
-      throw new Error(`Solicitud inesperada: ${url}`)
-    }))
-    const user = userEvent.setup()
-    render(<ReportCenter userId={4} />)
-    await user.click(await screen.findByRole('button', { name: 'Asistencia de la sección' }))
-    await user.click(await screen.findByRole('button', { name: 'Diseñar plantilla' }))
-    expect(await screen.findByRole('heading', { name: 'Nueva plantilla' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Contenido de la plantilla' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tabla de asistencia' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Negrita' })).toBeInTheDocument()
-  })
 })

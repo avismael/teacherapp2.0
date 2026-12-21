@@ -4,22 +4,8 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { api } from '@/lib/api'
-import type { ReportElementType, ReportSettings } from '@/types'
+import type { ReportSettings } from '@/types'
 
-const BLOCKS: ReportElementType[] = ['header', 'logo', 'summary', 'roster', 'details', 'text', 'spacer', 'divider', 'page_break', 'signatures', 'footer']
-const BLOCK_LABELS: Record<ReportElementType, string> = {
-  header: 'Encabezado',
-  logo: 'Logotipo',
-  summary: 'Resumen',
-  roster: 'Nómina / tabla',
-  details: 'Detalle',
-  text: 'Texto libre',
-  spacer: 'Espacio',
-  divider: 'Separador',
-  page_break: 'Salto de página',
-  signatures: 'Firmas',
-  footer: 'Pie',
-}
 
 export function ReportSettingsModal({ settings, onClose, onSaved }: {
   settings: ReportSettings
@@ -50,15 +36,6 @@ export function ReportSettingsModal({ settings, onClose, onSaved }: {
     setMessage('')
   }
 
-  function updateAllowed(block: ReportElementType, allowed: boolean) {
-    const next = allowed
-      ? [...draft.allowed_blocks, block]
-      : draft.allowed_blocks.filter(item => item !== block)
-    update({
-      allowed_blocks: next,
-      required_blocks: draft.required_blocks.filter(item => next.includes(item)),
-    })
-  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -71,8 +48,6 @@ export function ReportSettingsModal({ settings, onClose, onSaved }: {
         department: draft.department ?? '',
         municipality: draft.municipality ?? '',
         district: draft.district ?? '',
-        allowed_blocks: draft.allowed_blocks,
-        required_blocks: draft.required_blocks,
         allowed_orientations: draft.allowed_orientations,
         accent_color: draft.accent_color,
       })
@@ -152,28 +127,7 @@ export function ReportSettingsModal({ settings, onClose, onSaved }: {
         </section>
 
         <section className="settings-group" aria-labelledby="settings-structure">
-          <h4 id="settings-structure">Estructura permitida</h4>
-          <div className="settings-check-columns">
-            <fieldset className="report-blocks">
-              <legend>Bloques permitidos</legend>
-              {BLOCKS.map(block => <label className="report-check" key={block}>
-                <input type="checkbox" checked={draft.allowed_blocks.includes(block)}
-                  onChange={event => updateAllowed(block, event.target.checked)} />
-                {BLOCK_LABELS[block]}
-              </label>)}
-            </fieldset>
-            <fieldset className="report-blocks">
-              <legend>Bloques obligatorios</legend>
-              {draft.allowed_blocks.map(block => <label className="report-check" key={block}>
-                <input type="checkbox" checked={draft.required_blocks.includes(block)} onChange={event => update({
-                  required_blocks: event.target.checked
-                    ? [...draft.required_blocks, block]
-                    : draft.required_blocks.filter(item => item !== block),
-                })} />
-                {BLOCK_LABELS[block]}
-              </label>)}
-            </fieldset>
-          </div>
+          <h4 id="settings-structure">Formato del reporte</h4>
           <fieldset className="report-blocks">
             <legend>Orientaciones permitidas</legend>
             <div className="settings-orientations">
