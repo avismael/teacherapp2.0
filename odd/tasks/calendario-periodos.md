@@ -37,3 +37,5 @@ Implementa la separación entre materias regulares (regidas por el calendario in
 - L9 (2026-12-21): el usuario pidió un reporte más: el informe por asignatura (una materia en una sección). Se implementó `export_assignment_pdf` con la línea institucional: matriz estudiantes x períodos, PF, Estado, leyenda de pendientes y bajo mínimo, resumen del grupo (promedio PF, aprobados, reprobados, pendientes) y soporte de materias modulares (módulos como columnas, sin PF).
 
 - L10 (2026-12-21): el usuario pidió reemplazar el turno «Nocturno» por «Ambos» en las secciones (la institución trabaja matutino y vespertino). `Section.SHIFT_CHOICES` pasa a morning/afternoon/both; migración 0025 convierte secciones existentes en `night` a `both`; el formulario de secciones ofrece Matutino, Vespertino y Ambos.
+
+- L11 (2026-12-21): Dirección puede ver las materias de una sección: `/api/assignments/` acepta filtros `section` y `academic_year`; `SectionRoster` muestra el bloque «Materias de la sección» (materia, régimen y docente) y la lista de secciones indica el número de materias por sección. Pruebas nuevas de filtro en test_e1.

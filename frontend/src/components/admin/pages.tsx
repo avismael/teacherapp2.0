@@ -60,12 +60,18 @@ export function SectionsPage({ permissions, canManageOrder = false }: {
 }) {
   const [selected, setSelected] = useState<Section | null>(null)
   const load = useCallback(async () => {
-    const [years, sections, teachers] = await Promise.all([
+    const [years, sections, teachers, assignments] = await Promise.all([
       loadResource<AcademicYear>('academic-years/'),
       loadResource<Section>('sections/'),
       loadResource<Teacher>('teachers/'),
+      loadResource<Assignment>('assignments/'),
     ])
-    return { years: years.results, sections: sections.results, teachers: teachers.results }
+    return {
+      years: years.results,
+      sections: sections.results,
+      teachers: teachers.results,
+      assignments: assignments.results,
+    }
   }, [])
   const { state, reload } = useLoader(load)
   if (selected) return <SectionRoster
@@ -106,7 +112,7 @@ export function SectionsPage({ permissions, canManageOrder = false }: {
             items={state.data.sections}
             renderPrimary={item => `${item.grade} ${item.name}`}
             onOpen={setSelected}
-            renderMeta={item => [item.academic_year_name, item.shift_label && `Turno ${item.shift_label}`, item.lead_teacher_name && `Orientador: ${item.lead_teacher_name}`].filter(Boolean) as string[]}
+            renderMeta={item => [item.academic_year_name, item.shift_label && `Turno ${item.shift_label}`, item.lead_teacher_name && `Orientador: ${item.lead_teacher_name}`, `${state.data.assignments.filter(a => a.section === item.id).length} materias`].filter(Boolean) as string[]}
             canCreate={permissions.manage_catalogs && yearOptions.length > 0}
             onSaved={reload}
             emptyText="Aún no hay secciones."

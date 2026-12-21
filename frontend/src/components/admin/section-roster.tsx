@@ -2,8 +2,8 @@ import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import type { Enrollment, Section } from '@/types'
-import { AdminError, AdminLoading, AdminPage, describeError, useLoader } from './shared'
+import type { Assignment, Enrollment, Section } from '@/types'
+import { AdminError, AdminLoading, AdminPage, describeError, loadResource, useLoader } from './shared'
 import { RosterOrderEditor } from './roster-order-editor'
 
 type RosterPage = { count: number; results: Enrollment[]; next: string | null }
@@ -22,6 +22,11 @@ export function SectionRoster({ section, canImport, canManageOrder = false, onBa
     [section.id, page],
   )
   const { state, reload } = useLoader(load)
+  const loadSubjects = useCallback(
+    () => loadResource<Assignment>(`assignments/?section=${section.id}`).then(page => page.results),
+    [section.id],
+  )
+  const { state: subjectsState, reload: reloadSubjects } = useLoader(loadSubjects)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -85,6 +90,17 @@ export function SectionRoster({ section, canImport, canManageOrder = false, onBa
         {result.enrolled} matrículas creadas · {result.students_created} estudiantes dados de alta · {result.already_enrolled} ya matriculados.
       </Alert>}
     </form>}
+    {subjectsState.kind === 'loading' && <AdminLoading message="Cargando materias…" />}
+    {subjectsState.kind === 'error' && <AdminError message={subjectsState.message} onRetry={reloadSubjects} />}
+    {subjectsState.kind === 'ready' && <section className="resource-panel" aria-label="Materias de la sección">
+      <h3>Materias de la sección ({subjectsState.data.length})</h3>
+      {subjectsState.data.length === 0
+        ? <p>Esta sección no tiene materias asignadas.</p>
+        : <ul className="record-list">{subjectsState.data.map(item => <li className="record" key={item.id}>
+          <div className="record-main"><strong>{item.subject_name}</strong>
+            <span>{item.subject_kind === 'modular' ? 'Modular' : 'Regular'} · {item.teacher_name}</span></div>
+        </li>)}</ul>}
+    </section>}
     {state.kind === 'loading' && <AdminLoading message="Cargando nómina…" />}
     {state.kind === 'error' && <AdminError message={state.message} onRetry={reload} />}
     {state.kind === 'ready' && <section className="resource-panel" aria-label="Estudiantes matriculados">

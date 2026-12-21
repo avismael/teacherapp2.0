@@ -805,10 +805,18 @@ class AssignmentViewSet(BaseResourceViewSet):
             "teacher", "subject", "section", "academic_year"
         )
         if can_read_coordination_data(user):
-            return queryset
-        if is_teacher(user):
-            return queryset.filter(teacher=user)
-        return queryset.none()
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(teacher=user)
+        else:
+            return queryset.none()
+        section_id = self.request.query_params.get("section")
+        if section_id:
+            queryset = queryset.filter(section_id=section_id)
+        academic_year = self.request.query_params.get("academic_year")
+        if academic_year:
+            queryset = queryset.filter(academic_year_id=academic_year)
+        return queryset
 
     @action(detail=True, methods=["get"])
     def roster(self, request, pk=None):
