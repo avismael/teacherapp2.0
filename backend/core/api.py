@@ -30,6 +30,7 @@ from core.grading import (
     validate_weight,
 )
 from core.models import (
+    AcademicPeriod,
     AcademicYear,
     Assignment,
     AttendanceAudit,
@@ -73,6 +74,7 @@ from core.roster_order import (
     save_roster_order,
 )
 from core.serializers import (
+    AcademicPeriodSerializer,
     AcademicYearSerializer,
     AssignmentSerializer,
     AttendanceSessionCorrectionSerializer,
@@ -288,7 +290,53 @@ class SubjectViewSet(BaseResourceViewSet):
     serializer_class = SubjectSerializer
     permission_classes = [CatalogPermission]
     search_fields = ["name"]
-    ordering_fields = ["name"]
+    ordering_fields = ["name", "kind"]
+
+
+class AcademicPeriodViewSet(BaseResourceViewSet):
+    queryset = AcademicPeriod.objects.select_related("academic_year")
+    serializer_class = AcademicPeriodSerializer
+    permission_classes = [CatalogPermission]
+    search_fields = ["name"]
+    ordering_fields = ["name", "order", "start_date", "created_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        academic_year = self.request.query_params.get("academic_year")
+        if academic_year:
+            queryset = queryset.filter(academic_year_id=academic_year)
+        return queryset
+
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        academic_period = serializer.save()
+        created = propagate_academic_period(academic_period)
+        data = serializer.data
+        data["propagated_periods"] = created
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
+def propagate_academic_period(academic_period):
+    """Crea el período en cada asignación regular del año lectivo."""
+    assignments = Assignment.objects.filter(
+        academic_year=academic_period.academic_year,
+        subject__kind=Subject.KIND_REGULAR,
+    )
+    created = 0
+    for assignment in assignments:
+        _, was_created = Period.objects.get_or_create(
+            assignment=assignment,
+            academic_period=academic_period,
+            defaults={
+                "name": academic_period.name,
+                "start_date": academic_period.start_date,
+                "end_date": academic_period.end_date,
+            },
+        )
+        created += int(was_created)
+    return created
 
 
 def teacher_section_ids(user):
@@ -680,6 +728,22 @@ class AssignmentViewSet(BaseResourceViewSet):
     permission_classes = [AssignmentPermission]
     search_fields = ["subject__name", "section__name", "teacher__first_name", "teacher__last_name"]
     ordering_fields = ["section__name", "subject__name", "teacher__last_name"]
+
+    def perform_create(self, serializer):
+        assignment = serializer.save()
+        if not assignment.subject.is_modular:
+            for academic_period in AcademicPeriod.objects.filter(
+                academic_year=assignment.academic_year
+            ):
+                Period.objects.get_or_create(
+                    assignment=assignment,
+                    academic_period=academic_period,
+                    defaults={
+                        "name": academic_period.name,
+                        "start_date": academic_period.start_date,
+                        "end_date": academic_period.end_date,
+                    },
+                )
 
     def get_queryset(self):
         user = self.request.user
