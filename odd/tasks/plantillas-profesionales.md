@@ -15,9 +15,9 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
 ## Tasks
 
 - [x] T1 · inventario de todo lo que depende del editor (modelo, endpoints, vistas, componentes, estilos, pruebas, seed, docs)
-- [ ] T2 · backend: retirar modelo, endpoints y permisos con migración nueva; adaptar generación de PDF/Markdown/Excel a plantillas fijas
-- [ ] T3 · frontend: quitar editor, diseñador y configuración de bloques; dejar solo lo institucional que sobrevive
-- [ ] T4 · diseño profesional de las plantillas por tipo de reporte
+- [x] T2 · backend · `0d410bc`: migración `0022` elimina ReportTemplate y los campos de bloques; REPORT_KINDS a constante; seed_demo limpio; pruebas de plantillas retiradas
+- [x] T3 · frontend · `f8e57fc`: fuera diseñador, editor de documentos, selector de diseño y configuración de bloques; queda identidad, formato y logo
+- [ ] T4 · diseño profesional de las plantillas por tipo de reporte (pendiente: hoy usa la configuración por defecto)
 - [ ] T5 · pruebas backend y frontend, documentación y ADR
 - [ ] T6 · mover la configuración institucional al menú principal como apartado propio de la app
 
@@ -42,3 +42,5 @@ Rama: `refactor/plantillas-profesionales`. Runner: Compose dev. Entrega: PR a `m
   - `seed_demo.py` crea 4 plantillas institucionales: quitar ese bloque.
   - Frontend: `office-report-center.tsx`, `document-template-editor.tsx`, `report-center.tsx`, `report-settings-page.tsx`, `App.tsx` y cuatro archivos de prueba.
 - L6: la sesión alcanzó el límite de contexto antes de iniciar T2; se documenta el mapa y se corta acá para no dejar el backend a medio refactorizar.
+
+- L7: verificación tras T2 y T3: **287/287** backend PostgreSQL (incluye retiro de `test_report_documents.py`), **151/151** frontend en serie, TypeScript exit 0, build exit 0. La corrida paralela de suites sobre la misma base de pruebas se rechaza: no lanzar dos a la vez.
