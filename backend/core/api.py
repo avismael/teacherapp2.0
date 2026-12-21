@@ -1,6 +1,8 @@
 import csv
 import io
+import unicodedata
 from decimal import Decimal
+from urllib.parse import quote
 
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db import transaction
@@ -30,6 +32,7 @@ from core.grading import (
     validate_weight,
 )
 from core.models import (
+    AcademicPeriod,
     AcademicYear,
     Assignment,
     AttendanceAudit,
@@ -73,6 +76,7 @@ from core.roster_order import (
     save_roster_order,
 )
 from core.serializers import (
+    AcademicPeriodSerializer,
     AcademicYearSerializer,
     AssignmentSerializer,
     AttendanceSessionCorrectionSerializer,
@@ -271,6 +275,7 @@ class SectionViewSet(BaseResourceViewSet):
                 get_report_settings,
                 normalize_template_config,
                 report_download,
+                report_download_name,
             )
 
             report.update(
@@ -279,7 +284,8 @@ class SectionViewSet(BaseResourceViewSet):
                 passing_grade=str(rule.passing_grade),
             )
             config = normalize_template_config({}, get_report_settings())
-            return report_download(report, config, "pdf", f"calificaciones-seccion-{section.pk}")
+            base_name = report_download_name({**report, "kind": "notes_section"}, "pdf")
+            return report_download(report, config, "pdf", base_name)
         return section_report_csv(section, assignments, report, rule)
 
 
@@ -288,7 +294,53 @@ class SubjectViewSet(BaseResourceViewSet):
     serializer_class = SubjectSerializer
     permission_classes = [CatalogPermission]
     search_fields = ["name"]
-    ordering_fields = ["name"]
+    ordering_fields = ["name", "kind"]
+
+
+class AcademicPeriodViewSet(BaseResourceViewSet):
+    queryset = AcademicPeriod.objects.select_related("academic_year")
+    serializer_class = AcademicPeriodSerializer
+    permission_classes = [CatalogPermission]
+    search_fields = ["name"]
+    ordering_fields = ["name", "order", "start_date", "created_at"]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        academic_year = self.request.query_params.get("academic_year")
+        if academic_year:
+            queryset = queryset.filter(academic_year_id=academic_year)
+        return queryset
+
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        academic_period = serializer.save()
+        created = propagate_academic_period(academic_period)
+        data = serializer.data
+        data["propagated_periods"] = created
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
+def propagate_academic_period(academic_period):
+    """Crea el período en cada asignación regular del año lectivo."""
+    assignments = Assignment.objects.filter(
+        academic_year=academic_period.academic_year,
+        subject__kind=Subject.KIND_REGULAR,
+    )
+    created = 0
+    for assignment in assignments:
+        _, was_created = Period.objects.get_or_create(
+            assignment=assignment,
+            academic_period=academic_period,
+            defaults={
+                "name": academic_period.name,
+                "start_date": academic_period.start_date,
+                "end_date": academic_period.end_date,
+            },
+        )
+        created += int(was_created)
+    return created
 
 
 def teacher_section_ids(user):
@@ -449,6 +501,7 @@ def period_weights_complete(evaluations):
 
 def build_assignment_report(assignment, rule):
     """Reporte de notas por asignación (E5), reutilizando el cálculo E3/E4."""
+    is_modular = assignment.subject.is_modular
     periods = list(assignment.periods.order_by("id"))
     evaluations = list(Evaluation.objects.filter(period__in=periods).order_by("id"))
     evaluations_by_period = {}
@@ -516,12 +569,16 @@ def build_assignment_report(assignment, rule):
                     "pending": raw is None,
                 }
             )
-        result = assignment_final(
-            totals,
-            passing_grade=rule.passing_grade,
-            decimal_places=rule.decimal_places,
-        )
-        final, passed = result if result is not None else (None, None)
+        if is_modular:
+            # Las materias modulares no promedian módulos: cada módulo es su nota final.
+            final, passed = None, None
+        else:
+            result = assignment_final(
+                totals,
+                passing_grade=rule.passing_grade,
+                decimal_places=rule.decimal_places,
+            )
+            final, passed = result if result is not None else (None, None)
         students.append(
             {
                 "enrollment": enrollment.pk,
@@ -539,8 +596,10 @@ def build_assignment_report(assignment, rule):
             "subject_name": assignment.subject.name,
             "section_name": assignment.section.__str__(),
             "academic_year_name": assignment.academic_year.name,
+            "is_modular": is_modular,
         },
         "rule_version": rule.version,
+        "is_modular": is_modular,
         "periods": period_rows,
         "students": students,
     }
@@ -602,35 +661,62 @@ def build_section_report(section, assignments, rule):
             ).select_related("student")
         )
     )
+    regular_assignments = [a for a in assignments if not a.subject.is_modular]
+    modular_assignments = [a for a in assignments if a.subject.is_modular]
+
     finals_by_assignment = {}
     pending_by_assignment = {}
+    modular_finals = {}
+    modular_meta = []
     for assignment in assignments:
         report = build_assignment_report(assignment, rule)
-        finals_by_assignment[assignment.pk] = {
-            student["enrollment"]: student["final"] for student in report["students"]
-        }
-        pending_by_assignment[assignment.pk] = {
-            student["enrollment"]: any(period["pending"] for period in student["periods"])
-            for student in report["students"]
-        }
+        if assignment.subject.is_modular:
+            modular_meta.append(
+                {
+                    "id": assignment.pk,
+                    "subject_name": assignment.subject.name,
+                    "modules": [
+                        {"id": period["id"], "name": period["name"]} for period in report["periods"]
+                    ],
+                }
+            )
+            modular_finals[assignment.pk] = {
+                student["enrollment"]: {
+                    str(period["period_id"]): period["total"] for period in student["periods"]
+                }
+                for student in report["students"]
+            }
+        else:
+            finals_by_assignment[assignment.pk] = {
+                student["enrollment"]: student["final"] for student in report["students"]
+            }
+            pending_by_assignment[assignment.pk] = {
+                student["enrollment"]: any(period["pending"] for period in student["periods"])
+                for student in report["students"]
+            }
 
     students = []
     for enrollment in enrollments:
         finals = {
             str(assignment.pk): finals_by_assignment[assignment.pk].get(enrollment.pk)
-            for assignment in assignments
+            for assignment in regular_assignments
         }
         pending_assignments = [
             str(assignment.pk)
-            for assignment in assignments
+            for assignment in regular_assignments
             if pending_by_assignment[assignment.pk].get(enrollment.pk, False)
         ]
+        modules = {
+            str(assignment.pk): modular_finals[assignment.pk].get(enrollment.pk, {})
+            for assignment in modular_assignments
+        }
         students.append(
             {
                 "enrollment": enrollment.pk,
                 "student_name": enrollment.student.full_name,
                 "student_nie": enrollment.student.nie,
                 "finals": finals,
+                "modules": modules,
                 "pending_assignments": pending_assignments,
                 "pending": bool(pending_assignments),
             }
@@ -644,19 +730,21 @@ def build_section_report(section, assignments, rule):
         },
         "assignments": [
             {"id": assignment.pk, "subject_name": assignment.subject.name}
-            for assignment in assignments
+            for assignment in regular_assignments
         ],
+        "modular_assignments": modular_meta,
         "students": students,
     }
 
 
 def section_report_csv(section, assignments, report, rule):
-    labels = assignment_column_labels(assignments)
+    regular = [a for a in assignments if not a.subject.is_modular]
+    labels = assignment_column_labels(regular)
     header = ["NIE", "estudiante", *labels, "estado"]
     rows = []
     for student in report["students"]:
-        finals = [student["finals"].get(str(assignment.pk)) for assignment in assignments]
-        if not assignments:
+        finals = [student["finals"].get(str(assignment.pk)) for assignment in regular]
+        if not regular:
             state = ""
         elif any(final is None for final in finals):
             state = "Pendiente"
@@ -672,7 +760,21 @@ def section_report_csv(section, assignments, report, rule):
                 state,
             ]
         )
-    return csv_response(f"reporte_seccion_{section.pk}.csv", header, rows)
+    for mod in report.get("modular_assignments", []):
+        modules = mod["modules"]
+        rows.append([])
+        rows.append([f"Módulos: {mod['subject_name']}", "", *[m["name"] for m in modules]])
+        for student in report["students"]:
+            student_modules = student.get("modules", {}).get(str(mod["id"]), {})
+            rows.append(
+                [
+                    student["student_nie"],
+                    student["student_name"],
+                    *[format_report_value(student_modules.get(str(m["id"]))) for m in modules],
+                ]
+            )
+    name = f"{section.grade} {section.name}".strip()
+    return csv_response(f"Notas de la sección - {name}.csv", header, rows)
 
 
 class AssignmentViewSet(BaseResourceViewSet):
@@ -681,16 +783,40 @@ class AssignmentViewSet(BaseResourceViewSet):
     search_fields = ["subject__name", "section__name", "teacher__first_name", "teacher__last_name"]
     ordering_fields = ["section__name", "subject__name", "teacher__last_name"]
 
+    def perform_create(self, serializer):
+        assignment = serializer.save()
+        if not assignment.subject.is_modular:
+            for academic_period in AcademicPeriod.objects.filter(
+                academic_year=assignment.academic_year
+            ):
+                Period.objects.get_or_create(
+                    assignment=assignment,
+                    academic_period=academic_period,
+                    defaults={
+                        "name": academic_period.name,
+                        "start_date": academic_period.start_date,
+                        "end_date": academic_period.end_date,
+                    },
+                )
+
     def get_queryset(self):
         user = self.request.user
         queryset = Assignment.objects.select_related(
             "teacher", "subject", "section", "academic_year"
         )
         if can_read_coordination_data(user):
-            return queryset
-        if is_teacher(user):
-            return queryset.filter(teacher=user)
-        return queryset.none()
+            pass
+        elif is_teacher(user):
+            queryset = queryset.filter(teacher=user)
+        else:
+            return queryset.none()
+        section_id = self.request.query_params.get("section")
+        if section_id:
+            queryset = queryset.filter(section_id=section_id)
+        academic_year = self.request.query_params.get("academic_year")
+        if academic_year:
+            queryset = queryset.filter(academic_year_id=academic_year)
+        return queryset
 
     @action(detail=True, methods=["get"])
     def roster(self, request, pk=None):
@@ -1156,9 +1282,20 @@ class PeriodViewSet(BaseResourceViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        scope = grading_write_scope_error(request.user, serializer.validated_data["assignment"])
+        assignment = serializer.validated_data["assignment"]
+        scope = grading_write_scope_error(request.user, assignment)
         if scope:
             return scope
+        if not assignment.subject.is_modular:
+            return Response(
+                {
+                    "assignment": (
+                        "Los períodos de las materias regulares los define el "
+                        "calendario institucional."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
@@ -1595,7 +1732,10 @@ def csv_response(filename, header, rows):
     for row in rows:
         writer.writerow([csv_cell(cell) for cell in row])
     response = HttpResponse(buffer.getvalue(), content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    ascii_name = unicodedata.normalize("NFKD", filename).encode("ascii", "ignore").decode()
+    response["Content-Disposition"] = (
+        f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
+    )
     return response
 
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type {
+  AcademicPeriod,
   AcademicYear,
   Assignment,
   Permissions,
@@ -59,12 +60,18 @@ export function SectionsPage({ permissions, canManageOrder = false }: {
 }) {
   const [selected, setSelected] = useState<Section | null>(null)
   const load = useCallback(async () => {
-    const [years, sections, teachers] = await Promise.all([
+    const [years, sections, teachers, assignments] = await Promise.all([
       loadResource<AcademicYear>('academic-years/'),
       loadResource<Section>('sections/'),
       loadResource<Teacher>('teachers/'),
+      loadResource<Assignment>('assignments/'),
     ])
-    return { years: years.results, sections: sections.results, teachers: teachers.results }
+    return {
+      years: years.results,
+      sections: sections.results,
+      teachers: teachers.results,
+      assignments: assignments.results,
+    }
   }, [])
   const { state, reload } = useLoader(load)
   if (selected) return <SectionRoster
@@ -88,7 +95,7 @@ export function SectionsPage({ permissions, canManageOrder = false }: {
         const shiftOptions = [
           { value: 'morning', label: 'Matutino' },
           { value: 'afternoon', label: 'Vespertino' },
-          { value: 'night', label: 'Nocturno' },
+          { value: 'both', label: 'Ambos' },
         ]
         return <div className="resource-grid">
           <ResourcePanel
@@ -105,7 +112,7 @@ export function SectionsPage({ permissions, canManageOrder = false }: {
             items={state.data.sections}
             renderPrimary={item => `${item.grade} ${item.name}`}
             onOpen={setSelected}
-            renderMeta={item => [item.academic_year_name, item.shift_label && `Turno ${item.shift_label}`, item.lead_teacher_name && `Orientador: ${item.lead_teacher_name}`].filter(Boolean) as string[]}
+            renderMeta={item => [item.academic_year_name, item.shift_label && `Turno ${item.shift_label}`, item.lead_teacher_name && `Orientador: ${item.lead_teacher_name}`, `${state.data.assignments.filter(a => a.section === item.id).length} materias`].filter(Boolean) as string[]}
             canCreate={permissions.manage_catalogs && yearOptions.length > 0}
             onSaved={reload}
             emptyText="Aún no hay secciones."
@@ -138,14 +145,81 @@ export function SubjectsPage({ permissions }: { permissions: Permissions }) {
           title="Materias"
           description="Registra las materias que se imparten en el centro."
           endpoint="subjects/"
-          fields={[{ name: 'name', label: 'Nombre', required: true, placeholder: 'Matemática' }]}
+          fields={[
+            { name: 'name', label: 'Nombre', required: true, placeholder: 'Matemática' },
+            {
+              name: 'kind',
+              label: 'Régimen de calificación',
+              type: 'select',
+              required: true,
+              options: [
+                { value: 'regular', label: 'Regular (por períodos)' },
+                { value: 'modular', label: 'Modular (por módulos)' },
+              ],
+            },
+          ]}
           items={state.data}
           renderPrimary={item => item.name}
+          renderMeta={item => [item.kind_label]}
           canCreate={permissions.manage_catalogs}
           onSaved={reload}
           emptyText="Aún no hay materias."
           entityLabel="materia"
           createLabel="Nueva materia"
+        />
+      </div>}
+    </AdminPage>
+  )
+}
+
+export function AcademicPeriodsPage({ permissions }: { permissions: Permissions }) {
+  const load = useCallback(async () => {
+    const [years, periods] = await Promise.all([
+      loadResource<AcademicYear>('academic-years/'),
+      loadResource<AcademicPeriod>('academic-periods/'),
+    ])
+    return { years: years.results, periods: periods.results }
+  }, [])
+  const { state, reload } = useLoader(load)
+  return (
+    <AdminPage
+      kicker="Administración académica"
+      title="Calendario de períodos"
+      description="Períodos de evaluación compartidos por todas las materias regulares."
+    >
+      {state.kind === 'loading' && <AdminLoading message="Cargando calendario…" />}
+      {state.kind === 'error' && <AdminError message={state.message} onRetry={reload} />}
+      {state.kind === 'ready' && <div className="resource-grid">
+        <ResourcePanel
+          title="Períodos del calendario"
+          description="Al crear un período, se propaga a todas las materias regulares del año."
+          endpoint="academic-periods/"
+          fields={[
+            {
+              name: 'academic_year',
+              label: 'Año lectivo',
+              type: 'select',
+              required: true,
+              options: state.data.years.map(item => ({ value: String(item.id), label: item.name })),
+              valueType: 'number',
+            },
+            { name: 'name', label: 'Nombre', required: true, placeholder: 'Período 1' },
+            { name: 'start_date', label: 'Inicio', type: 'date' },
+            { name: 'end_date', label: 'Fin', type: 'date' },
+            { name: 'order', label: 'Orden', valueType: 'number', placeholder: '1' },
+          ]}
+          items={state.data.periods}
+          renderPrimary={item => item.name}
+          renderMeta={item => [
+            `Orden ${item.order}`,
+            item.start_date && `Inicio ${item.start_date}`,
+            item.end_date && `Fin ${item.end_date}`,
+          ].filter(Boolean) as string[]}
+          canCreate={permissions.manage_catalogs && state.data.years.length > 0}
+          onSaved={reload}
+          emptyText="Aún no hay períodos en el calendario."
+          entityLabel="período"
+          createLabel="Nuevo período"
         />
       </div>}
     </AdminPage>

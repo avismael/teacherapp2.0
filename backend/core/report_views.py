@@ -7,12 +7,10 @@ import re
 from datetime import date
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -23,7 +21,6 @@ from core.models import (
     AttendanceJustification,
     Enrollment,
     ReportSettings,
-    ReportTemplate,
     Section,
 )
 from core.permissions import (
@@ -39,10 +36,16 @@ from core.reporting import (
     normalize_template_config,
     notes_report,
     report_download,
+    report_download_name,
 )
 
 User = get_user_model()
-REPORT_KINDS = {choice[0] for choice in ReportTemplate.KIND_CHOICES}
+REPORT_KINDS = {
+    "notes_section",
+    "notes_individual",
+    "attendance_section",
+    "attendance_individual",
+}
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -72,39 +75,6 @@ def assignment_scope(request, assignment):
     if can_read_coordination_data(request.user):
         return True
     return is_teacher(request.user) and assignment.teacher_id == request.user.pk
-
-
-def selected_template(request, kind):
-    settings = get_report_settings()
-    template_id = request.query_params.get("template")
-    if template_id:
-        template = get_object_or_404(
-            accessible_templates(request.user).filter(kind=kind), pk=template_id
-        )
-        if "document" in template.config:
-            from core.report_documents import validate_document
-
-            try:
-                validate_document(
-                    template.config["document"],
-                    kind,
-                    settings["allowed_blocks"],
-                    settings["required_blocks"],
-                )
-            except ValueError as error:
-                raise serializers.ValidationError(
-                    {"template": "Ajusta la plantilla a la configuración institucional vigente."}
-                ) from error
-        return template, normalize_template_config(template.config, settings)
-    return None, normalize_template_config({}, settings)
-
-
-def accessible_templates(user):
-    if ROLE_DIRECTOR in user_roles(user) or is_teacher(user):
-        return ReportTemplate.objects.filter(Q(is_institutional=True) | Q(owner=user)).distinct()
-    if can_read_coordination_data(user):
-        return ReportTemplate.objects.filter(is_institutional=True)
-    return ReportTemplate.objects.none()
 
 
 class IsDirector(BasePermission):
@@ -283,8 +253,6 @@ class ReportSettingsSerializer(serializers.ModelSerializer):
             "department",
             "municipality",
             "district",
-            "allowed_blocks",
-            "required_blocks",
             "allowed_orientations",
             "accent_color",
             "logo",
@@ -303,17 +271,6 @@ class ReportSettingsSerializer(serializers.ModelSerializer):
             instance.logo.delete(save=False)
             instance.logo = ""
         return super().update(instance, validated_data)
-
-    def validate_allowed_blocks(self, value):
-        if not isinstance(value, list) or any(block not in BLOCK_LABELS for block in value):
-            raise serializers.ValidationError("Incluye bloques de reporte válidos.")
-        return value
-
-    def validate_required_blocks(self, value):
-        allowed = self.initial_data.get("allowed_blocks", get_report_settings()["allowed_blocks"])
-        if not isinstance(value, list) or any(block not in allowed for block in value):
-            raise serializers.ValidationError("Los bloques obligatorios deben estar permitidos.")
-        return value
 
     def validate_allowed_orientations(self, value):
         if (
@@ -374,97 +331,6 @@ class ReportSettingsLogoView(APIView):
             filename=instance.logo.name.rsplit("/", 1)[-1],
             as_attachment=False,
         )
-
-
-class ReportTemplateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ReportTemplate
-        fields = [
-            "id",
-            "name",
-            "kind",
-            "is_institutional",
-            "config",
-            "version",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["version", "created_at", "updated_at"]
-
-    def validate_kind(self, value):
-        if value not in REPORT_KINDS:
-            raise serializers.ValidationError("Tipo de reporte inválido.")
-        return value
-
-    def validate(self, attrs):
-        request = self.context["request"]
-        settings = get_report_settings()
-        institutional = attrs.get(
-            "is_institutional", self.instance.is_institutional if self.instance else False
-        )
-        if institutional and ROLE_DIRECTOR not in user_roles(request.user):
-            raise serializers.ValidationError(
-                {"is_institutional": "Solo Dirección publica plantillas institucionales."}
-            )
-        config = attrs.get("config", self.instance.config if self.instance else {})
-        if isinstance(config, dict) and "document" in config:
-            from core.report_documents import validate_document
-
-            kind = attrs.get("kind", self.instance.kind if self.instance else "")
-            try:
-                validate_document(
-                    config["document"],
-                    kind,
-                    settings["allowed_blocks"],
-                    settings["required_blocks"],
-                )
-            except ValueError as error:
-                raise serializers.ValidationError({"config": str(error)}) from error
-        attrs["config"] = normalize_template_config(config, settings)
-        return attrs
-
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        data["config"] = normalize_template_config(instance.config)
-        return data
-
-
-class ReportTemplateViewSet(viewsets.ModelViewSet):
-    serializer_class = ReportTemplateSerializer
-    permission_classes = [IsAuthenticated]
-    pagination_class = None
-    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
-
-    def get_queryset(self):
-        queryset = accessible_templates(self.request.user)
-        kind = self.request.query_params.get("kind")
-        if kind:
-            queryset = queryset.filter(kind=kind)
-        return queryset
-
-    def perform_create(self, serializer):
-        user = self.request.user
-        if not (is_teacher(user) or ROLE_DIRECTOR in user_roles(user)):
-            raise PermissionDenied("Solo docentes y Dirección crean plantillas personales.")
-        serializer.save(owner=user)
-
-    def _can_edit(self, instance):
-        user = self.request.user
-        if instance.is_institutional:
-            return ROLE_DIRECTOR in user_roles(user)
-        return instance.owner_id == user.pk
-
-    def partial_update(self, request, *args, **kwargs):
-        instance = self.get_object()
-        if not self._can_edit(instance):
-            return Response({"detail": "No puedes editar esta plantilla."}, status=403)
-        return super().partial_update(request, *args, **kwargs)
-
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        if not self._can_edit(instance):
-            return Response({"detail": "No puedes eliminar esta plantilla."}, status=403)
-        return super().destroy(request, *args, **kwargs)
 
 
 def report_kind(request):
@@ -560,26 +426,11 @@ class ReportDataView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        kind = report_kind(request)
         report, error = report_payload(request)
         if error:
             return error
-        template, config = selected_template(request, kind)
-        payload = {
-            "report": report,
-            "config": config,
-            "template": ReportTemplateSerializer(template).data if template else None,
-            "templates": ReportTemplateSerializer(
-                accessible_templates(request.user).filter(kind=kind), many=True
-            ).data,
-        }
-        if config.get("document"):
-            from core.report_documents import resolve_document
-
-            payload["document"] = resolve_document(config["document"], report, config)
-            if any(node["type"] == "logo" for node in payload["document"]):
-                payload["document_logo_url"] = settings_payload()["logo_url"]
-        return Response(payload)
+        config = normalize_template_config({})
+        return Response({"report": report, "config": config})
 
 
 class ReportExportView(APIView):
@@ -590,10 +441,10 @@ class ReportExportView(APIView):
         export_format = request.query_params.get("export_format", "pdf")
         if export_format not in self.FORMATS:
             return Response({"detail": "Formato no soportado."}, status=400)
-        kind = report_kind(request)
+        report_kind(request)
         report, error = report_payload(request)
         if error:
             return error
-        _, config = selected_template(request, kind)
-        base_name = f"{kind}-{report.get('section', {}).get('id', 'reporte')}"
+        config = normalize_template_config({})
+        base_name = report_download_name(report, export_format)
         return report_download(report, config, export_format, base_name)

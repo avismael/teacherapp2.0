@@ -14,7 +14,6 @@ from core.report_views import (
     ReportExportView,
     ReportSettingsLogoView,
     ReportSettingsView,
-    ReportTemplateViewSet,
 )
 
 router = DefaultRouter()
@@ -24,6 +23,7 @@ router.register("kanban-tasks", KanbanViewSet, basename="kanban-task")
 router.register("content-plans", ContentPlanViewSet, basename="content-plan")
 router.register("conduct-events", ConductEventViewSet, basename="conduct-event")
 router.register("academic-years", api.AcademicYearViewSet, basename="academic-year")
+router.register("academic-periods", api.AcademicPeriodViewSet, basename="academic-period")
 router.register("sections", api.SectionViewSet, basename="section")
 router.register("subjects", api.SubjectViewSet, basename="subject")
 router.register("students", api.StudentViewSet, basename="student")
@@ -40,7 +40,6 @@ router.register("recoveries", api.RecoveryViewSet, basename="recovery")
 router.register(
     "attendance-justifications", AttendanceJustificationViewSet, basename="attendance-justification"
 )
-router.register("report-templates", ReportTemplateViewSet, basename="report-template")
 
 urlpatterns = [
     path("health/", views.health, name="health"),

@@ -52,6 +52,7 @@ class E5Base(TestCase):
         cls.math = Subject.objects.create(name="Matemática E5")
         cls.science = Subject.objects.create(name="Ciencias E5")
         cls.language = Subject.objects.create(name="Lengua E5")
+        cls.modular = Subject.objects.create(name="Taller Modular E5", kind=Subject.KIND_MODULAR)
         cls.teacher_a = cls.make_user("docente.e5.a", ROLE_TEACHER)
         cls.teacher_b = cls.make_user("docente.e5.b", ROLE_TEACHER)
         cls.director = cls.make_user("direccion.e5", ROLE_DIRECTOR)
@@ -62,6 +63,9 @@ class E5Base(TestCase):
         )
         cls.assignment_b = Assignment.objects.create(
             teacher=cls.teacher_b, subject=cls.math, section=cls.section_b
+        )
+        cls.modular_assignment = Assignment.objects.create(
+            teacher=cls.teacher_a, subject=cls.modular, section=cls.section_a
         )
         cls.enroll_a = cls.make_enrollment("940000001", "Ana", "Álvarez", cls.section_a)
         cls.enroll_a2 = cls.make_enrollment("940000002", "Beto", "Benítez", cls.section_a)
@@ -196,7 +200,7 @@ class ClosureTests(E5Base):
         self.assertFalse(period.closed)
 
     def test_new_period_in_same_assignment_is_not_blocked_by_closure(self):
-        period = self.make_period()
+        period = self.make_period(assignment=self.modular_assignment)
         self.make_evaluation(period)
         self.fill_grades(period)
         self.assertEqual(self.post_close(period).status_code, 200)
@@ -204,7 +208,7 @@ class ClosureTests(E5Base):
         self.login(self.teacher_a.username)
         response = self.client.post(
             reverse("period-list"),
-            data=json.dumps({"assignment": self.assignment_a.pk, "name": "Trimestre 2"}),
+            data=json.dumps({"assignment": self.modular_assignment.pk, "name": "Mod.2"}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 201, response.content)
@@ -637,8 +641,10 @@ class ReportTests(E5Base):
                 "subject_name": "Matemática E5",
                 "section_name": "1° A (2026 E5)",
                 "academic_year_name": "2026 E5",
+                "is_modular": False,
             },
         )
+        self.assertFalse(data["is_modular"])
         self.assertEqual(
             [(period["name"], period["closed"], period["complete"]) for period in data["periods"]],
             [("Trimestre 1", True, True), ("Trimestre 2", False, True)],
@@ -669,6 +675,23 @@ class ReportTests(E5Base):
         self.assertTrue(second["pending"])
         self.assertEqual(beto["final"], 3.5)
         self.assertFalse(beto["passed"])
+
+    def test_modular_assignment_reports_no_pf(self):
+        module = self.make_period(assignment=self.modular_assignment, name="Mod.3.6")
+        evaluation = self.make_evaluation(module, "Actividad", "100.00")
+        for enrollment in self.active_enrollments(self.modular_assignment):
+            self.set_grade(evaluation, enrollment, "8.50")
+        self.client.logout()
+        self.login(self.teacher_a.username)
+        response = self.client.get(reverse("assignment-report", args=[self.modular_assignment.pk]))
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertTrue(data["is_modular"])
+        self.assertTrue(data["assignment"]["is_modular"])
+        student = data["students"][0]
+        self.assertIsNone(student["final"])
+        self.assertIsNone(student["passed"])
+        self.assertEqual(student["periods"][0]["total"], 8.5)
 
     def test_report_reconciles_with_results_endpoint(self):
         report_data = self.report().json()
@@ -819,3 +842,23 @@ class SectionReportTests(E5Base):
         response = self.client.get(reverse("section-report-export", args=[self.section_a.pk]))
         content = response.content.decode("utf-8")
         self.assertIn("'@Beto Benítez", content)
+
+    def test_modular_subjects_appear_in_section_report(self):
+        module = self.make_period(assignment=self.modular_assignment, name="Mod.3.6")
+        evaluation = self.make_evaluation(module, "Actividad", "100.00")
+        self.set_grade(evaluation, self.enroll_a, "8.50")
+        response = self.section_report()
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertEqual(
+            [item["subject_name"] for item in data["modular_assignments"]],
+            ["Taller Modular E5"],
+        )
+        self.assertEqual(
+            data["modular_assignments"][0]["modules"], [{"id": module.pk, "name": "Mod.3.6"}]
+        )
+        ana = next(item for item in data["students"] if item["enrollment"] == self.enroll_a.pk)
+        self.assertEqual(
+            ana["modules"],
+            {str(self.modular_assignment.pk): {str(module.pk): 8.5}},
+        )

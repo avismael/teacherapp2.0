@@ -297,9 +297,7 @@ def coordination_block(date, shift):
         "student_id"
     )
     gender_rows = (
-        Student.objects.filter(pk__in=active_students)
-        .values("gender")
-        .annotate(total=Count("pk"))
+        Student.objects.filter(pk__in=active_students).values("gender").annotate(total=Count("pk"))
     )
     students_by_gender = {gender: 0 for gender in GENDERS}
     for row in gender_rows:

@@ -3,7 +3,6 @@ from datetime import date
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.urls import reverse
 
 from core.models import (
@@ -11,7 +10,6 @@ from core.models import (
     AttendanceEntry,
     AttendanceJustification,
     AttendanceSession,
-    ReportTemplate,
 )
 from core.test_e5 import E5Base
 
@@ -31,6 +29,31 @@ class ReportApiTests(E5Base):
         self.assertEqual(response["Content-Type"], "application/pdf")
         self.assertIn(b"tica E5", response.content)
         self.assertNotIn(b"Lengua E5", response.content)
+
+    def test_download_filenames_describe_report(self):
+        self.login("docente.e5.a")
+        section = self.client.get(
+            reverse("report-export"),
+            {"kind": "notes_section", "assignment": self.assignment_a.pk, "export_format": "pdf"},
+        )
+        self.assertEqual(section.status_code, 200, section.content)
+        self.assertIn(
+            'filename="Notas de la seccion - 1 A (2026 E5).pdf"', section["Content-Disposition"]
+        )
+        individual = self.client.get(
+            reverse("report-export"),
+            {
+                "kind": "notes_individual",
+                "assignment": self.assignment_a.pk,
+                "student": self.enroll_a.pk,
+                "export_format": "pdf",
+            },
+        )
+        self.assertEqual(individual.status_code, 200, individual.content)
+        self.assertIn(
+            'filename="Notas individuales - 940000001-Ana Alvarez - Matematica E5.pdf"',
+            individual["Content-Disposition"],
+        )
 
     def test_notes_pdfs_include_academic_heading_and_page_number(self):
         self.login("docente.e5.a")
@@ -266,81 +289,6 @@ class ReportApiTests(E5Base):
         )
         self.assertEqual(foreign.status_code, 404)
 
-    def test_report_settings_and_templates_are_permissioned(self):
-        self.login("docente.e5.a")
-        self.assertEqual(self.client.get(reverse("report-settings")).status_code, 200)
-        self.assertEqual(
-            self.client.patch(
-                reverse("report-settings"),
-                data=json.dumps({"accent_color": "#000000"}),
-                content_type="application/json",
-            ).status_code,
-            403,
-        )
-        self.login("direccion.e5")
-        settings = self.client.patch(
-            reverse("report-settings"),
-            data=json.dumps(
-                {
-                    "allowed_blocks": ["header", "summary"],
-                    "required_blocks": ["header"],
-                    "allowed_orientations": ["portrait"],
-                    "accent_color": "#123456",
-                }
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(settings.status_code, 200, settings.content)
-        self.assertEqual(settings.json()["settings"]["allowed_blocks"], ["header", "summary"])
-
-        self.login("docente.e5.a")
-        teacher_template = self.client.post(
-            reverse("report-template-list"),
-            data=json.dumps(
-                {
-                    "name": "Mi asistencia",
-                    "kind": "attendance_section",
-                    "config": {"blocks": ["header", "footer"], "orientation": "landscape"},
-                }
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(teacher_template.status_code, 201, teacher_template.content)
-        self.assertEqual(
-            [block["type"] for block in teacher_template.json()["config"]["blocks"]], ["header"]
-        )
-        self.assertEqual(teacher_template.json()["config"]["orientation"], "portrait")
-        institutional = self.client.post(
-            reverse("report-template-list"),
-            data=json.dumps(
-                {
-                    "name": "Institucional",
-                    "kind": "attendance_section",
-                    "is_institutional": True,
-                    "config": {},
-                }
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(institutional.status_code, 400)
-
-        self.login("direccion.e5")
-        created = self.client.post(
-            reverse("report-template-list"),
-            data=json.dumps(
-                {
-                    "name": "Institucional",
-                    "kind": "attendance_section",
-                    "is_institutional": True,
-                    "config": {},
-                }
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(created.status_code, 201, created.content)
-        self.assertTrue(created.json()["is_institutional"])
-        self.assertTrue(ReportTemplate.objects.filter(is_institutional=True).exists())
-
     def test_permission_status_is_preliminary_without_validation(self):
         self.justification.delete()
         response = self.get_report(
@@ -354,125 +302,3 @@ class ReportApiTests(E5Base):
         ana = next(item for item in data["students"] if item["enrollment"] == self.enroll_a.pk)
         self.assertEqual(ana["pending_permissions"], 1)
         self.assertTrue(ana["preliminary"])
-
-    def test_custom_graphic_blocks_and_institutional_logo(self):
-        from io import BytesIO
-
-        from PIL import Image
-
-        image_buffer = BytesIO()
-        Image.new("RGB", (16, 16), "white").save(image_buffer, format="PNG")
-        image_buffer.seek(0)
-        logo = SimpleUploadedFile("logo.png", image_buffer.getvalue(), content_type="image/png")
-        self.login("direccion.e5")
-        settings_response = self.client.patch(
-            reverse("report-settings"),
-            data=json.dumps(
-                {
-                    "institution_name": "Centro de prueba",
-                    "allowed_blocks": [
-                        "header",
-                        "logo",
-                        "summary",
-                        "roster",
-                        "details",
-                        "text",
-                        "spacer",
-                        "divider",
-                        "page_break",
-                        "signatures",
-                        "footer",
-                    ],
-                    "required_blocks": ["header"],
-                    "allowed_orientations": ["portrait", "landscape"],
-                    "accent_color": "#123456",
-                }
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(settings_response.status_code, 200, settings_response.content)
-        logo_response = self.client.patch(
-            reverse("report-settings"),
-            data=encode_multipart(BOUNDARY, {"logo": logo}),
-            content_type=MULTIPART_CONTENT,
-        )
-        self.assertEqual(logo_response.status_code, 200, logo_response.content)
-        self.assertIsNotNone(logo_response.json()["logo_url"])
-        logo_response = self.client.get(reverse("report-settings-logo"))
-        self.assertEqual(logo_response.status_code, 200)
-        self.assertEqual(b"".join(logo_response.streaming_content)[:8], b"\x89PNG\r\n\x1a\n")
-
-        created = self.client.post(
-            reverse("report-template-list"),
-            data=json.dumps(
-                {
-                    "name": "Plantilla gráfica",
-                    "kind": "attendance_section",
-                    "is_institutional": True,
-                    "config": {
-                        "orientation": "landscape",
-                        "blocks": [
-                            {"type": "logo"},
-                            {"type": "text", "content": "Observación libre", "size": 12},
-                            {"type": "divider", "style": "dashed"},
-                            {"type": "page_break"},
-                            {"type": "header"},
-                            {"type": "roster"},
-                        ],
-                    },
-                }
-            ),
-            content_type="application/json",
-        )
-        self.assertEqual(created.status_code, 201, created.content)
-        template_id = created.json()["id"]
-        self.assertEqual(
-            [block["type"] for block in created.json()["config"]["blocks"]],
-            ["logo", "text", "divider", "page_break", "header", "roster"],
-        )
-
-        self.login("docente.e5.a")
-        export = self.client.get(
-            reverse("report-export"),
-            {
-                "kind": "attendance_section",
-                "section": self.section_a.pk,
-                "template": template_id,
-                "export_format": "md",
-            },
-        )
-        self.assertEqual(export.status_code, 200, export.content)
-        self.assertIn(b"Observaci\xc3\xb3n libre", export.content)
-        self.assertIn(b"page-break-after", export.content)
-        self.assertIn(b"Logotipo institucional", export.content)
-        for export_format, content_type in [
-            ("pdf", "application/pdf"),
-            ("xlsx", "application/vnd.openxmlformats"),
-        ]:
-            with self.subTest(format=export_format):
-                response = self.client.get(
-                    reverse("report-export"),
-                    {
-                        "kind": "attendance_section",
-                        "section": self.section_a.pk,
-                        "template": template_id,
-                        "export_format": export_format,
-                    },
-                )
-                self.assertEqual(response.status_code, 200, response.content)
-                self.assertIn(content_type, response["Content-Type"])
-
-    def test_old_string_blocks_are_normalized(self):
-        template = ReportTemplate.objects.create(
-            owner=self.teacher_a,
-            name="Antigua",
-            kind="attendance_section",
-            config={"blocks": ["header", "summary", "details"]},
-        )
-        self.login("docente.e5.a")
-        response = self.client.get(reverse("report-template-detail", args=[template.pk]))
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(
-            [block["type"] for block in response.json()["config"]["blocks"]],
-            ["header", "summary", "details"],
-        )

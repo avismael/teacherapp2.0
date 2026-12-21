@@ -108,6 +108,19 @@ export type ConductMonthly = {
 export type Subject = {
   id: number
   name: string
+  kind: 'regular' | 'modular'
+  kind_label: string
+}
+
+export type AcademicPeriod = {
+  id: number
+  academic_year: number
+  name: string
+  start_date: string | null
+  end_date: string | null
+  order: number
+  created_at: string
+  updated_at: string
 }
 
 export type Gender = 'male' | 'female' | 'unspecified'
@@ -143,6 +156,7 @@ export type Assignment = {
   section: number
   teacher_name: string
   subject_name: string
+  subject_kind: 'regular' | 'modular'
   section_name: string
   grade: string
   academic_year: number
@@ -193,6 +207,8 @@ export type ClosureAuditEntry = {
 export type Period = {
   id: number
   assignment: number
+  academic_period: number | null
+  academic_period_name: string | null
   name: string
   start_date: string | null
   end_date: string | null
@@ -488,7 +504,6 @@ export type ReportConfig = {
   blocks: ReportElement[]
   show_gender: boolean
   show_justifications: boolean
-  document?: import('@/components/reports/document-template-model').TemplateDocument
 }
 
 export type ReportSettings = {
@@ -497,22 +512,9 @@ export type ReportSettings = {
   department?: string
   municipality?: string
   district?: string
-  allowed_blocks: ReportElementType[]
-  required_blocks: ReportElementType[]
   allowed_orientations: ('portrait' | 'landscape')[]
   accent_color: string
   logo_url?: string | null
-}
-
-export type ReportTemplate = {
-  id: number
-  name: string
-  kind: ReportKind
-  is_institutional: boolean
-  config: ReportConfig
-  version: number
-  created_at: string
-  updated_at: string
 }
 
 export type ReportPayload = {
@@ -523,6 +525,8 @@ export type ReportPayload = {
   assignments?: { id: number; subject_name: string }[]
   students?: Record<string, any>[]
   student?: Record<string, any>
+  subject_rows?: Record<string, any>[]
+  cycle?: Record<string, any>
   summary?: Record<string, any>
   sessions?: Record<string, any>[]
   generated_at?: string
@@ -532,10 +536,6 @@ export type ReportPayload = {
 export type ReportDataResponse = {
   report: ReportPayload
   config: ReportConfig
-  template: ReportTemplate | null
-  templates: ReportTemplate[]
-  document?: import('@/components/reports/document-template-model').ResolvedDocument
-  document_logo_url?: string | null
 }
 
 export type AttendanceJustification = {

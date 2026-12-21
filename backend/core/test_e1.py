@@ -140,6 +140,22 @@ class SessionTests(E1Base):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 401)
 
 
+class AssignmentFilterTests(E1Base):
+    def test_director_filters_assignments_by_section(self):
+        self.login("direccion")
+        data = self.client.get(reverse("assignment-list"), {"section": self.section_a.pk}).json()
+        self.assertEqual([item["id"] for item in data["results"]], [self.assign_a.pk])
+        year = self.client.get(reverse("assignment-list"), {"academic_year": self.year.pk}).json()
+        self.assertEqual(
+            {item["id"] for item in year["results"]}, {self.assign_a.pk, self.assign_b.pk}
+        )
+
+    def test_teacher_filter_keeps_own_scope(self):
+        self.login("docente.a")
+        data = self.client.get(reverse("assignment-list"), {"section": self.section_b.pk}).json()
+        self.assertEqual(data["results"], [])
+
+
 class TeacherScopeTests(E1Base):
     def test_teacher_only_reads_own_assignment_and_roster(self):
         self.login("docente.a")

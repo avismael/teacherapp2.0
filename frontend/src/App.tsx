@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
-  BookOpen, CalendarDays, ClipboardCheck, ClipboardList, FileText, History, Layers,
-  LayoutDashboard, LayoutTemplate, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
-  PanelLeftClose, PanelLeftOpen, ShieldAlert, UserPlus, UserRound, Users, X,
+  BookOpen, CalendarDays, CalendarRange, ClipboardCheck, ClipboardList, FileText, History, Layers,
+  LayoutDashboard, ListTodo, LoaderCircle, LogOut, Menu as MenuIcon, NotebookPen,
+  PanelLeftClose, PanelLeftOpen, Settings, ShieldAlert, UserPlus, UserRound, Users, X,
   type LucideIcon,
 } from 'lucide-react'
 import { ContentPlanner } from '@/components/content-planner'
@@ -34,6 +34,7 @@ type View =
   | 'tasks'
   | 'teacher-profile'
   | 'admin-years'
+  | 'admin-calendar'
   | 'admin-sections'
   | 'admin-subjects'
   | 'admin-students'
@@ -63,6 +64,7 @@ const OfficeReportCenter = lazy(() => import('@/components/reports/office-report
 const ReportSettingsPage = lazy(() => import('@/components/reports/report-settings-page').then(module => ({ default: module.ReportSettingsPage })))
 const adminPages = () => import('@/components/admin/pages')
 const AcademicYearsPage = lazy(() => adminPages().then(module => ({ default: module.AcademicYearsPage })))
+const AcademicPeriodsPage = lazy(() => adminPages().then(module => ({ default: module.AcademicPeriodsPage })))
 const SectionsPage = lazy(() => adminPages().then(module => ({ default: module.SectionsPage })))
 const SubjectsPage = lazy(() => adminPages().then(module => ({ default: module.SubjectsPage })))
 const StudentsPage = lazy(() => adminPages().then(module => ({ default: module.StudentsPage })))
@@ -136,6 +138,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
 
   const allAdminItems: NavItem[] = [
     { view: 'admin-years', label: 'Años lectivos', short: 'Años', icon: CalendarDays, group: 'admin' },
+    { view: 'admin-calendar', label: 'Calendario de períodos', short: 'Calendario', icon: CalendarRange, group: 'admin' },
     { view: 'admin-sections', label: 'Secciones', short: 'Secciones', icon: Layers, group: 'admin' },
     { view: 'admin-subjects', label: 'Materias', short: 'Materias', icon: BookOpen, group: 'admin' },
     { view: 'admin-students', label: 'Estudiantes', short: 'Estudiantes', icon: UserRound, group: 'admin' },
@@ -144,7 +147,7 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
     { view: 'admin-teachers', label: 'Docentes', short: 'Docentes', icon: Users, group: 'admin' },
     { view: 'admin-audit', label: 'Auditoría de eliminaciones', short: 'Auditoría', icon: History, group: 'admin' },
     { view: 'admin-reports', label: 'Reportes institucionales', short: 'Reportes', icon: FileText, group: 'admin' },
-    { view: 'admin-report-templates', label: 'Plantillas de reportes', short: 'Plantillas', icon: LayoutTemplate, group: 'admin' },
+    { view: 'admin-report-templates', label: 'Configuración institucional', short: 'Configuración', icon: Settings, group: 'admin' },
     ...(isCoordination && !isTeacher ? [{ view: 'conduct' as View, label: 'Convivencia', short: 'Convive.', icon: ClipboardList, group: 'admin' as NavGroup }] : []),
   ]
   const adminItems = isCoordination
@@ -348,6 +351,8 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
               <ReportCenter userId={user.id} />
             ) : view === 'admin-years' ? (
               <AcademicYearsPage permissions={user.permissions} />
+            ) : view === 'admin-calendar' ? (
+              <AcademicPeriodsPage permissions={user.permissions} />
             ) : view === 'admin-sections' ? (
               <SectionsPage permissions={user.permissions} canManageOrder={isDirector} />
             ) : view === 'admin-subjects' ? (

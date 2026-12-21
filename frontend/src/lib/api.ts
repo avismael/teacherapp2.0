@@ -136,11 +136,19 @@ async function download(path: string, filename: string): Promise<void> {
     if (response.status === 401) unauthorizedHandler?.()
     throw parseError(response.status, data)
   }
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const utf8Name = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  const plainName = /filename="?([^";]+)"?/i.exec(disposition)
+  const resolved = utf8Name
+    ? decodeURIComponent(utf8Name[1])
+    : plainName
+      ? plainName[1]
+      : filename
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = filename
+  anchor.download = resolved
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
@@ -164,5 +172,5 @@ export const api = {
 }
 
 export function listPath(path: string) {
-  return `${path}?page_size=100`
+  return path.includes('?') ? `${path}&page_size=100` : `${path}?page_size=100`
 }

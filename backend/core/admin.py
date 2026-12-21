@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from core.models import (
+    AcademicPeriod,
     AcademicYear,
     Assignment,
     ClosureAudit,
@@ -26,9 +27,17 @@ class AcademicYearAdmin(admin.ModelAdmin):
     search_fields = ["name"]
 
 
+@admin.register(AcademicPeriod)
+class AcademicPeriodAdmin(admin.ModelAdmin):
+    list_display = ["name", "academic_year", "order", "start_date", "end_date"]
+    list_filter = ["academic_year"]
+    search_fields = ["name"]
+
+
 @admin.register(Subject)
 class SubjectAdmin(admin.ModelAdmin):
-    list_display = ["name"]
+    list_display = ["name", "kind"]
+    list_filter = ["kind"]
     search_fields = ["name"]
 
 
@@ -84,6 +93,7 @@ class PeriodAdmin(admin.ModelAdmin):
     list_display = [
         "name",
         "assignment",
+        "academic_period",
         "start_date",
         "end_date",
         "version",

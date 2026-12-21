@@ -18,7 +18,7 @@ class AcademicPDFRegressionTests(E5Base):
         self.login(self.teacher_a.username)
         with patch("django.utils.timezone.now", return_value=datetime(2026, 12, 5, 2, tzinfo=UTC)):
             pdf = self.notes_pdf(kind="notes_section", assignment=self.assignment_a.pk)
-        self.assertIn(b"Emitido: 04/12/2026", pdf)
+        self.assertIn(b"Emitido el 04/12/2026", pdf)
 
     def test_white_accent_uses_a_dark_ink_for_academic_headings(self):
         self.make_period()
@@ -29,10 +29,14 @@ class AcademicPDFRegressionTests(E5Base):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
-        pdf = self.notes_pdf(
-            kind="notes_individual", assignment=self.assignment_a.pk, student=self.enroll_a.pk
-        )
-        self.assertRegex(pdf, rb"0 0 0 rg\s+BT[^\r\n]*\(Subtotal\)")
+        with patch("reportlab.rl_config.pageCompression", 0):
+            response = self.client.get(
+                reverse("section-report-export", args=[self.section_a.pk]),
+                {"export_format": "pdf"},
+            )
+        self.assertEqual(response.status_code, 200)
+        # El diseno institucional fija la tinta azul oscuro aunque el acento sea blanco.
+        self.assertIn(b".086275 .14902 .239216 rg", response.content)
 
     def test_section_pdf_disambiguates_duplicate_subject_like_csv(self):
         other = Assignment.objects.create(

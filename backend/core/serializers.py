@@ -11,6 +11,7 @@ from rest_framework import serializers
 from core.deletion import deletion_blockers
 from core.grading import validate_grade_value, validate_weight
 from core.models import (
+    AcademicPeriod,
     AcademicYear,
     Assignment,
     AttendanceAudit,
@@ -63,9 +64,11 @@ class AcademicYearSerializer(serializers.ModelSerializer):
 
 
 class SubjectSerializer(serializers.ModelSerializer):
+    kind_label = serializers.CharField(source="get_kind_display", read_only=True)
+
     class Meta:
         model = Subject
-        fields = ["id", "name"]
+        fields = ["id", "name", "kind", "kind_label"]
 
     def validate_name(self, value):
         value = value.strip()
@@ -290,9 +293,46 @@ def validate_teacher_account(teacher):
         )
 
 
+class AcademicPeriodSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AcademicPeriod
+        fields = [
+            "id",
+            "academic_year",
+            "name",
+            "start_date",
+            "end_date",
+            "order",
+            "created_at",
+            "updated_at",
+        ]
+        validators = []
+
+    def validate(self, attrs):
+        attrs = clean_date_range(attrs, self.instance)
+        academic_year = attrs.get("academic_year", getattr(self.instance, "academic_year", None))
+        name = attrs.get("name", getattr(self.instance, "name", None))
+        if academic_year is not None and name is not None:
+            duplicate = AcademicPeriod.objects.filter(academic_year=academic_year, name=name)
+            if self.instance is not None:
+                duplicate = duplicate.exclude(pk=self.instance.pk)
+            if duplicate.exists():
+                raise serializers.ValidationError(
+                    {"name": "Ya existe un período con ese nombre en el año lectivo."}
+                )
+        return attrs
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Indica el nombre del período.")
+        return value
+
+
 class AssignmentSerializer(serializers.ModelSerializer):
     teacher_name = serializers.SerializerMethodField()
     subject_name = serializers.CharField(source="subject.name", read_only=True)
+    subject_kind = serializers.CharField(source="subject.kind", read_only=True)
     section_name = serializers.CharField(source="section.__str__", read_only=True)
     grade = serializers.CharField(source="section.grade", read_only=True)
     academic_year = serializers.IntegerField(source="academic_year_id", read_only=True)
@@ -307,6 +347,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
             "section",
             "teacher_name",
             "subject_name",
+            "subject_kind",
             "section_name",
             "grade",
             "academic_year",
@@ -531,12 +572,17 @@ class PeriodSerializer(serializers.ModelSerializer):
     complete = serializers.SerializerMethodField()
     closed_by_name = serializers.SerializerMethodField()
     closure_audit = ClosureAuditSerializer(many=True, read_only=True)
+    academic_period_name = serializers.CharField(
+        source="academic_period.name", read_only=True, default=None
+    )
 
     class Meta:
         model = Period
         fields = [
             "id",
             "assignment",
+            "academic_period",
+            "academic_period_name",
             "name",
             "start_date",
             "end_date",
@@ -551,7 +597,14 @@ class PeriodSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["version", "closed", "closed_at", "closed_by", "closure_audit"]
+        read_only_fields = [
+            "academic_period",
+            "version",
+            "closed",
+            "closed_at",
+            "closed_by",
+            "closure_audit",
+        ]
         validators = []
 
     def get_weight_total(self, obj):
