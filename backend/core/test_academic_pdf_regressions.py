@@ -18,7 +18,7 @@ class AcademicPDFRegressionTests(E5Base):
         self.login(self.teacher_a.username)
         with patch("django.utils.timezone.now", return_value=datetime(2026, 12, 5, 2, tzinfo=UTC)):
             pdf = self.notes_pdf(kind="notes_section", assignment=self.assignment_a.pk)
-        self.assertIn(b"Emitido: 04/12/2026", pdf)
+        self.assertIn(b"Emitido el 04/12/2026", pdf)
 
     def test_white_accent_uses_a_dark_ink_for_academic_headings(self):
         self.make_period()
