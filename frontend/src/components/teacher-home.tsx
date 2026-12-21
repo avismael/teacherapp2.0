@@ -1179,6 +1179,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   const [rubricEvaluation, setRubricEvaluation] = useState<Evaluation | null>(null)
   const [csvEvaluation, setCsvEvaluation] = useState<Evaluation | null>(null)
   const [reportView, setReportView] = useState<'assignment' | 'section' | null>(null)
+  const isModular = assignment.subject_kind === 'modular'
 
   useEffect(() => {
     let active = true
@@ -1394,7 +1395,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   async function createPeriod() {
     const name = periodName.trim()
     if (!name) {
-      setPeriodError('Indica el nombre del período.')
+      setPeriodError(isModular ? 'Indica el nombre del módulo.' : 'Indica el nombre del período.')
       return
     }
     setPeriodSaving(true)
@@ -1577,11 +1578,11 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                 aria-controls="periods-panel"
                 onClick={() => setPeriodsOpen(!periodsExpanded)}
               >
-                <span>Períodos evaluativos</span>
+                <span>{isModular ? 'Módulos' : 'Períodos evaluativos'}</span>
                 <span className="accordion-meta">
                   {baseState.data.periods.length === 0
-                    ? 'Sin períodos'
-                    : `${baseState.data.periods.length} ${baseState.data.periods.length === 1 ? 'período' : 'períodos'}${selectedPeriod ? ` · ${selectedPeriod.name}` : ''}`}
+                    ? (isModular ? 'Sin módulos' : 'Sin períodos')
+                    : `${baseState.data.periods.length} ${baseState.data.periods.length === 1 ? (isModular ? 'módulo' : 'período') : (isModular ? 'módulos' : 'períodos')}${selectedPeriod ? ` · ${selectedPeriod.name}` : ''}`}
                 </span>
                 {periodsExpanded
                   ? <ChevronDown aria-hidden="true" size={18} />
@@ -1590,10 +1591,16 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
             </h3>
             {periodsExpanded && <div id="periods-panel" className="accordion-body">
               <div className="resource-heading">
-                <p className="resource-description">Cada período agrupa evaluaciones con pesos que deben sumar 100% para publicar totales.</p>
-                <Button variant="outline" onClick={openPeriodForm} disabled={periodSaving}>
-                  <Plus aria-hidden="true" />Nuevo período
-                </Button>
+                <p className="resource-description">
+                  {isModular
+                    ? 'Cada módulo agrupa actividades evaluadas que promedian a su nota final.'
+                    : 'Los períodos los define el calendario institucional. Agrupa evaluaciones con pesos que suman 100% para publicar totales.'}
+                </p>
+                {isModular && (
+                  <Button variant="outline" onClick={openPeriodForm} disabled={periodSaving}>
+                    <Plus aria-hidden="true" />Nuevo módulo
+                  </Button>
+                )}
               </div>
 
             {showPeriodForm && (
@@ -1615,7 +1622,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                 </div>
                 <Button type="submit" disabled={periodSaving}>
                   {periodSaving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Plus aria-hidden="true" />}
-                  {periodSaving ? 'Creando…' : 'Crear período'}
+                  {periodSaving ? 'Creando…' : isModular ? 'Crear módulo' : 'Crear período'}
                 </Button>
               </form>
             )}
@@ -1623,8 +1630,11 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
             {baseState.data.periods.length === 0 && !showPeriodForm && (
               <div className="empty-panel">
                 <Sigma aria-hidden="true" size={30} />
-                <h3>Aún no hay períodos</h3>
-                <p>Crea el primer período para comenzar a registrar evaluaciones y notas.</p>
+                <h3>{isModular ? 'Aún no hay módulos' : 'Aún no hay períodos'}</h3>
+                <p>{isModular
+                  ? 'Crea el primer módulo para registrar sus actividades y notas.'
+                  : 'Los períodos se crean desde el calendario institucional, en administración.'}
+                </p>
               </div>
             )}
 
@@ -1650,13 +1660,15 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                             {period.complete ? 'Completo' : 'Configuración incompleta'}
                           </Badge>
                         </button>
-                        <RecordActions iconOnly editForm="dialog" label={`período ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
-                        { name: 'name', label: 'Nombre del período', value: period.name, required: true },
-                        { name: 'start_date', label: 'Inicio del período', value: period.start_date, type: 'date' },
-                        { name: 'end_date', label: 'Fin del período', value: period.end_date, type: 'date' },
-                        ]} onSaved={() => {
-                          setSelectedPeriodId(null); setAttempt(a => a + 1)
-                        }} />
+                        {!period.academic_period && (
+                          <RecordActions iconOnly editForm="dialog" label={`módulo ${period.name}`} endpoint={`periods/${period.id}/`} disabled={saving || period.closed} beforeAction={confirmDiscard} fields={[
+                            { name: 'name', label: 'Nombre del módulo', value: period.name, required: true },
+                            { name: 'start_date', label: 'Inicio del módulo', value: period.start_date, type: 'date' },
+                            { name: 'end_date', label: 'Fin del módulo', value: period.end_date, type: 'date' },
+                          ]} onSaved={() => {
+                            setSelectedPeriodId(null); setAttempt(a => a + 1)
+                          }} />
+                        )}
                       </div>
                     </li>
                   )

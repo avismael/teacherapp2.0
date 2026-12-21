@@ -192,6 +192,7 @@ const institutionSettings = {
 
 const period = {
   id: 31, assignment: 11, name: 'Trimestre 1', start_date: null, end_date: null, version: 1,
+  academic_period: 1, academic_period_name: 'Período 1',
   weight_total: 100, complete: true, created_at: '2026-10-30T14:00:00Z', updated_at: '2026-10-30T14:00:00Z',
 }
 
@@ -703,22 +704,16 @@ describe('Acordeón de períodos', () => {
 })
 
 describe('Acciones de período en iconos', () => {
-  it('muestra editar y eliminar como iconos con nombre accesible dentro de la fila', async () => {
+  it('los períodos del calendario no muestran editar ni eliminar', async () => {
     vi.stubGlobal('fetch', mockGradebook(async () => json({})))
     render(<TeacherHome userId={4} mode="grades" />)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
     await user.click(await screen.findByRole('button', { name: /Períodos evaluativos/ }))
 
-    const edit = await screen.findByRole('button', { name: 'Editar período Trimestre 1' })
-    const remove = screen.getByRole('button', { name: 'Eliminar período Trimestre 1' })
-    expect(edit).toHaveTextContent('')
-    expect(remove).toHaveTextContent('')
-    expect(screen.queryByText('Editar')).not.toBeInTheDocument()
-    expect(screen.queryByText('Eliminar')).not.toBeInTheDocument()
-
-    await user.click(remove)
-    expect(await screen.findByRole('alertdialog', { name: 'Eliminar período Trimestre 1' })).toBeInTheDocument()
+    await screen.findByRole('button', { name: /^Trimestre 1/ })
+    expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Eliminar/ })).not.toBeInTheDocument()
   })
 })
 

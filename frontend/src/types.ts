@@ -108,6 +108,19 @@ export type ConductMonthly = {
 export type Subject = {
   id: number
   name: string
+  kind: 'regular' | 'modular'
+  kind_label: string
+}
+
+export type AcademicPeriod = {
+  id: number
+  academic_year: number
+  name: string
+  start_date: string | null
+  end_date: string | null
+  order: number
+  created_at: string
+  updated_at: string
 }
 
 export type Gender = 'male' | 'female' | 'unspecified'
@@ -143,6 +156,7 @@ export type Assignment = {
   section: number
   teacher_name: string
   subject_name: string
+  subject_kind: 'regular' | 'modular'
   section_name: string
   grade: string
   academic_year: number
@@ -193,6 +207,8 @@ export type ClosureAuditEntry = {
 export type Period = {
   id: number
   assignment: number
+  academic_period: number | null
+  academic_period_name: string | null
   name: string
   start_date: string | null
   end_date: string | null

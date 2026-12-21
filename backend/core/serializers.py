@@ -332,6 +332,7 @@ class AcademicPeriodSerializer(serializers.ModelSerializer):
 class AssignmentSerializer(serializers.ModelSerializer):
     teacher_name = serializers.SerializerMethodField()
     subject_name = serializers.CharField(source="subject.name", read_only=True)
+    subject_kind = serializers.CharField(source="subject.kind", read_only=True)
     section_name = serializers.CharField(source="section.__str__", read_only=True)
     grade = serializers.CharField(source="section.grade", read_only=True)
     academic_year = serializers.IntegerField(source="academic_year_id", read_only=True)
@@ -346,6 +347,7 @@ class AssignmentSerializer(serializers.ModelSerializer):
             "section",
             "teacher_name",
             "subject_name",
+            "subject_kind",
             "section_name",
             "grade",
             "academic_year",

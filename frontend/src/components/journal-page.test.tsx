@@ -6,7 +6,7 @@ import { JournalEditor } from './journal-editor'
 import type { Assignment, JournalEntry } from '@/types'
 import { api, ApiError } from '@/lib/api'
 
-const assignment: Assignment = { id: 11, teacher: 4, subject: 2, section: 3, teacher_name: 'Docente', subject_name: 'Ciencias', section_name: '1 A', grade: '1', academic_year: 2, academic_year_name: '2026' }
+const assignment: Assignment = { id: 11, teacher: 4, subject: 2, section: 3, teacher_name: 'Docente', subject_name: 'Ciencias', subject_kind: 'regular', section_name: '1 A', grade: '1', academic_year: 2, academic_year_name: '2026' }
 const entry: JournalEntry = { id: 7, entry_type: 'diary', assignment: 11, academic_year: 2, student: null, content_node: null, entry_date: '2026-11-03', content: 'Reflexión de prueba', measure: '', follow_up: '', archived: false, version: 3, created_at: '', updated_at: '', subject_name: 'Ciencias', section_name: '1 A', academic_year_name: '2026', student_name: '', student_nie: '', content_node_title: '', visibility: 'author_only' }
 const paginated = (results: unknown[], next: string | null = null) => ({ results, count: results.length, next, previous: null })
 function json(data: unknown, status = 200) { return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } }) }
