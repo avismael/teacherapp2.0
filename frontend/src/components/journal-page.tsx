@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BookOpen, CalendarDays, ChevronDown, FilterX, Lock, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormDialog } from '@/components/ui/form-dialog'
@@ -58,7 +59,6 @@ export function JournalPage({ userId, mode, onDirtyChange }: { userId: number; m
   }, [query, attempt])
   function filter(key: keyof typeof filters, value: string) { setFilters(old => ({ ...old, [key]: value })); setPageNumber(1) }
   const heading = mode === 'anecdotal' ? 'Anecdótico' : 'Diario reflexivo'
-  const kicker = mode === 'anecdotal' ? 'Registro anecdótico privado' : 'Reflexión docente privada'
   const newLabel = mode === 'anecdotal' ? 'Nuevo anecdótico' : 'Nueva reflexión'
   const emptyText = mode === 'anecdotal' ? 'No hay registros anecdóticos con estos filtros.' : 'No hay reflexiones con estos filtros.'
   async function archive(entry: JournalEntry) {
@@ -82,27 +82,94 @@ export function JournalPage({ userId, mode, onDirtyChange }: { userId: number; m
     finally { mutationLock.current = false; setBusy(false) }
   }
   const contextAssignments = [...new Map([...assignments.map(row => ({ id: row.id, label: assignmentLabel(row) })), ...page.results.map(row => ({ id: row.assignment, label: `${row.subject_name} · ${row.section_name} · ${row.academic_year_name}` }))].map(row => [row.id, row])).values()]
+  const subtitle = mode === 'anecdotal'
+    ? 'Registra situaciones y observaciones relevantes del grupo.'
+    : 'Registra lo que funcionó en clase y qué cambiarías la próxima vez.'
+  const emptyHint = mode === 'anecdotal'
+    ? 'Prueba con otras fechas o escribe un nuevo registro anecdótico.'
+    : 'Prueba con otras fechas o escribe una nueva reflexión.'
+  const activeFilters = Boolean(filters.assignment || filters.academic_year || filters.date_from || filters.date_to || filters.archived !== 'false')
+  function clearFilters() {
+    setFilters({ assignment: '', academic_year: '', archived: 'false', date_from: '', date_to: '' })
+    setPageNumber(1)
+  }
   return <section className="content-section journal-page" aria-labelledby="journal-heading">
-    <div className="section-intro"><div><p className="section-kicker">{kicker}</p><h2 id="journal-heading">{heading}</h2></div><Button disabled={sourceLoading || !!sourceError} onClick={() => { setNotice(''); setEditor({ entry: null }) }}>{newLabel}</Button></div>
-    <Alert variant="info" title="Solo tú puedes ver tus entradas">El diario, los registros anecdóticos y su historial son exclusivos del autor. Otras personas, incluida coordinación y Registro académico, no pueden consultarlos en TeacherApp.</Alert>
+    <header className="section-intro journal-head">
+      <div>
+        <h2 id="journal-heading">{heading}</h2>
+        <p className="groups-subtitle">{subtitle}</p>
+      </div>
+      <Button disabled={sourceLoading || !!sourceError} onClick={() => { setNotice(''); setEditor({ entry: null }) }}>
+        <Plus aria-hidden="true" />{newLabel}
+      </Button>
+    </header>
+
+    <section className="journal-privacy" aria-labelledby="journal-privacy-title">
+      <span className="journal-privacy-icon" aria-hidden="true"><Lock size={20} /></span>
+      <div className="journal-privacy-text">
+        <h3 id="journal-privacy-title">Solo tú puedes ver tus entradas</h3>
+        <p>Tu diario, tus registros anecdóticos y su historial son privados.</p>
+      </div>
+      <details className="journal-info">
+        <summary>Más información <ChevronDown aria-hidden="true" size={16} /></summary>
+        <p className="journal-info-body">El diario, los registros anecdóticos y su historial son exclusivos del autor. Otras personas, incluida coordinación y Registro académico, no pueden consultarlos en TeacherApp.</p>
+      </details>
+    </section>
+
     {notice && <Alert variant="success" title="Guardado">{notice}</Alert>}
     {sourceLoading && <p role="status">Cargando asignaciones y años…</p>}
     {sourceError && <Alert variant="danger" title="No se pudieron cargar las opciones" action={<Button variant="outline" onClick={() => setSourceAttempt(n => n + 1)}>Reintentar opciones</Button>}>{sourceError}</Alert>}
-    <div className="journal-filters" aria-label="Filtros del diario">
-      <SearchCombobox id="journal-filter-assignment" label="Asignación del diario" value={filters.assignment} options={contextAssignments.map(row => ({ value: String(row.id), label: row.label }))} onChange={value => filter('assignment', value)} />
-      <SearchCombobox id="journal-filter-year" label="Año del diario" value={filters.academic_year} options={years.map(row => ({ value: String(row.id), label: row.name }))} onChange={value => filter('academic_year', value)} />
-      <div className="journal-field"><label htmlFor="journal-filter-archive">Estado</label><select id="journal-filter-archive" value={filters.archived} onChange={e => filter('archived', e.target.value)}><option value="false">Activas</option><option value="true">Archivadas</option><option value="">Todas</option></select></div>
-      {(['date_from', 'date_to'] as const).map(key => <div key={key} className="journal-field"><label htmlFor={`journal-filter-${key}`}>{key === 'date_from' ? 'Desde' : 'Hasta'}</label><input id={`journal-filter-${key}`} type="date" value={filters[key]} onChange={e => filter(key, e.target.value)} /></div>)}
-    </div>
-    <div className="journal-actions"><Button variant="outline" disabled={loading} onClick={() => setAttempt(n => n + 1)}>Actualizar lista</Button><span role="status">{loading ? 'Cargando entradas…' : `${page.count} entradas`}</span></div>
-    {error && <Alert variant="danger" title="No se pudo completar la operación" action={<Button variant="outline" onClick={() => setAttempt(n => n + 1)}>Reintentar lista</Button>}>{error}</Alert>}
-    {!loading && !error && !page.results.length && <div className="empty-panel"><h3>{emptyText}</h3><p>Puedes cambiar los filtros o crear un nuevo registro.</p></div>}
-    {!loading && !error && <ol className="journal-timeline">{page.results.map(entry => <li key={entry.id}><article className="journal-entry">
-      <header><span className={`journal-badge journal-badge-${entry.entry_type}`}>{typeLabel(entry.entry_type)}</span><time dateTime={entry.entry_date}>{entry.entry_date}</time>{entry.archived && <span>Archivada</span>}</header>
-      <h3>{entry.subject_name} · {entry.section_name}</h3><p>{entry.academic_year_name}{entry.student_name ? ` · ${entry.student_name}` : ''}</p>{entry.content_node_title && <p>Contenido: {entry.content_node_title}</p>}
-      <EntryText entry={entry} /><p className="journal-version">Versión {entry.version}</p>
-      <div className="journal-actions"><Button variant="outline" disabled={busy} onClick={() => setEditor({ entry })}>Editar</Button><Button variant="ghost" onClick={() => setHistory(entry)}>Historial</Button><Button variant="ghost" disabled={busy} onClick={() => archive(entry)}>{entry.archived ? 'Restaurar' : 'Archivar'}</Button><Button variant="ghost" onClick={() => setExportEntry(entry)}>Exportar PDF</Button><Button variant="ghost" disabled={busy} onClick={() => setDeleteEntry(entry)}>Borrar</Button></div>
-    </article></li>)}</ol>}
+
+    <section className="dash-card journal-card" aria-labelledby="journal-list-heading">
+      <header className="dash-card-head journal-list-head">
+        <span className="dashboard-icon"><BookOpen aria-hidden="true" /></span>
+        <h3 id="journal-list-heading">{mode === 'anecdotal' ? 'Mis registros' : 'Mis reflexiones'}</h3>
+        <span className="journal-count-pill" role="status">{loading ? 'Cargando entradas…' : `${page.count} entradas`}</span>
+        <Button variant="outline" className="journal-refresh" disabled={loading} onClick={() => setAttempt(n => n + 1)} aria-label="Actualizar lista">
+          <RefreshCw aria-hidden="true" />Actualizar
+        </Button>
+      </header>
+
+      <div className="journal-filters" aria-label="Filtros del diario">
+        <SearchCombobox id="journal-filter-assignment" label="Asignación del diario" value={filters.assignment} options={contextAssignments.map(row => ({ value: String(row.id), label: row.label }))} onChange={value => filter('assignment', value)} />
+        <SearchCombobox id="journal-filter-year" label="Año del diario" value={filters.academic_year} options={years.map(row => ({ value: String(row.id), label: row.name }))} onChange={value => filter('academic_year', value)} />
+        <div className="journal-field"><label htmlFor="journal-filter-archive">Estado</label><select id="journal-filter-archive" value={filters.archived} onChange={e => filter('archived', e.target.value)}><option value="false">Activas</option><option value="true">Archivadas</option><option value="">Todas</option></select></div>
+        <fieldset className="journal-dates">
+          <legend>Fechas</legend>
+          <div className="journal-dates-inputs">
+            <CalendarDays aria-hidden="true" size={16} />
+            <label className="sr-only" htmlFor="journal-filter-date_from">Desde</label>
+            <input id="journal-filter-date_from" type="date" value={filters.date_from} onChange={e => filter('date_from', e.target.value)} />
+            <span aria-hidden="true">—</span>
+            <label className="sr-only" htmlFor="journal-filter-date_to">Hasta</label>
+            <input id="journal-filter-date_to" type="date" value={filters.date_to} onChange={e => filter('date_to', e.target.value)} />
+          </div>
+        </fieldset>
+      </div>
+
+      {error && <Alert variant="danger" title="No se pudo completar la operación" action={<Button variant="outline" onClick={() => setAttempt(n => n + 1)}>Reintentar lista</Button>}>{error}</Alert>}
+
+      {!loading && !error && !page.results.length && <div className="journal-empty">
+        <div className="journal-empty-art" aria-hidden="true">
+          <BookOpen size={64} />
+          <span className="journal-empty-art-side"><Search size={30} /></span>
+          <span className="journal-empty-art-pencil"><Pencil size={26} /></span>
+        </div>
+        <h3>{emptyText}</h3>
+        <p>{emptyHint}</p>
+        <Button variant="outline" onClick={clearFilters} disabled={!activeFilters}>
+          <FilterX aria-hidden="true" />Limpiar filtros
+        </Button>
+      </div>}
+
+      {!loading && !error && page.results.length > 0 && <ol className="journal-timeline">{page.results.map(entry => <li key={entry.id}><article className="journal-entry">
+        <header><span className={`journal-badge journal-badge-${entry.entry_type}`}>{typeLabel(entry.entry_type)}</span><time dateTime={entry.entry_date}>{entry.entry_date}</time>{entry.archived && <span>Archivada</span>}</header>
+        <h3>{entry.subject_name} · {entry.section_name}</h3><p>{entry.academic_year_name}{entry.student_name ? ` · ${entry.student_name}` : ''}</p>{entry.content_node_title && <p>Contenido: {entry.content_node_title}</p>}
+        <EntryText entry={entry} /><p className="journal-version">Versión {entry.version}</p>
+        <div className="journal-actions"><Button variant="outline" disabled={busy} onClick={() => setEditor({ entry })}>Editar</Button><Button variant="ghost" onClick={() => setHistory(entry)}>Historial</Button><Button variant="ghost" disabled={busy} onClick={() => archive(entry)}>{entry.archived ? 'Restaurar' : 'Archivar'}</Button><Button variant="ghost" onClick={() => setExportEntry(entry)}>Exportar PDF</Button><Button variant="ghost" disabled={busy} onClick={() => setDeleteEntry(entry)}>Borrar</Button></div>
+      </article></li>)}</ol>}
+    </section>
+
     <nav className="journal-actions" aria-label="Paginación del diario"><Button variant="outline" disabled={loading || pageNumber === 1} onClick={() => setPageNumber(n => n - 1)}>Anterior</Button><span>Página {pageNumber}</span><Button variant="outline" disabled={loading || !page.next} onClick={() => setPageNumber(n => n + 1)}>Siguiente</Button></nav>
     {editor && <JournalEditor mode={mode} entry={editor.entry} assignments={assignments} onDirtyChange={onDirtyChange} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); setNotice(mode === 'anecdotal' ? 'Anecdótico guardado.' : 'Reflexión guardada.'); setPageNumber(1); setAttempt(n => n + 1) }} />}
     {history && <JournalHistory entry={history} onClose={() => setHistory(null)} />}
