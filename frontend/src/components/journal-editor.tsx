@@ -102,7 +102,7 @@ export function JournalEditor({ mode, entry, assignments, onClose, onSaved, onDi
   const footer = <>
     <p className="journal-editor-status" role="status">
       <Cloud aria-hidden="true" size={18} />
-      <span>{busy ? 'Guardando…' : dirty ? 'Cambios sin guardar. El borrador solo se conserva mientras esta vista esté abierta.' : 'Sin cambios pendientes.'}</span>
+      <span>{busy ? 'Guardando…' : dirty ? 'Cambios sin guardar' : 'Sin cambios pendientes'}</span>
     </p>
     <div className="journal-editor-actions">
       <Button type="button" variant="outline" disabled={busy} onClick={() => { if (!dirty || window.confirm('Hay cambios sin guardar. ¿Quieres descartarlos?')) onClose() }}>Cancelar</Button>
@@ -150,7 +150,7 @@ export function JournalEditor({ mode, entry, assignments, onClose, onSaved, onDi
 
     <div className="journal-editor-row">
       {!entry && <div id="journal-assignment" className="journal-editor-field" role="group" aria-label="Validación de asignación" tabIndex={-1} aria-invalid={!!fields.assignment} aria-describedby={fields.assignment ? 'journal-assignment-error' : undefined}>
-        <SearchCombobox id="journal-assignment-input" label="Asignación" required value={draft.assignment} disabled={busy} invalid={!!fields.assignment} describedBy={fields.assignment ? 'journal-assignment-error' : undefined}
+        <SearchCombobox id="journal-assignment-input" label="Asignatura y sección" required value={draft.assignment} disabled={busy} invalid={!!fields.assignment} describedBy={fields.assignment ? 'journal-assignment-error' : undefined}
           options={assignments.map(row => ({ value: String(row.id), label: assignmentLabel(row) }))}
           onChange={value => { setDraft(old => ({ ...old, assignment: value, student: '', content_node: '' })); setStudentOption(null) }} />{fieldError('assignment')}</div>}
       <div className="journal-editor-field journal-date-field">
@@ -169,7 +169,7 @@ export function JournalEditor({ mode, entry, assignments, onClose, onSaved, onDi
     </div>}
 
     {!entry && !isAnecdotal && <div className="journal-editor-field">
-      <SearchCombobox id="journal-content_node" label="Contenido relacionado (opcional)" value={draft.content_node} options={nodes.map(n => ({ value: String(n.id), label: n.title }))} disabled={busy || !nodes.length} onChange={value => set('content_node', value)} />{fieldError('content_node')}
+      <SearchCombobox id="journal-content_node" label="Contenido relacionado (opcional)" placeholder="Buscar un contenido de esta asignatura" value={draft.content_node} options={nodes.map(n => ({ value: String(n.id), label: n.title }))} disabled={busy || !nodes.length} onChange={value => set('content_node', value)} />{fieldError('content_node')}
       {nodeStatus && <p role="status">{nodeStatus}</p>}{nodeStatus.startsWith('No se') && <Button type="button" variant="outline" onClick={() => setNodeAttempt(n => n + 1)}>Reintentar contenidos</Button>}
     </div>}
 

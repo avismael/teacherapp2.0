@@ -27,3 +27,5 @@ Rediseño del editor según la referencia: cabecera con ilustración, título, c
 
 - [Escritorio 1366×768](diario/modal-1366.png), [móvil 390×844](diario/modal-390.png).
 - Verificado en navegador: diálogo sin desbordamiento, contador «10 palabras» al escribir, sin errores de consola; pruebas de Diario 17/17.
+
+Ajustes finales: etiqueta **Asignatura y sección** con opciones sin año duplicado, placeholder **Buscar un contenido de esta asignatura** y estado breve **Sin cambios pendientes / Cambios sin guardar** en el pie.
