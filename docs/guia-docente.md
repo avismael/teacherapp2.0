@@ -83,7 +83,7 @@ Si no aparece la opción de rúbrica o recuperación, o el CSV reporta errores, 
 
 ## E5 — Reportar y cerrar
 
-En **Reportes** cada grupo ofrece **Notas de la sección**, **Notas individuales**, **Asistencia de la sección** y **Asistencia individual**. Busque al estudiante por NIE o nombre, configure fechas, turno y diseño; use **Vista previa** y descargue **PDF**, **Markdown** o **Excel**. En notas, los períodos pendientes se muestran como 0.00 y se identifican en la columna Pendientes; los permisos provisionales de asistencia se identifican por separado.
+En **Reportes académicos** elija año lectivo, asignatura, **Tipo de reporte** (Notas o Asistencia), **Alcance** (Sección o Individual) y **Formato de descarga** (PDF, Excel o Markdown); la **Vista previa** se genera automáticamente con controles de zoom y luego pulse **Descargar**. Para individual busque al estudiante por NIE o nombre; para asistencia puede acotar fechas, turno e incluir retirados. En notas, los períodos pendientes se muestran como 0.00 y se identifican en la columna Pendientes; los permisos provisionales de asistencia se identifican por separado.
 
 En los reportes de notas, descargue el PDF para imprimir el informe grupal o la boleta individual con encabezado institucional, año lectivo, sección, fecha de emisión y páginas numeradas. Desde **Notas**, use **Descargar PDF académico** en lugar de imprimir la pantalla. El consolidado docente solo incluye las materias que tiene asignadas.
 

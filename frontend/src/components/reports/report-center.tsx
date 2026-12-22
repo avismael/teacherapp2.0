@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
-  Download, FileSpreadsheet, FileText, LoaderCircle, RefreshCw, Users, X,
+  BookOpen, CalendarDays, ClipboardCheck, Download, Eye, FileSpreadsheet, FileText,
+  LoaderCircle, Maximize2, Minus, NotebookPen, Plus, RefreshCw, Settings, UserRound, Users,
 } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -10,11 +11,9 @@ import type {
   Paginated,
   ReportDataResponse,
   ReportKind,
-  ReportSettings,
 } from '@/types'
 import { RosterStudentCombobox } from './roster-student-combobox'
 
-type Action = { assignment: Assignment; kind: ReportKind }
 type Filters = {
   student: string
   dateFrom: string
@@ -29,13 +28,6 @@ type PreviewState =
   | { kind: 'error'; message: string }
 
 const formatPf = (value: unknown) => Number(value).toFixed(2)
-
-const ACTIONS: { kind: ReportKind; label: string; short: string }[] = [
-  { kind: 'notes_section', label: 'Notas de la sección', short: 'Notas de sección' },
-  { kind: 'notes_individual', label: 'Notas individuales', short: 'Notas individuales' },
-  { kind: 'attendance_section', label: 'Asistencia de la sección', short: 'Asistencia de sección' },
-  { kind: 'attendance_individual', label: 'Asistencia individual', short: 'Asistencia individual' },
-]
 
 const KIND_TITLES: Record<ReportKind, string> = {
   notes_section: 'Notas de la sección',
@@ -56,33 +48,22 @@ function errorText(cause: unknown) {
   return cause instanceof ApiError ? cause.message : 'No pudimos completar la solicitud.'
 }
 
-function reportParams(action: Action, filters: Filters) {
-  const params = new URLSearchParams({ kind: action.kind })
-  if (action.kind.startsWith('notes')) params.set('assignment', String(action.assignment.id))
-  else params.set('section', String(action.assignment.section))
-  if (action.kind === 'notes_individual' || action.kind === 'attendance_individual') {
-    params.set('student', filters.student)
-  }
-  if (action.kind.startsWith('attendance')) {
-    if (filters.dateFrom) params.set('date_from', filters.dateFrom)
-    if (filters.dateTo) params.set('date_to', filters.dateTo)
-    if (filters.shift) params.set('shift', filters.shift)
-    if (filters.includeWithdrawn) params.set('include_withdrawn', 'true')
-  }
-  return params
-}
-
 export function ReportCenter({ userId }: { userId: number }) {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [active, setActive] = useState<Action | null>(null)
+  const [year, setYear] = useState('')
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [reportType, setReportType] = useState<'notes' | 'attendance'>('notes')
+  const [scope, setScope] = useState<'section' | 'individual'>('section')
+  const [format, setFormat] = useState<'pdf' | 'xlsx' | 'md'>('pdf')
   const [filters, setFilters] = useState<Filters>(defaultFilters)
   const [selectedStudent, setSelectedStudent] = useState<{ value: string; label: string; detail?: string } | null>(null)
-  const [loadingOptions, setLoadingOptions] = useState(false)
+  const [includedCount, setIncludedCount] = useState<number | null>(null)
+  const [zoom, setZoom] = useState(100)
   const [preview, setPreview] = useState<PreviewState>({ kind: 'idle' })
-  const [exporting, setExporting] = useState('')
+  const [exporting, setExporting] = useState(false)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -100,170 +81,252 @@ export function ReportCenter({ userId }: { userId: number }) {
     return () => { activeRequest = false }
   }, [attempt, userId])
 
+  const years = [...new Set(assignments.map(item => item.academic_year_name))]
+    .sort((a, b) => b.localeCompare(a, 'es', { numeric: true }))
+  const activeYear = year && years.includes(year) ? year : (years[0] ?? '')
+  const yearAssignments = assignments.filter(item => item.academic_year_name === activeYear)
+  const selected = yearAssignments.find(item => item.id === selectedId) ?? yearAssignments[0] ?? null
+  const reportKind: ReportKind = `${reportType}_${scope}`
+
   useEffect(() => {
-    if (!active) return
+    if (!selected) return
     let activeRequest = true
-    setLoadingOptions(true)
-    setPreview({ kind: 'idle' })
-    setMessage('')
-    api.get<{ settings: ReportSettings; logo_url?: string | null }>('report-settings/')
-      .then(() => { if (!activeRequest) return })
-      .catch(cause => {
-        if (activeRequest) setError(errorText(cause))
-      })
-      .finally(() => {
-        if (activeRequest) setLoadingOptions(false)
-      })
+    setIncludedCount(null)
+    api.get<{ count: number }>(`assignments/${selected.id}/roster/?page_size=1`)
+      .then(page => { if (activeRequest) setIncludedCount(page.count) })
+      .catch(() => { if (activeRequest) setIncludedCount(null) })
     return () => { activeRequest = false }
-  }, [active])
+  }, [selected?.id])
 
-  function openReport(assignment: Assignment, kind: ReportKind) {
-    setActive({ assignment, kind })
-    setFilters(defaultFilters())
-    setSelectedStudent(null)
-    setError('')
+  useEffect(() => {
+    if (scope === 'individual') setSelectedStudent(null)
+    updateFilters({ student: '' })
+  }, [scope]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  function reportQuery(kind: ReportKind) {
+    if (!selected) return null
+    const params = new URLSearchParams({ kind })
+    if (kind.startsWith('notes')) params.set('assignment', String(selected.id))
+    else params.set('section', String(selected.section))
+    if (kind.endsWith('individual')) {
+      if (!filters.student) return null
+      params.set('student', filters.student)
+    }
+    if (kind.startsWith('attendance')) {
+      if (filters.dateFrom) params.set('date_from', filters.dateFrom)
+      if (filters.dateTo) params.set('date_to', filters.dateTo)
+      if (filters.shift) params.set('shift', filters.shift)
+      if (filters.includeWithdrawn) params.set('include_withdrawn', 'true')
+    }
+    return params
   }
 
-  function closeReport() {
-    setActive(null)
-    setPreview({ kind: 'idle' })
-    setSelectedStudent(null)
-  }
+  useEffect(() => {
+    if (!selected) return
+    const params = reportQuery(reportKind)
+    if (!params) {
+      setPreview({ kind: 'idle' })
+      return
+    }
+    let activeRequest = true
+    setPreview({ kind: 'loading' })
+    api.get<ReportDataResponse>(`reports/?${params.toString()}`)
+      .then(data => { if (activeRequest) setPreview({ kind: 'ready', data }) })
+      .catch(cause => { if (activeRequest) setPreview({ kind: 'error', message: errorText(cause) }) })
+    return () => { activeRequest = false }
+  }, [selected?.id, reportKind, filters.student, filters.dateFrom, filters.dateTo, filters.shift, filters.includeWithdrawn, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function updateFilters(patch: Partial<Filters>) {
     setFilters(current => ({ ...current, ...patch }))
-    setPreview({ kind: 'idle' })
+    setMessage('')
   }
 
-  async function loadPreview() {
-    if (!active) return
-    if (active.kind.endsWith('individual') && !filters.student) {
-      setPreview({ kind: 'error', message: 'Selecciona un estudiante.' })
+  async function exportReport(nextFormat: 'pdf' | 'md' | 'xlsx') {
+    const params = reportQuery(reportKind)
+    if (!params || !selected) {
+      setMessage('Selecciona un estudiante antes de descargar.')
       return
     }
-    setPreview({ kind: 'loading' })
-    try {
-      const data = await api.get<ReportDataResponse>(`reports/?${reportParams(active, filters).toString()}`)
-      setPreview({ kind: 'ready', data })
-    } catch (cause) {
-      setPreview({ kind: 'error', message: errorText(cause) })
-    }
-  }
-
-  async function exportReport(format: 'pdf' | 'md' | 'xlsx') {
-    if (!active) return
-    if (active.kind.endsWith('individual') && !filters.student) {
-      setPreview({ kind: 'error', message: 'Selecciona un estudiante.' })
-      return
-    }
-    const params = reportParams(active, filters)
-    params.set('export_format', format)
-    setExporting(format)
+    params.set('export_format', nextFormat)
+    setExporting(true)
     setMessage('')
     try {
       await api.download(
         `reports/export/?${params.toString()}`,
-        `${active.kind}-${active.assignment.id}.${format}`,
+        `${reportKind}-${selected.id}.${nextFormat}`,
       )
-      setMessage(`Reporte ${format.toUpperCase()} descargado.`)
+      setMessage(`Reporte ${nextFormat === 'md' ? 'Markdown' : nextFormat.toUpperCase()} descargado.`)
     } catch (cause) {
       setMessage(errorText(cause))
     } finally {
-      setExporting('')
+      setExporting(false)
     }
   }
-
 
   if (loading) {
     return <div className="loading-panel" role="status"><LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /><p>Cargando tus grupos…</p></div>
   }
-  if (error && !active) {
-    return <Alert variant="danger" title="No pudimos cargar los reportes" action={<Button variant="outline" onClick={() => setAttempt(value => value + 1)}><RefreshCw aria-hidden="true" />Reintentar</Button>}>{error}</Alert>
-  }
 
   return (
     <section className="content-section report-center" aria-labelledby="report-center-heading">
-      <div className="section-intro">
+      <header className="section-intro report-head">
         <div>
-          <p className="section-kicker">Reportes</p>
+          <p className="section-kicker">Docencia</p>
           <h2 id="report-center-heading">Reportes académicos</h2>
+          <p className="groups-subtitle">Configura, revisa y descarga tu reporte.</p>
         </div>
-        <p>Elige un grupo y el tipo de reporte. Puedes previsualizar y descargar en PDF, Markdown o Excel.</p>
-      </div>
+        {years.length > 0 && <div className="groups-year">
+          <CalendarDays aria-hidden="true" size={18} />
+          <label className="sr-only" htmlFor="report-year">Año lectivo</label>
+          <select id="report-year" value={activeYear} onChange={change => { setYear(change.target.value); setSelectedId(null); setPreview({ kind: 'idle' }) }}>
+            {years.map(item => <option key={item} value={item}>Año lectivo {item}</option>)}
+          </select>
+        </div>}
+      </header>
 
-      {assignments.length === 0 && <div className="empty-panel">
+      {error && <Alert variant="danger" title="No pudimos cargar los reportes" action={<Button variant="outline" onClick={() => setAttempt(value => value + 1)}><RefreshCw aria-hidden="true" />Reintentar</Button>}>{error}</Alert>}
+      {!error && assignments.length === 0 && <div className="empty-panel">
         <Users aria-hidden="true" size={30} />
         <h3>No tienes grupos disponibles</h3>
         <p>Cuando coordinación te asigne una materia y sección aparecerán aquí.</p>
       </div>}
 
-      {assignments.length > 0 && <ul className="assignment-grid report-card-grid">
-        {assignments.map(assignment => <li key={assignment.id}>
-          <article className="assignment-card report-option-card">
-            <div className="assignment-card-main">
-              <span className="assignment-icon"><FileText aria-hidden="true" size={21} /></span>
-              <span className="assignment-body">
-                <span className="assignment-title">{assignment.subject_name}</span>
-                <span className="assignment-meta">{assignment.section_name}</span>
-                <span className="assignment-meta">{assignment.academic_year_name} · {assignment.grade}</span>
-              </span>
+      {selected && <div className="report-workbench">
+        <article className="dash-card report-config-card" aria-labelledby="report-config-heading">
+          <header className="dash-card-head">
+            <span className="dashboard-icon"><Settings aria-hidden="true" /></span>
+            <h3 id="report-config-heading">Configurar reporte</h3>
+          </header>
+
+          <div className="field report-field">
+            <label htmlFor="report-assignment">Asignatura</label>
+            <div className="report-select-wrap">
+              <BookOpen aria-hidden="true" size={18} />
+              <select id="report-assignment" value={selected.id}
+                onChange={change => { setSelectedId(Number(change.target.value)); setPreview({ kind: 'idle' }) }}>
+                {yearAssignments.map(item => <option key={item.id} value={item.id}>{item.subject_name}</option>)}
+              </select>
             </div>
-            <div className="report-option-grid">
-              {ACTIONS.map(action => <Button
-                key={action.kind}
-                variant="outline"
-                onClick={() => openReport(assignment, action.kind)}
-              >{action.label}</Button>)}
+          </div>
+
+          <div className="report-field-row">
+            <div className="field report-field">
+              <label htmlFor="report-section">Sección</label>
+              <select id="report-section" value={String(selected.id)} disabled>
+                <option value={String(selected.id)}>{selected.section_name}</option>
+              </select>
             </div>
-          </article>
-        </li>)}
-      </ul>}
-
-      {active && <section className="report-config" aria-labelledby="report-config-heading">
-        <header className="report-config-head">
-          <div>
-            <p className="section-kicker">{KIND_TITLES[active.kind]}</p>
-            <h3 id="report-config-heading">{active.assignment.subject_name} · {active.assignment.section_name}</h3>
-          </div>
-          <Button variant="ghost" onClick={closeReport} aria-label="Cerrar configuración"><X aria-hidden="true" /></Button>
-        </header>
-
-        {loadingOptions && <p role="status">Cargando opciones del reporte…</p>}
-        {!loadingOptions && <>
-          <div className="report-config-grid">
-            {active.kind.endsWith('individual') && <RosterStudentCombobox
-              id="report-student"
-              sectionId={active.assignment.section}
-              value={filters.student}
-              selectedOption={selectedStudent}
-              onChange={(value, option) => {
-                setSelectedStudent(option)
-                updateFilters({ student: value })
-              }}
-              autoFocus
-            />}
-            {active.kind.startsWith('attendance') && <>
-              <div className="field"><label htmlFor="report-from">Desde</label><input id="report-from" type="date" value={filters.dateFrom} onChange={event => updateFilters({ dateFrom: event.target.value })} /></div>
-              <div className="field"><label htmlFor="report-to">Hasta</label><input id="report-to" type="date" value={filters.dateTo} onChange={event => updateFilters({ dateTo: event.target.value })} /></div>
-              <div className="field"><label htmlFor="report-shift">Turno</label><select id="report-shift" value={filters.shift} onChange={event => updateFilters({ shift: event.target.value })}><option value="">Ambos</option><option value="morning">Mañana</option><option value="afternoon">Tarde</option></select></div>
-              <label className="report-check"><input type="checkbox" checked={filters.includeWithdrawn} onChange={event => updateFilters({ includeWithdrawn: event.target.checked })} /> Incluir retirados con historial</label>
-            </>}
           </div>
 
-          <div className="report-config-actions">
-            <Button onClick={() => void loadPreview()}><FileText aria-hidden="true" />Vista previa</Button>
-            <Button variant="outline" disabled={exporting !== ''} onClick={() => void exportReport('pdf')}>{exporting === 'pdf' ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}PDF</Button>
-            <Button variant="outline" disabled={exporting !== ''} onClick={() => void exportReport('md')}>{exporting === 'md' ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <FileText aria-hidden="true" />}Markdown</Button>
-            <Button variant="outline" disabled={exporting !== ''} onClick={() => void exportReport('xlsx')}>{exporting === 'xlsx' ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />}Excel</Button>
+          <div className="field report-field">
+            <span className="report-group-label" id="report-type-label">Tipo de reporte</span>
+            <div className="report-tiles" role="group" aria-labelledby="report-type-label">
+              <button type="button" className={`report-tile${reportType === 'notes' ? ' is-active' : ''}`}
+                aria-pressed={reportType === 'notes'} onClick={() => setReportType('notes')}>
+                <NotebookPen aria-hidden="true" size={20} />Notas
+                {reportType === 'notes' && <span className="report-tile-check" aria-hidden="true">✓</span>}
+              </button>
+              <button type="button" className={`report-tile${reportType === 'attendance' ? ' is-active' : ''}`}
+                aria-pressed={reportType === 'attendance'} onClick={() => setReportType('attendance')}>
+                <ClipboardCheck aria-hidden="true" size={20} />Asistencia
+                {reportType === 'attendance' && <span className="report-tile-check" aria-hidden="true">✓</span>}
+              </button>
+            </div>
           </div>
+
+          <div className="field report-field">
+            <span className="report-group-label" id="report-scope-label">Alcance</span>
+            <div className="report-tiles" role="group" aria-labelledby="report-scope-label">
+              <button type="button" className={`report-tile${scope === 'section' ? ' is-active' : ''}`}
+                aria-pressed={scope === 'section'} onClick={() => setScope('section')}>
+                <Users aria-hidden="true" size={20} />Sección
+                {scope === 'section' && <span className="report-tile-check" aria-hidden="true">✓</span>}
+              </button>
+              <button type="button" className={`report-tile${scope === 'individual' ? ' is-active' : ''}`}
+                aria-pressed={scope === 'individual'} onClick={() => setScope('individual')}>
+                <UserRound aria-hidden="true" size={20} />Individual
+                {scope === 'individual' && <span className="report-tile-check" aria-hidden="true">✓</span>}
+              </button>
+            </div>
+            <p className="report-included">
+              <Users aria-hidden="true" size={16} />
+              {scope === 'individual'
+                ? (filters.student ? '1 estudiante incluido' : 'Selecciona un estudiante')
+                : `${includedCount ?? '…'} estudiantes incluidos`}
+            </p>
+          </div>
+
+          {scope === 'individual' && <RosterStudentCombobox
+            id="report-student"
+            sectionId={selected.section}
+            value={filters.student}
+            selectedOption={selectedStudent}
+            onChange={(value, option) => {
+              setSelectedStudent(option)
+              updateFilters({ student: value })
+            }}
+          />}
+
+          {reportType === 'attendance' && <div className="report-att-filters">
+            <div className="field"><label htmlFor="report-from">Desde</label><input id="report-from" type="date" value={filters.dateFrom} onChange={event => updateFilters({ dateFrom: event.target.value })} /></div>
+            <div className="field"><label htmlFor="report-to">Hasta</label><input id="report-to" type="date" value={filters.dateTo} onChange={event => updateFilters({ dateTo: event.target.value })} /></div>
+            <div className="field"><label htmlFor="report-shift">Turno</label><select id="report-shift" value={filters.shift} onChange={event => updateFilters({ shift: event.target.value })}><option value="">Ambos</option><option value="morning">Mañana</option><option value="afternoon">Tarde</option></select></div>
+            <label className="report-check"><input type="checkbox" checked={filters.includeWithdrawn} onChange={event => updateFilters({ includeWithdrawn: event.target.checked })} /> Incluir retirados con historial</label>
+          </div>}
+
+          <div className="field report-field">
+            <span className="report-group-label" id="report-format-label">Formato de descarga</span>
+            <div className="report-tiles report-tiles-3" role="group" aria-labelledby="report-format-label">
+              <button type="button" className={`report-tile${format === 'pdf' ? ' is-active' : ''}`}
+                aria-pressed={format === 'pdf'} onClick={() => setFormat('pdf')}>
+                <FileText aria-hidden="true" size={20} />PDF
+              </button>
+              <button type="button" className={`report-tile${format === 'xlsx' ? ' is-active' : ''}`}
+                aria-pressed={format === 'xlsx'} onClick={() => setFormat('xlsx')}>
+                <FileSpreadsheet aria-hidden="true" size={20} />Excel
+              </button>
+              <button type="button" className={`report-tile${format === 'md' ? ' is-active' : ''}`}
+                aria-pressed={format === 'md'} onClick={() => setFormat('md')}>
+                <FileText aria-hidden="true" size={20} />Markdown
+              </button>
+            </div>
+          </div>
+
           {message && <Alert variant={message.includes('descargado') ? 'success' : 'danger'} className="alert-spaced">{message}</Alert>}
 
+          <Button className="report-download-btn" disabled={exporting} onClick={() => void exportReport(format)}>
+            {exporting ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+            {exporting ? 'Descargando…' : `Descargar ${format === 'md' ? 'Markdown' : format === 'xlsx' ? 'Excel' : 'PDF'}`}
+          </Button>
+        </article>
 
-          {preview.kind === 'loading' && <p role="status">Generando vista previa…</p>}
+        <article className="dash-card report-preview-card" aria-labelledby="report-preview-panel">
+          <header className="dash-card-head report-preview-head">
+            <span className="dashboard-icon"><Eye aria-hidden="true" /></span>
+            <h3 id="report-preview-panel">Vista previa</h3>
+            <div className="report-zoom" role="group" aria-label="Zoom de la vista previa">
+              <button type="button" aria-label="Alejar" onClick={() => setZoom(value => Math.max(70, value - 10))}><Minus aria-hidden="true" size={16} /></button>
+              <span aria-live="polite">{zoom}%</span>
+              <button type="button" aria-label="Acercar" onClick={() => setZoom(value => Math.min(140, value + 10))}><Plus aria-hidden="true" size={16} /></button>
+              <button type="button" aria-label="Restablecer zoom" onClick={() => setZoom(100)}><Maximize2 aria-hidden="true" size={16} /></button>
+            </div>
+          </header>
+          {preview.kind === 'loading' && <div className="dash-module-loading" role="status">
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={20} /><p>Generando vista previa…</p>
+          </div>}
           {preview.kind === 'error' && <Alert variant="danger" className="alert-spaced">{preview.message}</Alert>}
-          {preview.kind === 'ready' && <ReportPreview data={preview.data} />}
-        </>}
-      </section>}
+          {preview.kind === 'idle' && scope === 'individual' && !filters.student && (
+            <p className="dashboard-empty">Selecciona un estudiante para ver la vista previa.</p>
+          )}
+          {preview.kind === 'ready' && (
+            <div className="report-preview-scroll">
+              <div className="report-preview-page" style={{ zoom: `${zoom}%` }}>
+                <ReportPreview data={preview.data} />
+              </div>
+            </div>
+          )}
+        </article>
+      </div>}
     </section>
   )
 }

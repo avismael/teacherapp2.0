@@ -2441,3 +2441,48 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
 .gradebook-help { display: flex; align-items: flex-start; gap: 8px; }
 .gradebook-help svg { color: #b45309; flex-shrink: 0; margin-top: 1px; }
 .grade-tab svg { flex-shrink: 0; }
+
+
+/* Reportes académicos (rediseño) */
+.report-head { align-items: center; }
+.report-head h2 { font-size: 30px; line-height: 1.1; }
+.report-workbench { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.report-config-card { gap: 14px; }
+.report-config-card .dash-card-head h3, .report-preview-card .dash-card-head h3 { font-size: 19px; font-weight: 750; }
+.report-field label, .report-group-label { display: block; font-size: 14px; font-weight: 700; color: var(--foreground); margin-bottom: 6px; }
+.report-select-wrap { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 12px; padding: 0 12px; background: var(--card); color: var(--primary); }
+.report-select-wrap select { border: 0; background: transparent; min-height: 46px; width: 100%; font: inherit; font-size: 15px; font-weight: 600; color: var(--foreground); }
+.report-field select, .report-field input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; }
+.report-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.report-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.report-tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.report-tile { position: relative; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.report-tile.is-active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); color: var(--primary); }
+.report-tile:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.report-tile svg { flex-shrink: 0; }
+.report-tile-check { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; }
+.report-included { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 13px; margin-top: 8px; }
+.report-att-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+.report-att-filters .field { display: grid; gap: 4px; }
+.report-att-filters label { font-size: 12px; font-weight: 650; color: var(--muted-foreground); }
+.report-att-filters .report-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.report-download-btn { width: 100%; min-height: 48px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.report-preview-card { min-width: 0; }
+.report-preview-head { align-items: center; }
+.report-zoom { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.report-zoom button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); }
+.report-zoom button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.report-zoom span { min-width: 48px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.report-preview-scroll { background: #eaf1fb; border-radius: 12px; padding: 22px; max-height: 72vh; overflow: auto; }
+.report-preview-page { background: #fff; border-radius: 6px; padding: 30px 28px; box-shadow: 0 10px 28px rgb(9 39 79 / .14); margin-inline: auto; max-width: 760px; }
+.report-preview-page .report-preview { border: 0; background: transparent; box-shadow: none; padding: 0; }
+@media (max-width: 1000px) {
+  .report-workbench { grid-template-columns: 1fr; }
+  .report-preview-scroll { max-height: none; }
+}
+@media (max-width: 600px) {
+  .report-head h2 { font-size: 25px; }
+  .report-tiles-3 { grid-template-columns: 1fr; }
+  .report-att-filters { grid-template-columns: 1fr; }
+  .report-preview-scroll { padding: 12px; }
+}
