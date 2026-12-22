@@ -2318,3 +2318,45 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
   .grade-group-toggle { padding: 14px; }
   .grade-group-sections { padding: 4px 14px 8px; }
 }
+
+/* Registro de notas (rediseño) */
+.grade-register-head { align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.grade-register-head h2 { font-size: 30px; line-height: 1.1; }
+.grade-register-sub { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--muted-foreground); font-size: 15px; margin-top: 6px; }
+.grade-register-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.grade-tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--border); margin: 14px 0 16px; overflow-x: auto; }
+.grade-tab { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.grade-tab.is-active, .grade-tab:hover { color: var(--primary); }
+.grade-tab.is-active { border-bottom-color: var(--primary); }
+.grade-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.grade-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 12px; }
+.grade-search { margin-left: 0; background: var(--card); min-width: 240px; flex: 1 1 240px; max-width: 360px; }
+.grade-weight-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--foreground); }
+.grade-weight-badge.is-complete svg { color: #047857; }
+.grade-table-wrap { overflow-x: auto; }
+.grade-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.grade-table thead th { background: #e8f1fd; color: var(--foreground); font-size: 13px; font-weight: 700; padding: 10px 8px; text-align: start; border-bottom: 1px solid var(--border); }
+.grade-table thead th:first-child { border-radius: 10px 0 0 10px; }
+.grade-table thead th:last-child { border-radius: 0 10px 10px 0; }
+.grade-table thead th span { display: block; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
+.grade-table tbody th, .grade-table tbody td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.grade-table tbody th { text-align: start; }
+.grade-student { display: block; font-weight: 700; }
+.grade-table tbody th small { color: var(--muted-foreground); font-size: 11px; }
+.grade-cell-input { display: flex; align-items: center; gap: 4px; }
+.grade-cell input { width: 84px; min-height: 40px; text-align: center; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card); font: inherit; font-weight: 600; color: var(--foreground); }
+.grade-cell input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--primary); }
+.grade-cell.is-invalid input { border-color: var(--danger); }
+.grade-subtotal { text-align: center; font-weight: 750; font-variant-numeric: tabular-nums; background: #eef4fc; border-radius: 8px; color: var(--primary); }
+.grade-progress-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; margin-top: 12px; }
+.grade-saved-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #047857; }
+.grade-saved-chip.is-dirty { color: #b45309; }
+.grade-progress-info { display: grid; gap: 6px; min-width: 220px; flex: 0 1 320px; }
+.grade-progress-info strong { font-size: 14px; font-weight: 700; }
+.grade-progress-info .att-progress > span { background: var(--success); }
+.gradebook-block .period-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.gradebook-block .period-list > li { flex: 0 1 auto; }
+.gradebook-block .period-row { display: flex; gap: 4px; align-items: center; border: 1px solid var(--border); border-radius: 12px; padding: 4px 6px; background: var(--card); }
+.gradebook-block .period-row.is-active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.gradebook-block .period-select { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: transparent; padding: 6px 10px; text-align: start; color: inherit; font: inherit; }
+.gradebook-block .period-select .period-main small, .gradebook-block .period-select .period-weight { font-size: 11px; color: var(--muted-foreground); }

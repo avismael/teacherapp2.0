@@ -21,3 +21,12 @@ Rediseño de la vista **Notas** del docente según la referencia visual: encabez
 
 - Frontend: `npx tsc --noEmit`, `npx vitest run` — **161/161** (los flujos de Notas que abren la libreta con «Abrir notas» siguen pasando), `npm run build`.
 - Backend sin cambios en esta entrega.
+
+
+## Registro de notas (vista interna)
+
+Rediseño de la libreta: cabecera **Registro de notas** con «Materia · Sección · Año · N estudiantes activos» y botones **Reporte de la asignación** / **Consolidado de la sección**; períodos como píldoras dentro del acordeón (mantiene «Períodos evaluativos» plegable); barra de pestañas **Calificaciones · Evaluaciones (N) · Recuperación · Resultados** que desplaza a cada sección sin ocultar contenido; tabla de notas con búsqueda de estudiante, insignia **Ponderación 100%**, columna **Subtotal**, barra «X de Y notas registradas» y chip **Cambios guardados**, conservando alertas, guardado, recuperación, cierre y auditoría.
+
+- [Escritorio 1366](notas/registro-1366.png), [móvil 390](notas/registro-390.png).
+
+Verificado en navegador: pestañas con conteo de evaluaciones, «17 de 24 notas registradas», sin errores ni desbordamiento. Pruebas frontend: suite completa en verde.
