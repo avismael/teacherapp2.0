@@ -17,3 +17,5 @@ Aplica la referencia visual al módulo **Convivencia escolar → Deméritos y re
 ## Log
 
 - L1 (2026-12-22): el usuario envió la imagen de referencia de Convivencia; implementado y verificado en navegador.
+
+- L2 (2026-12-22): rediseño del **Consolidado anual**: botón Descargar PDF 002 en la barra, tarjeta Resumen mensual con orientador, tabla con iconos y filas alternas, meses capitalizados y alternar Mostrar los 12 meses. Capturas y evidencia actualizadas.

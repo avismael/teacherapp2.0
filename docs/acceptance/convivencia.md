@@ -17,3 +17,11 @@ Rediseño de **Deméritos y reconocimientos** según la referencia: encabezado c
 
 - El NIE se muestra enmascarado como en la referencia; la búsqueda sigue disponible por nombre o NIE.
 - Se conservó el selector «Eventos activos» (la API carga eventos activos).
+
+
+## Consolidado anual (Resumen mensual)
+
+Rediseño de la vista **Consolidado anual** según la referencia: botón **Descargar PDF 002** en la barra de filtros; tarjeta **Resumen mensual** con icono de calendario, píldora de sección y año y orientador a la derecha; tabla con cabecera azul e iconos por columna (Mes, Matrícula, Deméritos, Redenciones, Reconocimientos), filas alternas con meses capitalizados, y enlace **Mostrar los 12 meses** (muestra 9 por defecto y alterna con Mostrar menos).
+
+- [Escritorio 1366×768](convivencia/mensual-1366.png), [móvil 390×844](convivencia/mensual-390.png).
+- Verificado en navegador: 9 meses visibles y 11 al expandir, sin desbordamiento horizontal en 1366 y 390, sin errores de consola. Pruebas de Convivencia 2/2.

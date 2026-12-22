@@ -2533,3 +2533,47 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
   .conduct-pdf { margin-left: 0; width: 100%; }
   .conduct-student-head { padding: 16px; }
 }
+
+/* Convivencia — Consolidado anual (Resumen mensual) */
+.conduct-toolbar.is-monthly { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.conduct-toolbar-action { display: flex; align-items: flex-end; justify-content: flex-end; }
+.conduct-pdf-monthly { min-height: 46px; border-radius: 12px; padding-inline: 18px; white-space: nowrap; font-weight: 700; }
+.conduct-monthly-card { padding: 0; gap: 0; overflow: hidden; }
+.conduct-monthly-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 22px; }
+.conduct-monthly-head .dashboard-icon { width: 46px; height: 46px; border-radius: 12px; }
+.conduct-monthly-head h3 { font-size: 23px; font-weight: 750; }
+.conduct-month-pill { padding: 4px 12px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.conduct-month-advisor { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 14px; font-weight: 600; padding-left: 14px; border-left: 1px solid var(--border); }
+.conduct-monthly-card .conduct-table-scroll { padding: 0 18px; }
+.conduct-monthly-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.conduct-monthly-table thead th { background: #e8f1fd; color: var(--foreground); font-size: 15px; font-weight: 700; padding: 12px 14px; text-align: center; }
+.conduct-monthly-table thead th:first-child { border-radius: 10px 0 0 10px; text-align: start; }
+.conduct-monthly-table thead th:last-child { border-radius: 0 10px 10px 0; }
+.conduct-th { display: inline-flex; align-items: center; gap: 6px; }
+.conduct-th.is-demerit svg { color: #ef4444; }
+.conduct-th.is-redemption svg { color: #14b8a6; }
+.conduct-th.is-recognition svg { color: #eab308; }
+.conduct-monthly-table tbody th, .conduct-monthly-table tbody td, .conduct-monthly-table tfoot th, .conduct-monthly-table tfoot td { padding: 10px 14px; border: 0; }
+.conduct-monthly-table tbody tr:nth-child(odd) { background: #f3f8ff; }
+.conduct-monthly-table tbody th { text-align: start; font-weight: 750; color: var(--foreground); }
+.conduct-monthly-table tbody td { text-align: center; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.conduct-monthly-table tfoot th, .conduct-monthly-table tfoot td { text-align: center; font-weight: 750; background: transparent; border-top: 1px solid var(--border); }
+.conduct-monthly-table tfoot th { text-align: start; }
+.conduct-months-toggle { display: flex; justify-content: center; padding: 12px 0 16px; }
+.conduct-months-toggle button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 0 12px; cursor: pointer; }
+.conduct-months-toggle button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .conduct-toolbar.is-monthly { grid-template-columns: 1fr; }
+  .conduct-toolbar-action { justify-content: stretch; }
+  .conduct-pdf-monthly { width: 100%; }
+  .conduct-monthly-head { padding: 14px 16px; }
+  .conduct-monthly-head h3 { font-size: 20px; }
+  .conduct-month-advisor { margin-left: 0; padding-left: 0; border-left: 0; }
+  .conduct-monthly-card .conduct-table-scroll { padding: 0 10px; }
+  .conduct-monthly-table { font-size: 13px; }
+  .conduct-monthly-table thead th, .conduct-monthly-table tbody th, .conduct-monthly-table tbody td { padding: 8px 8px; }
+}
+
+.conduct-toolbar .journal-field { display: grid; gap: 6px; min-width: 0; }
+.conduct-toolbar .journal-field label { font-size: 13px; font-weight: 700; color: var(--foreground); }
+.conduct-toolbar .journal-field select { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; }
