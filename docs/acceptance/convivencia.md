@@ -1,31 +1,19 @@
-# Evidencia — Convivencia escolar 001/002
+# Evidencia — Rediseño de Convivencia escolar
 
-- Fecha: 2026-11-04.
-- Rama: `feat/convivencia`; commits `6ccb40b` y documentación posterior. Sin merge ni push.
-- Entorno: Docker Compose dev, PostgreSQL 17, React/Vite, Playwright/Firefox; datos sintéticos.
-- Resultado: **verificación técnica aprobada**; aceptación de uso y políticas de retención/firma pendientes.
+Rediseño de **Deméritos y reconocimientos** según la referencia: encabezado con **Registrar evento**, banner institucional, filtros de Sección/Vista/Estudiante, tarjeta del estudiante con avatar, NIE enmascarado, **Descargar PDF 001** y tres estadísticas (Deméritos, Redenciones, Reconocimientos), e **Historial de eventos** con estado vacío ilustrado.
 
-## Comprobado
+## Capturas
 
-- Docente registra un evento en una sección asignada; se guarda el actor de sesión.
-- Docente ve eventos de su sección; un docente ajeno no accede; Dirección/Subdirección ven todo.
-- Códigos dependientes del tipo (A–D/A–C/A–B) y matrícula activa se validan en servidor.
-- Anulación y corrección conservan historial; no existe DELETE.
-- El 002 agrega eventos de todos los docentes por sección y usa solo el orientador en el encabezado.
-- Sin orientador, el PDF 002 se bloquea; el JSON conserva una advertencia.
-- PDFs 001/002 generados bajo demanda con `Cache-Control: private, no-store`.
-- Navegador real: docente registró un demérito, descargó 001 y consultó/descargó 002.
+- [Escritorio 1366×768](convivencia/escritorio-1366.png)
+- [Móvil 390×844](convivencia/movil-390.png)
 
-## Verificación técnica
+## Comprobaciones
 
-- **253 pruebas backend PostgreSQL**, incluidas 8 de convivencia.
-- **111 pruebas frontend** en 15 archivos.
-- TypeScript/build **480.87 kB**, Ruff y migración `0017_convivencia`.
-- Datos sintéticos; no se usó información real.
+- Navegador: tarjeta de estudiante con avatar «JA», NIE «•••• 2332», tres estadísticas en 0 y estado vacío «Sin eventos activos»; sin desbordamiento horizontal en 1366 y 390; sin errores de consola.
+- Vista **Consolidado anual** y **Descargar PDF 002** conservadas (con aviso si falta orientador).
+- Pruebas de Convivencia: 2/2; flujos de registro, corrección, anulación y consolidado intactos.
 
-## Pendientes
+## Notas
 
-- Aceptación de uso del centro y prueba física/lector de pantalla.
-- Retención formal y responsable institucional.
-- Firma digital no implementada; el PDF imprime líneas de firma.
-- Validación específica en Chromium si se requiere.
+- El NIE se muestra enmascarado como en la referencia; la búsqueda sigue disponible por nombre o NIE.
+- Se conservó el selector «Eventos activos» (la API carga eventos activos).
