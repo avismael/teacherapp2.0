@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReportCenter } from './report-center'
@@ -45,9 +45,10 @@ const config = {
 describe('Centro de reportes', () => {
   beforeEach(() => vi.restoreAllMocks())
 
-  it('muestra las cuatro opciones y previsualiza asistencia individual', async () => {
+  it('configura tipo, alcance y formato, y previsualiza asistencia individual', async () => {
     const fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
+      if (url.includes('/api/assignments/') && url.includes('/roster/')) return json({ count: 6, next: null, previous: null, results: [] })
       if (url.includes('/api/assignments/?page_size=100')) return json({ count: 1, next: null, previous: null, results: [assignment] })
       if (url.includes('/api/report-settings/')) return json({ settings, blocks: {} })
       if (url.includes('/api/report-templates/')) return json([])
@@ -59,20 +60,30 @@ describe('Centro de reportes', () => {
     const user = userEvent.setup()
     render(<ReportCenter userId={4} />)
 
-    expect(await screen.findByRole('button', { name: 'Notas de la sección' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Notas individuales' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Asistencia de la sección' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Asistencia individual' }))
+    expect(await screen.findByRole('heading', { name: 'Reportes académicos' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Notas' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Asistencia' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sección' })).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByText('6 estudiantes incluidos')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Zoom de la vista previa' })).getByText('100%')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Asistencia' }))
+    await user.click(screen.getByRole('button', { name: 'Individual' }))
     await screen.findByLabelText('Estudiante')
     await user.type(screen.getByRole('combobox', { name: 'Estudiante' }), '9001')
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Vista previa' }))
 
-    await waitFor(() => expect(screen.getByText('100%')).toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Markdown' })).toBeInTheDocument()
+    await waitFor(() => {
+      const urls = fetch.mock.calls.map(([url]) => String(url))
+      expect(urls.some(url => url.includes('/api/reports/?') && url.includes('kind=attendance_individual') && url.includes('student=21'))).toBe(true)
+    })
+    expect(within(screen.getByRole('group', { name: 'Zoom de la vista previa' })).getByText('100%')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'PDF' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Excel' })).toBeInTheDocument()
-    expect(fetch.mock.calls.some(([url]) => String(url).includes('/roster/'))).toBe(false)
+    expect(screen.getByRole('button', { name: 'Markdown' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Descargar PDF' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Excel' }))
+    expect(screen.getByRole('button', { name: 'Descargar Excel' })).toBeInTheDocument()
   })
 
   it('muestra PF y 0.00 para un período pendiente en notas', async () => {
@@ -94,16 +105,14 @@ describe('Centro de reportes', () => {
     }
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
+      if (url.includes('/api/assignments/') && url.includes('/roster/')) return json({ count: 1, next: null, previous: null, results: [] })
       if (url.includes('/api/assignments/?page_size=100')) return json({ count: 1, next: null, previous: null, results: [assignment] })
       if (url.includes('/api/report-settings/')) return json({ settings, blocks: {} })
       if (url.includes('/api/report-templates/')) return json([])
       if (url.includes('/api/reports/?')) return json({ report: notesReport, config, template: null, templates: [] })
       throw new Error(`Solicitud inesperada: ${url}`)
     }))
-    const user = userEvent.setup()
     render(<ReportCenter userId={4} />)
-    await user.click(await screen.findByRole('button', { name: 'Notas de la sección' }))
-    await user.click(screen.getByRole('button', { name: 'Vista previa' }))
 
     expect(await screen.findByRole('columnheader', { name: 'PF' })).toBeInTheDocument()
     expect(screen.getByText('0.00')).toBeInTheDocument()

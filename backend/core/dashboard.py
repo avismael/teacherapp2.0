@@ -222,16 +222,21 @@ def teacher_block(user, date, shift):
         if not total:
             continue
         captured = Grade.objects.filter(
-            evaluation__period=period, enrollment__status=Enrollment.STATUS_ACTIVE
+            evaluation__period=period,
+            enrollment__status=Enrollment.STATUS_ACTIVE,
+            value__isnull=False,
         ).count()
+        missing = max(total - captured, 0)
         grading.append(
             {
                 "period": period.pk,
+                "assignment": period.assignment_id,
                 "period_name": period.name,
                 "subject_name": period.assignment.subject.name,
                 "section_name": str(period.assignment.section),
                 "captured": captured,
                 "total": total,
+                "missing": missing,
             }
         )
     summary_gender = empty_gender_counts()
@@ -339,13 +344,16 @@ def coordination_block(date, shift):
         if not total:
             continue
         captured = Grade.objects.filter(
-            evaluation__period=period, enrollment__status=Enrollment.STATUS_ACTIVE
+            evaluation__period=period,
+            enrollment__status=Enrollment.STATUS_ACTIVE,
+            value__isnull=False,
         ).count()
         missing = max(total - captured, 0)
         pending_grades += missing
         open_rows.append(
             {
                 "period": period.pk,
+                "assignment": period.assignment_id,
                 "period_name": period.name,
                 "subject_name": period.assignment.subject.name,
                 "section_name": str(period.assignment.section),
@@ -372,6 +380,44 @@ def coordination_block(date, shift):
     }
 
 
+ONLY_PARTS = ("attendance", "contents", "grading")
+
+
+def parse_only(raw):
+    """Módulos solicitados (carga independiente de Inicio). Vacío = payload completo."""
+    if not raw:
+        return None, None
+    parts = {item.strip() for item in raw.split(",") if item.strip()}
+    if not parts or not parts <= set(ONLY_PARTS):
+        return None, "Indica un módulo válido: attendance, contents o grading."
+    return parts, None
+
+
+def filter_teacher_block(block, parts):
+    if parts is None:
+        return block
+    filtered = dict(block)
+    if "attendance" not in parts:
+        filtered["attendance"] = []
+    if "contents" not in parts:
+        filtered["contents"] = []
+    if "grading" not in parts:
+        filtered["grading"] = []
+    return filtered
+
+
+def filter_coordination_block(block, parts):
+    if parts is None:
+        return block
+    filtered = dict(block)
+    if "attendance" not in parts:
+        filtered["attendance"] = []
+        filtered["alerts"] = []
+    if "grading" not in parts:
+        filtered["periods"] = {**block["periods"], "open_periods": []}
+    return filtered
+
+
 class DashboardView(APIView):
     permission_classes = [RolePermission]
 
@@ -382,6 +428,9 @@ class DashboardView(APIView):
         shift, shift_error = parse_shift(request.query_params.get("shift"))
         if shift_error:
             return Response({"shift": shift_error}, status=status.HTTP_400_BAD_REQUEST)
+        parts, only_error = parse_only(request.query_params.get("only"))
+        if only_error:
+            return Response({"only": only_error}, status=status.HTTP_400_BAD_REQUEST)
 
         payload = {
             "date": date.isoformat(),
@@ -392,7 +441,11 @@ class DashboardView(APIView):
         }
         roles = user_roles(request.user)
         if ROLE_TEACHER in roles:
-            payload["teacher"] = teacher_block(request.user, date, shift)
+            payload["teacher"] = filter_teacher_block(
+                teacher_block(request.user, date, shift), parts
+            )
         if roles & {"director", "subdirector", "secretary"}:
-            payload["coordination"] = coordination_block(date, shift)
+            payload["coordination"] = filter_coordination_block(
+                coordination_block(date, shift), parts
+            )
         return Response(payload)

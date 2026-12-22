@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -145,8 +145,8 @@ describe('Navegación privada del diario E7', () => {
     const nav = await screen.findByRole('navigation', { name: 'Módulos' })
     expect(within(nav).getByRole('button', { name: 'Diario reflexivo' })).toBeInTheDocument()
     expect(within(nav).getByRole('button', { name: 'Anecdótico' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^Más$/ }))
-    const dialog = screen.getByRole('dialog', { name: 'Más opciones' })
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const dialog = screen.getByRole('dialog', { name: 'Módulos' })
     await user.click(within(dialog).getByRole('button', { name: 'Diario reflexivo' }))
     expect(await screen.findByRole('heading', { name: 'Diario reflexivo' })).toBeInTheDocument()
     expect(screen.getByText('Solo tú puedes ver tus entradas')).toBeInTheDocument()
@@ -156,11 +156,13 @@ describe('Navegación privada del diario E7', () => {
     renderApp(); const user = userEvent.setup()
     await screen.findByRole('navigation', { name: 'Módulos' })
     expect(screen.queryByRole('button', { name: 'Diario reflexivo' })).not.toBeInTheDocument()
-    const more = screen.queryByRole('button', { name: 'Más' })
-    if (more) {
-      await user.click(more)
-      expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Diario reflexivo' })).not.toBeInTheDocument()
-    }
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const drawer = screen.getByRole('dialog', { name: 'Módulos' })
+    expect(within(drawer).queryByRole('button', { name: 'Diario reflexivo' })).not.toBeInTheDocument()
+    fireEvent(drawer, new Event('cancel', { bubbles: true, cancelable: true }))
+    await screen.findByRole('heading', { name: 'Resumen del día' })
+    expect(screen.queryByRole('dialog', { name: 'Módulos' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir menú' })).toHaveFocus()
   })
 })
 
@@ -224,13 +226,13 @@ describe('Acceso E1', () => {
     expect(await screen.findByRole('heading', { name: 'Resumen del día' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Módulos' })
     await user.click(within(nav).getByRole('button', { name: 'Mis grupos' }))
-    expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
-    expect(screen.getByText('Matemática')).toBeInTheDocument()
-    expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mis grupos' })).toBeInTheDocument()
+    expect(await screen.findByText('Matemática')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1° A' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
 
     await user.click(within(nav).getByRole('button', { name: 'Asistencia' }))
-    await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
+    await user.click(await screen.findByRole('button', { name: /Tomar asistencia/ }))
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
     expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()
@@ -369,7 +371,7 @@ describe('Acceso E1', () => {
     expect(within(sidebar).getByText('Registro académico')).toBeInTheDocument()
   })
 
-  it('dirección recorre las opciones administrativas separadas y el menú Más', async () => {
+  it('dirección recorre las opciones administrativas separadas y el menú lateral', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(
       'fetch',
@@ -396,18 +398,18 @@ describe('Acceso E1', () => {
     for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Estudiantes', 'Matrículas', 'Asignaciones', 'Docentes', 'Auditoría de eliminaciones']) {
       expect(within(sidebar).getByRole('button', { name: label })).toBeInTheDocument()
     }
-    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
-    expect(within(mobile).getAllByRole('button')).toHaveLength(5)
-    for (const label of ['Inicio', 'Estudiantes', 'Matrículas', 'Asignaciones', 'Más']) {
-      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const drawer = screen.getByRole('dialog', { name: 'Módulos' })
+    for (const label of ['Inicio', 'Años lectivos', 'Secciones', 'Materias', 'Docentes', 'Auditoría de eliminaciones', 'Configuración institucional', 'Reportes institucionales']) {
+      expect(within(drawer).getByRole('button', { name: label })).toBeInTheDocument()
     }
-
-    await user.click(within(mobile).getByRole('button', { name: 'Más' }))
-    const more = screen.getByRole('dialog')
-    for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Docentes', 'Auditoría de eliminaciones']) {
-      expect(within(more).getByRole('button', { name: label })).toBeInTheDocument()
-    }
-    await user.click(within(more).getByRole('button', { name: 'Años lectivos' }))
+    expect(within(drawer).getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    await user.click(within(drawer).getByRole('button', { name: 'Cerrar menú' }))
+    expect(screen.queryByRole('dialog', { name: 'Módulos' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir menú' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const drawerAgain = screen.getByRole('dialog', { name: 'Módulos' })
+    await user.click(within(drawerAgain).getByRole('button', { name: 'Años lectivos' }))
     expect(await screen.findByRole('heading', { level: 2, name: 'Años lectivos' })).toBeInTheDocument()
   })
 
@@ -437,11 +439,14 @@ describe('Acceso E1', () => {
     for (const label of ['Años lectivos', 'Secciones', 'Materias', 'Asignaciones', 'Docentes', 'Auditoría de eliminaciones']) {
       expect(within(sidebar).queryByRole('button', { name: label })).not.toBeInTheDocument()
     }
-    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
-    for (const label of ['Inicio', 'Estudiantes', 'Matrículas', 'Reportes']) {
-      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const drawer = screen.getByRole('dialog', { name: 'Módulos' })
+    for (const label of ['Inicio', 'Estudiantes', 'Matrículas', 'Reportes institucionales']) {
+      expect(within(drawer).getByRole('button', { name: label })).toBeInTheDocument()
     }
-    expect(screen.queryByRole('button', { name: 'Más' })).not.toBeInTheDocument()
+    for (const label of ['Años lectivos', 'Docentes', 'Diario reflexivo']) {
+      expect(within(drawer).queryByRole('button', { name: label })).not.toBeInTheDocument()
+    }
   })
 
   it('docente no ve opciones de administración', async () => {
@@ -467,13 +472,14 @@ describe('Acceso E1', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Panel de módulos' })
     expect(within(sidebar).queryByRole('button', { name: 'Años lectivos' })).not.toBeInTheDocument()
     expect(within(sidebar).queryByRole('button', { name: 'Estudiantes' })).not.toBeInTheDocument()
-    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
-    for (const label of ['Inicio', 'Grupos', 'Asistencia', 'Notas', 'Más']) {
-      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const drawer = screen.getByRole('dialog', { name: 'Módulos' })
+    for (const label of ['Inicio', 'Mis grupos', 'Asistencia', 'Notas', 'Reportes', 'Contenidos', 'Diario reflexivo', 'Anecdótico', 'Convivencia', 'Tareas personales', 'Mi perfil']) {
+      expect(within(drawer).getByRole('button', { name: label })).toBeInTheDocument()
     }
   })
 
-  it('multirrol combina docencia y administración en 4 accesos + Más', async () => {
+  it('multirrol combina docencia y administración en el menú lateral', async () => {
     const multiRoleSession = {
       ...directorSession,
       user: { ...directorSession.user, roles: ['teacher', 'director'] },
@@ -497,16 +503,11 @@ describe('Acceso E1', () => {
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
     await screen.findByRole('heading', { name: 'Resumen del día' })
-    const mobile = screen.getByRole('navigation', { name: 'Módulos móvil' })
-    for (const label of ['Inicio', 'Grupos', 'Asistencia', 'Notas', 'Más']) {
-      expect(within(mobile).getByRole('button', { name: label })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
+    const drawer = screen.getByRole('dialog', { name: 'Módulos' })
+    for (const label of ['Inicio', 'Mis grupos', 'Asistencia', 'Notas', 'Contenidos', 'Tareas personales', 'Reportes', 'Matrículas', 'Reportes institucionales']) {
+      expect(within(drawer).getByRole('button', { name: label })).toBeInTheDocument()
     }
-    await user.click(within(mobile).getByRole('button', { name: 'Más' }))
-    const more = screen.getByRole('dialog')
-    expect(within(more).getByRole('button', { name: 'Contenidos' })).toBeInTheDocument()
-    expect(within(more).getByRole('button', { name: 'Tareas personales' })).toBeInTheDocument()
-    expect(within(more).getByRole('button', { name: 'Reportes' })).toBeInTheDocument()
-    expect(within(more).getByRole('button', { name: 'Matrículas' })).toBeInTheDocument()
   })
 
   it('vuelve al acceso cuando la sesión expira durante una consulta', async () => {

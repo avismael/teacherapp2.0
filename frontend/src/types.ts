@@ -175,9 +175,12 @@ export type AttendanceEntry = {
 export type AttendanceSession = {
   id: number
   assignment: number
+  assignment_subject?: string
   section: number
+  section_name?: string
   date: string
   shift: string
+  shift_label?: string
   version: number
   entries: AttendanceEntry[]
   created_by_name: string
@@ -424,11 +427,13 @@ export type DashboardContent = {
 
 export type DashboardGrading = {
   period: number
+  assignment?: number
   period_name: string
   subject_name: string
   section_name: string
   captured: number
   total: number
+  missing?: number
 }
 
 export type DashboardOpenPeriod = DashboardGrading & { missing: number }

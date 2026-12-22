@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Info, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, LogOut, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Table, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -168,11 +168,11 @@ export function closurePendingGroups(cause: unknown): PendingGroup[] {
 export type TeacherMode = 'groups' | 'attendance' | 'grades' | 'report'
 
 type Selection =
-  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster' }
+  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster'; date?: string; shift?: string }
   | null
 
-export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift }: {
-  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string
+export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift, initialPeriodId, onOpenAttendance }: {
+  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string; initialPeriodId?: number; onOpenAttendance?: (assignment: number) => void
 }) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -208,46 +208,46 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
     return <RosterView assignment={selection.assignment} onBack={() => setSelection(null)} />
   }
   if (selection?.mode === 'attendance') {
-    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} backLabel="Volver a asistencia" />
+    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={selection.date ?? initialDate} initialShift={selection.shift ?? initialShift} backLabel="Volver a asistencia" />
   }
   if (selection?.mode === 'grades') {
-    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" />
+    return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" initialPeriodId={initialPeriodId} />
   }
   if (selection?.mode === 'report') {
     return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a reportes" onBack={() => setSelection(null)} />
   }
+  if (mode === 'groups') {
+    return <TeacherGroups
+      state={state}
+      onRetry={() => setAttempt(value => value + 1)}
+      onOpenRoster={assignment => setSelection({ assignment, mode: 'roster' })}
+      onOpenAttendance={onOpenAttendance}
+    />
+  }
+  if (mode === 'attendance') {
+    return <TeacherAttendance
+      state={state}
+      initialDate={initialDate}
+      initialShift={initialShift}
+      onRetry={() => setAttempt(value => value + 1)}
+      onOpen={(assignment, date, shift) => setSelection({ assignment, mode: 'attendance', date, shift })}
+    />
+  }
+  if (mode === 'grades') {
+    return <TeacherGrades
+      state={state}
+      onRetry={() => setAttempt(value => value + 1)}
+      onOpen={assignment => setSelection({ assignment, mode: 'grades' })}
+    />
+  }
 
-  const copy = mode === 'attendance'
-    ? {
-        kicker: 'Asistencia',
-        title: 'Asistencia',
-        description: 'Elige el grupo cuya jornada quieres registrar.',
-        action: 'Registrar asistencia',
-        icon: ClipboardCheck,
-      }
-    : mode === 'grades'
-      ? {
-          kicker: 'Notas',
-          title: 'Notas',
-          description: 'Elige el grupo cuyas calificaciones quieres gestionar.',
-          action: 'Abrir notas',
-          icon: NotebookPen,
-        }
-      : mode === 'report'
-        ? {
-            kicker: 'Reportes',
-            title: 'Reportes',
-            description: 'Elige el grupo cuyo reporte quieres consultar.',
-            action: 'Ver reporte',
-            icon: FileText,
-          }
-        : {
-            kicker: 'Tus grupos',
-            title: 'Asignaciones del año',
-            description: 'Consulta las secciones y materias que tienes asignadas.',
-            action: null,
-            icon: BookOpen,
-          }
+  const copy = {
+    kicker: 'Reportes',
+    title: 'Reportes',
+    description: 'Elige el grupo cuyo reporte quieres consultar.',
+    action: 'Ver reporte',
+    icon: FileText,
+  }
 
   return (
     <section className="content-section" aria-labelledby="groups-heading">
@@ -286,28 +286,699 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
             )
             return (
               <li key={assignment.id}>
-                {mode === 'groups'
-                  ? <button
-                      type="button"
-                      className="assignment-card assignment-card-button"
-                      aria-label={`Ver nómina de ${assignment.subject_name}, ${assignment.section_name}`}
-                      onClick={() => setSelection({ assignment, mode: 'roster' })}
-                    >
-                      {cardMain}
-                    </button>
-                  : <div className="assignment-card">
-                      {cardMain}
-                      {copy.action && <span className="assignment-actions">
-                        <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
-                          <ActionIcon aria-hidden="true" />{copy.action}
-                        </Button>
-                      </span>}
-                    </div>}
+                <div className="assignment-card">
+                  {cardMain}
+                  {copy.action && <span className="assignment-actions">
+                    <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
+                      <ActionIcon aria-hidden="true" />{copy.action}
+                    </Button>
+                  </span>}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
+    </section>
+  )
+}
+
+function stripSectionYear(name: string) {
+  return name.replace(/\s*\([^)]*\)\s*$/, '').trim()
+}
+
+function normalizeSearch(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+type GroupSection = {
+  id: number
+  name: string
+  sectionName: string
+  grade: string
+  assignments: Assignment[]
+}
+
+function TeacherGroups({ state, onRetry, onOpenRoster, onOpenAttendance }: {
+  state: RequestState<Assignment[]>
+  onRetry: () => void
+  onOpenRoster: (assignment: Assignment) => void
+  onOpenAttendance?: (assignment: number) => void
+}) {
+  const assignments = state.kind === 'ready' ? state.data : []
+  const [year, setYear] = useState('')
+  const [search, setSearch] = useState('')
+  const [grade, setGrade] = useState('all')
+  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const [counts, setCounts] = useState<Record<number, number>>({})
+  const [countsState, setCountsState] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  const years = useMemo(() => [...new Set(assignments.map(item => item.academic_year_name))]
+    .sort((a, b) => b.localeCompare(a, 'es', { numeric: true })), [assignments])
+  const activeYear = year && years.includes(year) ? year : (years[0] ?? '')
+
+  useEffect(() => {
+    if (state.kind !== 'ready') return
+    const firstBySection = new Map<number, Assignment>()
+    for (const item of state.data) {
+      if (!firstBySection.has(item.section)) firstBySection.set(item.section, item)
+    }
+    if (firstBySection.size === 0) {
+      setCounts({})
+      setCountsState('ready')
+      return
+    }
+    let active = true
+    setCountsState('loading')
+    Promise.all([...firstBySection.entries()].map(([sectionId, item]) =>
+      api.get<{ count: number }>(`assignments/${item.id}/roster/?page_size=1`)
+        .then(page => [sectionId, page.count] as const)))
+      .then(entries => {
+        if (!active) return
+        setCounts(Object.fromEntries(entries))
+        setCountsState('ready')
+      })
+      .catch(() => { if (active) setCountsState('error') })
+    return () => { active = false }
+  }, [state])
+
+  const yearAssignments = assignments.filter(item => item.academic_year_name === activeYear)
+  const gradeOptions = [...new Set(yearAssignments.map(item => item.grade))]
+    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+  const sectionsMap = new Map<number, GroupSection>()
+  for (const item of yearAssignments) {
+    const current = sectionsMap.get(item.section) ?? {
+      id: item.section,
+      name: stripSectionYear(item.section_name),
+      sectionName: item.section_name,
+      grade: item.grade,
+      assignments: [],
+    }
+    current.assignments.push(item)
+    sectionsMap.set(item.section, current)
+  }
+  const allSections = [...sectionsMap.values()].sort((a, b) =>
+    a.sectionName.localeCompare(b.sectionName, 'es', { numeric: true }))
+  const term = normalizeSearch(search)
+  const visibleSections = allSections
+    .filter(section => grade === 'all' || section.grade === grade)
+    .filter(section => !term
+      || normalizeSearch(section.sectionName).includes(term)
+      || section.assignments.some(item => normalizeSearch(item.subject_name).includes(term)))
+    .map(section => ({
+      ...section,
+      assignments: [...section.assignments].sort((a, b) =>
+        a.subject_name.localeCompare(b.subject_name, 'es', { numeric: true })),
+    }))
+  const studentsValue = countsState === 'ready'
+    ? String(allSections.reduce((sum, section) => sum + (counts[section.id] ?? 0), 0))
+    : countsState === 'error' ? '—' : '…'
+
+  return (
+    <section className="content-section" aria-labelledby="groups-heading">
+      <header className="section-intro groups-intro">
+        <div>
+          <p className="section-kicker">Docencia</p>
+          <h2 id="groups-heading">Mis grupos</h2>
+          <p className="groups-subtitle">Consulta tus secciones y abre una asignatura.</p>
+        </div>
+        {years.length > 0 && <div className="groups-year">
+          <CalendarDays aria-hidden="true" size={18} />
+          <label className="sr-only" htmlFor="groups-year">Año lectivo</label>
+          <select id="groups-year" value={activeYear} onChange={change => { setYear(change.target.value); setGrade('all') }}>
+            {years.map(item => <option key={item} value={item}>Año lectivo {item}</option>)}
+          </select>
+        </div>}
+      </header>
+      {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
+      {state.kind === 'error' && (
+        <ErrorPanel message={state.message} onRetry={onRetry} />
+      )}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>Aún no tienes asignaciones</h3>
+          <p>Solicita a coordinación que registre tu materia y sección para este año lectivo.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <section className="groups-summary" aria-label="Resumen de mis grupos">
+          <div className="groups-stat">
+            <span className="groups-stat-icon tone-blue"><Layers aria-hidden="true" size={22} /></span>
+            <div><strong>{allSections.length}</strong><span>Secciones</span></div>
+          </div>
+          <div className="groups-stat">
+            <span className="groups-stat-icon tone-teal"><Users aria-hidden="true" size={22} /></span>
+            <div><strong>{studentsValue}</strong><span>Estudiantes</span></div>
+          </div>
+          <div className="groups-stat">
+            <span className="groups-stat-icon tone-purple"><BookOpen aria-hidden="true" size={22} /></span>
+            <div><strong>{yearAssignments.length}</strong><span>Asignaciones</span></div>
+          </div>
+        </section>
+
+        <div className="groups-toolbar">
+          <div className="groups-search">
+            <Search aria-hidden="true" size={18} />
+            <label className="sr-only" htmlFor="groups-search">Buscar sección o asignatura</label>
+            <input id="groups-search" type="search" placeholder="Buscar sección o asignatura" value={search}
+              onChange={change => setSearch(change.target.value)} />
+          </div>
+          <div className="groups-grade">
+            <label className="sr-only" htmlFor="groups-grade">Filtrar por grado</label>
+            <select id="groups-grade" value={grade} onChange={change => setGrade(change.target.value)}>
+              <option value="all">Todos los grados</option>
+              {gradeOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="groups-view" role="group" aria-label="Vista de secciones">
+            <button type="button" className={`groups-view-btn${view === 'grid' ? ' is-active' : ''}`}
+              aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" onClick={() => setView('grid')}>
+              <LayoutGrid aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className={`groups-view-btn${view === 'list' ? ' is-active' : ''}`}
+              aria-pressed={view === 'list'} aria-label="Vista de lista" onClick={() => setView('list')}>
+              <List aria-hidden="true" size={18} />
+            </button>
+          </div>
+        </div>
+
+        {visibleSections.length === 0
+          ? <p className="dashboard-empty">No hay secciones ni asignaturas que coincidan con el filtro.</p>
+          : <ul className={`groups-grid${view === 'list' ? ' is-list' : ''}`}>
+              {visibleSections.map((section, index) => {
+                const count = counts[section.id]
+                const countLabel = typeof count === 'number' ? `${count}` : countsState === 'error' ? '—' : '…'
+                return <li key={section.id}>
+                  <article className={`group-card tone-${index % 3}`} aria-labelledby={`group-${section.id}`}>
+                    <header className="group-card-head">
+                      <div>
+                        <h3 id={`group-${section.id}`}>{section.name}</h3>
+                        <p className="group-card-students">
+                          <Users aria-hidden="true" size={16} /> {countLabel} estudiantes
+                        </p>
+                      </div>
+                      <span className="group-card-art" aria-hidden="true"><BookOpen size={38} /></span>
+                    </header>
+                    <p className="group-card-pill">
+                      {section.assignments.length} {section.assignments.length === 1 ? 'asignatura' : 'asignaturas'}
+                    </p>
+                    <ul className="group-subject-list">
+                      {section.assignments.map(item => <li key={item.id}>
+                        <button type="button" className="group-subject"
+                          aria-label={`Abrir ${item.subject_name}, ${item.section_name}`}
+                          onClick={() => onOpenRoster(item)}>
+                          <span className={`group-subject-icon${item.subject_kind === 'modular' ? ' is-modular' : ''}`}>
+                            <BookOpen aria-hidden="true" size={18} />
+                          </span>
+                          <span className="group-subject-name">{item.subject_name}</span>
+                          <ChevronRight aria-hidden="true" size={18} />
+                        </button>
+                      </li>)}
+                    </ul>
+                    <Button variant="outline" className="group-attendance-btn" disabled={!onOpenAttendance}
+                      onClick={() => onOpenAttendance?.(section.assignments[0].id)}>
+                      <ClipboardCheck aria-hidden="true" />Tomar asistencia
+                    </Button>
+                  </article>
+                </li>
+              })}
+            </ul>}
+      </>}
+    </section>
+  )
+}
+
+function TeacherAttendance({ state, initialDate, initialShift, onRetry, onOpen }: {
+  state: RequestState<Assignment[]>
+  initialDate?: string
+  initialShift?: string
+  onRetry: () => void
+  onOpen: (assignment: Assignment, date: string, shift: string) => void
+}) {
+  const [date, setDate] = useState(() => initialDate ?? todayIso())
+  const [shift, setShift] = useState(() => initialShift ?? (new Date().getHours() < 12 ? 'morning' : 'afternoon'))
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<'all' | 'pending' | 'registered'>('all')
+  const [selected, setSelected] = useState<Record<number, number>>({})
+  const [counts, setCounts] = useState<Record<number, number>>({})
+  const [countsState, setCountsState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [sessionsState, setSessionsState] = useState<RequestState<AttendanceSession[]>>({ kind: 'loading' })
+  const [sessionsAttempt, setSessionsAttempt] = useState(0)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyState, setHistoryState] = useState<RequestState<AttendanceSession[]>>({ kind: 'ready', data: [] })
+  const historyDialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (state.kind !== 'ready') return
+    const firstBySection = new Map<number, Assignment>()
+    for (const item of state.data) {
+      if (!firstBySection.has(item.section)) firstBySection.set(item.section, item)
+    }
+    if (firstBySection.size === 0) {
+      setCounts({})
+      setCountsState('ready')
+      return
+    }
+    let active = true
+    setCountsState('loading')
+    Promise.all([...firstBySection.entries()].map(([sectionId, item]) =>
+      api.get<{ count: number }>(`assignments/${item.id}/roster/?page_size=1`)
+        .then(page => [sectionId, page.count] as const)))
+      .then(entries => {
+        if (!active) return
+        setCounts(Object.fromEntries(entries))
+        setCountsState('ready')
+      })
+      .catch(() => { if (active) setCountsState('error') })
+    return () => { active = false }
+  }, [state])
+
+  useEffect(() => {
+    let active = true
+    setSessionsState({ kind: 'loading' })
+    const params = new URLSearchParams({ date, shift, page_size: '100' })
+    api.get<Paginated<AttendanceSession> | AttendanceSession[]>(`attendance-sessions/?${params.toString()}`)
+      .then(page => { if (active) setSessionsState({ kind: 'ready', data: asSessionPage(page) }) })
+      .catch(cause => { if (active) setSessionsState({ kind: 'error', message: describeError(cause) }) })
+    return () => { active = false }
+  }, [date, shift, sessionsAttempt])
+
+  useEffect(() => {
+    if (!historyOpen) return
+    const dialog = historyDialog.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+    return () => { if (dialog.open && typeof dialog.close === 'function') dialog.close() }
+  }, [historyOpen])
+
+  const assignments = state.kind === 'ready' ? state.data : []
+  const sectionsMap = new Map<number, { id: number; name: string; sectionName: string; assignments: Assignment[] }>()
+  for (const item of assignments) {
+    const current = sectionsMap.get(item.section) ?? {
+      id: item.section,
+      name: stripSectionYear(item.section_name),
+      sectionName: item.section_name,
+      assignments: [],
+    }
+    current.assignments.push(item)
+    sectionsMap.set(item.section, current)
+  }
+  const sessions = sessionsState.kind === 'ready' ? sessionsState.data : []
+  const sessionBySection = new Map<number, AttendanceSession>()
+  for (const session of sessions) {
+    if (!sessionBySection.has(session.section)) sessionBySection.set(session.section, session)
+  }
+  const sections = [...sectionsMap.values()]
+    .sort((a, b) => a.sectionName.localeCompare(b.sectionName, 'es', { numeric: true }))
+    .map(section => {
+      const session = sessionBySection.get(section.id) ?? null
+      const total = counts[section.id] ?? 0
+      const recorded = session
+        ? new Set(session.entries.filter(entry => entry.status !== null).map(entry => entry.enrollment)).size
+        : 0
+      const pending = Math.max(total - recorded, 0)
+      const complete = Boolean(session) && total > 0 && pending === 0
+      return {
+        ...section,
+        assignments: [...section.assignments].sort((a, b) =>
+          a.subject_name.localeCompare(b.subject_name, 'es', { numeric: true })),
+        total,
+        pending,
+        session,
+        complete,
+      }
+    })
+  const term = normalizeSearch(search)
+  const countsReady = countsState === 'ready' && sessionsState.kind === 'ready'
+  const studentsTotal = sections.reduce((sum, section) => sum + section.total, 0)
+  const pendingStudents = sections.reduce((sum, section) => sum + section.pending, 0)
+  const registeredCount = sections.filter(section => section.complete).length
+  const pendingCount = sections.length - registeredCount
+  const tabs = [
+    { id: 'all' as const, label: 'Todas', count: sections.length },
+    { id: 'pending' as const, label: 'Pendientes', count: pendingCount },
+    { id: 'registered' as const, label: 'Registradas', count: registeredCount },
+  ]
+  const visibleSections = sections
+    .filter(section => !term || normalizeSearch(section.sectionName).includes(term))
+    .filter(section => filter === 'all'
+      || (filter === 'pending' ? !section.complete : section.complete))
+
+  function openHistory() {
+    setHistoryOpen(true)
+    setHistoryState({ kind: 'loading' })
+    api.get<Paginated<AttendanceSession> | AttendanceSession[]>('attendance-sessions/?page_size=20')
+      .then(page => setHistoryState({ kind: 'ready', data: asSessionPage(page) }))
+      .catch(cause => setHistoryState({ kind: 'error', message: describeError(cause) }))
+  }
+
+  return (
+    <section className="content-section" aria-labelledby="attendance-heading">
+      <header className="section-intro groups-intro att-intro">
+        <div>
+          <p className="section-kicker">Docencia</p>
+          <h2 id="attendance-heading">Asistencia</h2>
+          <p className="groups-subtitle">Selecciona la sección y la asignatura para registrar la jornada.</p>
+        </div>
+        <div className="dash-home-filters">
+          <div className="field dash-field">
+            <label className="sr-only" htmlFor="attendance-date">Fecha</label>
+            <input id="attendance-date" type="date" value={date} onChange={change => setDate(change.target.value)} />
+          </div>
+          <div className="field dash-field dash-field-shift">
+            <label className="sr-only" htmlFor="attendance-shift">Turno</label>
+            <Sun aria-hidden="true" size={17} />
+            <select id="attendance-shift" value={shift} onChange={change => setShift(change.target.value)}>
+              <option value="morning">Turno mañana</option>
+              <option value="afternoon">Turno tarde</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
+      {state.kind === 'error' && <ErrorPanel message={state.message} onRetry={onRetry} />}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>Aún no tienes asignaciones</h3>
+          <p>Solicita a coordinación que registre tu materia y sección para este año lectivo.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <section className="dash-summary" aria-label="Resumen de asistencia de hoy">
+          <div className="dash-stat">
+            <span className="dash-stat-icon dash-stat-icon-blue"><Users aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Estudiantes</span>
+              <strong className="dash-stat-value">{countsState === 'ready' ? studentsTotal : countsState === 'error' ? '—' : '…'}</strong>
+            </div>
+          </div>
+          <div className="dash-stat">
+            <span className="dash-stat-icon dash-stat-icon-teal"><ClipboardCheck aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Secciones registradas</span>
+              <strong className="dash-stat-value">{sessionsState.kind === 'ready' ? `${registeredCount} de ${sections.length}` : '…'}</strong>
+            </div>
+          </div>
+          <div className="dash-stat">
+            <span className="dash-stat-icon dash-stat-icon-amber"><Clock aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Sin registrar</span>
+              <strong className="dash-stat-value">{countsReady ? pendingStudents : '…'}</strong>
+            </div>
+          </div>
+        </section>
+
+        <article className="dash-card att-card" aria-labelledby="att-today">
+          <header className="dash-card-head">
+            <span className="dashboard-icon"><ClipboardCheck aria-hidden="true" /></span>
+            <h3 id="att-today">Secciones de hoy</h3>
+            <div className="att-search">
+              <Search aria-hidden="true" size={18} />
+              <label className="sr-only" htmlFor="attendance-search">Buscar sección</label>
+              <input id="attendance-search" type="search" placeholder="Buscar sección" value={search}
+                onChange={change => setSearch(change.target.value)} />
+            </div>
+          </header>
+          <div className="dash-tabs" role="tablist" aria-label="Filtrar secciones">
+            {tabs.map(tab => <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.id}
+              className={`dash-tab${filter === tab.id ? ' is-active' : ''}`}
+              onClick={() => setFilter(tab.id)}
+            >
+              {tab.label} ({tab.count})
+            </button>)}
+          </div>
+          {sessionsState.kind === 'loading' && <div className="dash-module-loading" role="status">
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={20} /><p>Cargando secciones…</p>
+          </div>}
+          {sessionsState.kind === 'error' && <ErrorPanel message={sessionsState.message} onRetry={() => setSessionsAttempt(value => value + 1)} />}
+          {sessionsState.kind === 'ready' && (visibleSections.length === 0
+            ? <p className="dashboard-empty">No hay secciones que coincidan.</p>
+            : <div className="att-table-wrap">
+                <table className="att-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Sección</th>
+                      <th scope="col">Asignatura</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleSections.map((section, index) => {
+                      const selectedId = selected[section.id] ?? section.assignments[0]?.id
+                      const chosen = section.assignments.find(item => item.id === selectedId) ?? section.assignments[0]
+                      const countLabel = countsState === 'ready'
+                        ? String(section.total)
+                        : countsState === 'error' ? '—' : '…'
+                      const stateLabel = !section.session ? 'Sin registrar' : section.complete ? 'Registrada' : 'Incompleta'
+                      const stateTone = !section.session ? 'is-pending' : section.complete ? 'is-ok' : 'is-partial'
+                      const actionLabel = !section.session ? 'Tomar asistencia' : section.complete ? 'Ver registro' : 'Continuar'
+                      return <tr key={section.id} className="att-row">
+                        <th scope="row">
+                          <span className="att-section-cell">
+                            <span className={`att-illustration tone-${index % 3}`} aria-hidden="true"><BookOpen size={24} /></span>
+                            <span className="att-section-text">
+                              <strong>{section.name}</strong>
+                              <small>{countLabel} estudiantes</small>
+                            </span>
+                          </span>
+                        </th>
+                        <td data-label="Asignatura" className="att-subject-cell">
+                          <select
+                            aria-label={`Asignatura para ${section.name}`}
+                            value={selectedId ?? ''}
+                            onChange={change => setSelected(current => ({ ...current, [section.id]: Number(change.target.value) }))}
+                          >
+                            {section.assignments.map(item => <option key={item.id} value={item.id}>{item.subject_name}</option>)}
+                          </select>
+                          <small>{section.assignments.length} {section.assignments.length === 1 ? 'asignatura' : 'asignaturas'}</small>
+                        </td>
+                        <td data-label="Estado">
+                          <span className={`att-status ${stateTone}`}><Clock aria-hidden="true" size={15} />{stateLabel}</span>
+                        </td>
+                        <td data-label="Acción">
+                          <Button className="att-action" disabled={!chosen} onClick={() => chosen && onOpen(chosen, date, shift)}>
+                            <ClipboardCheck aria-hidden="true" />{actionLabel}
+                          </Button>
+                        </td>
+                      </tr>
+                    })}
+                  </tbody>
+                </table>
+              </div>)}
+          <div className="att-footer">
+            <button type="button" className="dash-link-btn" onClick={openHistory}>
+              <History aria-hidden="true" size={16} />Ver historial de asistencia
+            </button>
+          </div>
+        </article>
+      </>}
+
+      {historyOpen && <dialog
+        ref={historyDialog}
+        className="att-history-dialog"
+        aria-labelledby="att-history-title"
+        onCancel={cancel => { cancel.preventDefault(); setHistoryOpen(false) }}
+        onClose={() => setHistoryOpen(false)}
+        onClick={click => { if (click.target === click.currentTarget) setHistoryOpen(false) }}
+      >
+        <div className="att-history-inner">
+          <header className="att-history-head">
+            <div>
+              <p className="section-kicker">Asistencia</p>
+              <h2 id="att-history-title">Historial de asistencia</h2>
+            </div>
+            <Button variant="ghost" onClick={() => setHistoryOpen(false)} aria-label="Cerrar historial"><X aria-hidden="true" /></Button>
+          </header>
+          {historyState.kind === 'loading' && <div className="dash-module-loading" role="status">
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={20} /><p>Cargando historial…</p>
+          </div>}
+          {historyState.kind === 'error' && <p className="dashboard-empty">{historyState.message}</p>}
+          {historyState.kind === 'ready' && (historyState.data.length === 0
+            ? <p className="dashboard-empty">Aún no hay jornadas registradas.</p>
+            : <ul className="att-history-list">
+                {historyState.data.map(session => <li key={session.id} className="att-history-row">
+                  <div className="att-history-main">
+                    <strong>{session.section_name ?? `Sección ${session.section}`}</strong>
+                    <small>{session.assignment_subject ?? ''} · {session.date} · {session.shift_label ?? session.shift}</small>
+                  </div>
+                  <span className="att-history-meta">
+                    {session.entries.filter(entry => entry.status !== null).length} registrados
+                  </span>
+                </li>)}
+              </ul>)}
+        </div>
+      </dialog>}
+    </section>
+  )
+}
+
+function TeacherGrades({ state, onRetry, onOpen }: {
+  state: RequestState<Assignment[]>
+  onRetry: () => void
+  onOpen: (assignment: Assignment) => void
+}) {
+  const assignments = state.kind === 'ready' ? state.data : []
+  const [year, setYear] = useState('')
+  const [search, setSearch] = useState('')
+  const [grade, setGrade] = useState('all')
+  const [view, setView] = useState<'list' | 'grid'>('list')
+  const [collapsed, setCollapsed] = useState<string[]>([])
+
+  const years = useMemo(() => [...new Set(assignments.map(item => item.academic_year_name))]
+    .sort((a, b) => b.localeCompare(a, 'es', { numeric: true })), [assignments])
+  const activeYear = year && years.includes(year) ? year : (years[0] ?? '')
+  const yearAssignments = assignments.filter(item => item.academic_year_name === activeYear)
+  const gradeOptions = [...new Set(yearAssignments.map(item => item.grade))]
+    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+
+  const groupsMap = new Map<string, {
+    id: string
+    subjectId: number
+    subjectName: string
+    subjectKind?: string
+    grade: string
+    assignments: Assignment[]
+  }>()
+  for (const item of yearAssignments) {
+    const id = `${item.subject}|${item.grade}`
+    const current = groupsMap.get(id) ?? {
+      id,
+      subjectId: item.subject,
+      subjectName: item.subject_name,
+      subjectKind: item.subject_kind,
+      grade: item.grade,
+      assignments: [],
+    }
+    current.assignments.push(item)
+    groupsMap.set(id, current)
+  }
+  const term = normalizeSearch(search)
+  const visibleGroups = [...groupsMap.values()]
+    .map(group => ({
+      ...group,
+      assignments: [...group.assignments].sort((a, b) =>
+        a.section_name.localeCompare(b.section_name, 'es', { numeric: true })),
+    }))
+    .filter(group => grade === 'all' || group.grade === grade)
+    .filter(group => !term
+      || normalizeSearch(group.subjectName).includes(term)
+      || group.assignments.some(item => normalizeSearch(item.section_name).includes(term)))
+    .sort((a, b) =>
+      a.subjectName.localeCompare(b.subjectName, 'es', { numeric: true })
+      || a.grade.localeCompare(b.grade, 'es', { numeric: true }))
+  const visibleSections = visibleGroups.reduce((sum, group) => sum + group.assignments.length, 0)
+  const visibleSubjects = new Set(visibleGroups.map(group => group.subjectId)).size
+
+  function toggleGroup(id: string) {
+    setCollapsed(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+  }
+
+  return (
+    <section className="content-section grades-view" aria-labelledby="grades-heading">
+      <header className="section-intro groups-intro">
+        <div>
+          <p className="section-kicker">Docencia</p>
+          <h2 id="grades-heading">Notas</h2>
+          <p className="groups-subtitle">Elige una sección para gestionar sus calificaciones.</p>
+        </div>
+        {years.length > 0 && <div className="groups-year">
+          <CalendarDays aria-hidden="true" size={18} />
+          <label className="sr-only" htmlFor="grades-year">Año lectivo</label>
+          <select id="grades-year" value={activeYear} onChange={change => { setYear(change.target.value); setGrade('all') }}>
+            {years.map(item => <option key={item} value={item}>Año lectivo {item}</option>)}
+          </select>
+        </div>}
+      </header>
+
+      {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
+      {state.kind === 'error' && <ErrorPanel message={state.message} onRetry={onRetry} />}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>Aún no tienes asignaciones</h3>
+          <p>Solicita a coordinación que registre tu materia y sección para este año lectivo.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <div className="groups-toolbar">
+          <div className="groups-search">
+            <Search aria-hidden="true" size={18} />
+            <label className="sr-only" htmlFor="grades-search">Buscar sección o asignatura</label>
+            <input id="grades-search" type="search" placeholder="Buscar sección o asignatura" value={search}
+              onChange={change => setSearch(change.target.value)} />
+          </div>
+          <div className="groups-grade">
+            <label className="sr-only" htmlFor="grades-grade">Filtrar por grado</label>
+            <select id="grades-grade" value={grade} onChange={change => setGrade(change.target.value)}>
+              <option value="all">Todos los grados</option>
+              {gradeOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="groups-view" role="group" aria-label="Vista de asignaturas">
+            <button type="button" className={`groups-view-btn${view === 'list' ? ' is-active' : ''}`}
+              aria-pressed={view === 'list'} aria-label="Vista de lista" onClick={() => setView('list')}>
+              <List aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className={`groups-view-btn${view === 'grid' ? ' is-active' : ''}`}
+              aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" onClick={() => setView('grid')}>
+              <LayoutGrid aria-hidden="true" size={18} />
+            </button>
+          </div>
+        </div>
+
+        {visibleGroups.length === 0
+          ? <p className="dashboard-empty">No hay secciones ni asignaturas que coincidan con el filtro.</p>
+          : <div className={`grades-groups${view === 'grid' ? ' is-grid' : ''}`}>
+              {visibleGroups.map((group, index) => {
+                const expanded = !collapsed.includes(group.id)
+                const domId = `grade-group-${group.subjectId}-${group.grade.replace(/[^a-zA-Z0-9]/g, '')}`
+                return <section key={group.id} className={`grade-group tone-${index % 3}`} aria-labelledby={`${domId}-title`}>
+                  <h3 className="grade-group-title" id={`${domId}-title`}>
+                    <button
+                      type="button"
+                      className="grade-group-toggle"
+                      aria-expanded={expanded}
+                      aria-controls={`${domId}-body`}
+                      onClick={() => toggleGroup(group.id)}
+                    >
+                      <span className="grade-group-art" aria-hidden="true"><BookOpen size={26} /></span>
+                      <span className="grade-group-text">
+                        <span className="grade-group-name">
+                          {group.subjectName}
+                          <span className="grade-group-pill">{group.subjectKind === 'modular' ? 'Modular' : 'Regular'}</span>
+                        </span>
+                        <span className="grade-group-meta">
+                          Grado {group.grade} · {group.assignments.length} {group.assignments.length === 1 ? 'sección' : 'secciones'}
+                        </span>
+                      </span>
+                      <ChevronDown aria-hidden="true" size={20} className="grade-group-chevron" />
+                    </button>
+                  </h3>
+                  {expanded && <ul className="grade-group-sections" id={`${domId}-body`}>
+                    {group.assignments.map(item => <li key={item.id} className="grade-section-row">
+                      <span className="grade-section-art" aria-hidden="true"><Users size={20} /></span>
+                      <strong className="grade-section-name">{stripSectionYear(item.section_name)}</strong>
+                      <Button className="grade-open-btn" onClick={() => onOpen(item)}>
+                        <NotebookPen aria-hidden="true" />Abrir notas<ArrowRight aria-hidden="true" />
+                      </Button>
+                    </li>)}
+                  </ul>}
+                </section>
+              })}
+            </div>}
+        <p className="grades-footer-count">
+          {visibleSections} {visibleSections === 1 ? 'sección' : 'secciones'} en {visibleSubjects} {visibleSubjects === 1 ? 'asignatura' : 'asignaturas'}
+        </p>
+      </>}
     </section>
   )
 }
@@ -483,6 +1154,8 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
   const [saveMessage, setSaveMessage] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
   const [justifications, setJustifications] = useState<Record<number, AttendanceJustification>>({})
+  const [studentSearch, setStudentSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
   const copyTimer = useRef<number | null>(null)
   const saveLock = useRef(false)
   const dirty = !sameDraft(draft, baseline)
@@ -706,51 +1379,72 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
     copyTimer.current = window.setTimeout(() => setCopyMessage(''), 2500)
   }
 
+  const registeredCount = rosterTotal - pendingCount
+  const progressPercent = rosterTotal ? Math.round((registeredCount / rosterTotal) * 100) : 0
+  const searchTerm = normalizeSearch(studentSearch)
+  const visibleEntries = state.kind === 'ready'
+    ? state.data.roster
+        .map((enrollment, index) => ({ enrollment, index }))
+        .filter(({ enrollment }) => {
+          if (statusFilter !== 'all' && keyFor(draft[enrollment.id]) !== statusFilter) return false
+          if (!searchTerm) return true
+          return normalizeSearch(enrollment.student_name).includes(searchTerm)
+            || normalizeSearch(enrollment.student_nie).includes(searchTerm)
+        })
+    : []
+  const optionIcon = (value: DraftStatus) => {
+    const key = value ?? 'pending'
+    if (key === 'present') return <CircleCheck aria-hidden="true" size={18} />
+    if (key === 'absent') return <CircleX aria-hidden="true" size={18} />
+    if (key === 'permission') return <FileText aria-hidden="true" size={18} />
+    if (key === 'escape') return <LogOut aria-hidden="true" size={18} />
+    return <Clock aria-hidden="true" size={18} />
+  }
+
   return (
-    <section className="content-section" aria-labelledby="attendance-heading">
+    <section className="content-section att-take" aria-labelledby="attendance-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
         <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
-      <div className="section-intro">
+      <header className="section-intro att-take-head">
         <div>
-          <p className="section-kicker">{assignment.academic_year_name}</p>
-          <h2 id="attendance-heading">{assignment.subject_name} · {assignment.section_name}</h2>
+          <h2 id="attendance-heading">Tomar asistencia</h2>
+          <p className="att-take-sub">
+            <span>{assignment.subject_name} · {assignment.section_name}</span>
+            {state.kind === 'ready' && <>
+              <span aria-hidden="true"> · </span>
+              <span>{state.data.roster.length} {state.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</span>
+              <span className="att-take-pill">{state.data.session ? 'Registro abierto' : 'Registro nuevo'}</span>
+            </>}
+          </p>
         </div>
-        {state.kind === 'ready' && (
-          <p>{state.data.roster.length} {state.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</p>
-        )}
-      </div>
-
-      <div className="attendance-toolbar" aria-label="Jornada de asistencia">
-        <div className="field">
-          <label htmlFor="attendance-date">Fecha</label>
-          <input
-            id="attendance-date"
-            type="date"
-            value={date}
-            min={bounds.min}
-            max={bounds.max}
-            onChange={event => changeDate(event.target.value)}
-            disabled={saving}
-            aria-describedby={!validDate ? 'attendance-date-error' : undefined}
-            aria-invalid={!validDate}
-          />
-          {!validDate && (
-            <span id="attendance-date-error" className="field-error">Elige una fecha no futura dentro del año lectivo.</span>
-          )}
+        <div className="dash-home-filters att-take-filters">
+          <div className="field dash-field">
+            <label className="sr-only" htmlFor="attendance-date">Fecha</label>
+            <input
+              id="attendance-date"
+              type="date"
+              value={date}
+              min={bounds.min}
+              max={bounds.max}
+              onChange={event => changeDate(event.target.value)}
+              disabled={saving}
+              aria-describedby={!validDate ? 'attendance-date-error' : undefined}
+              aria-invalid={!validDate}
+            />
+          </div>
+          <div className="field dash-field dash-field-shift">
+            <label className="sr-only" htmlFor="attendance-shift">Turno</label>
+            <Sun aria-hidden="true" size={17} />
+            <select id="attendance-shift" value={shift} onChange={event => changeShift(event.target.value)} disabled={saving}>
+              {SHIFT_OPTIONS.map(option => <option key={option.value} value={option.value}>Turno {option.label.toLowerCase()}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="field">
-          <label htmlFor="attendance-shift">Turno</label>
-          <select id="attendance-shift" value={shift} onChange={event => changeShift(event.target.value)} disabled={saving}>
-            {SHIFT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </div>
-        <div className="attendance-summary" aria-live="polite">
-          <span>Jornada</span>
-          <strong>{state.kind === 'ready' && state.data.session ? 'Registro abierto' : 'Registro nuevo'}</strong>
-          {state.kind === 'ready' && <small>{pendingCount} pendiente{pendingCount === 1 ? '' : 's'}</small>}
-        </div>
-      </div>
+      </header>
+      {!validDate && (
+        <p id="attendance-date-error" className="field-error att-date-error">Elige una fecha no futura dentro del año lectivo.</p>
+      )}
 
       {state.kind === 'loading' && <LoadingPanel message="Cargando la jornada y la nómina…" />}
       {state.kind === 'error' && (
@@ -765,85 +1459,126 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       )}
       {state.kind === 'ready' && state.data.roster.length > 0 && (
         <>
-          <div className="attendance-stats" aria-label="Estadísticas de la jornada">
-            <div className="attendance-stat-grid">
+          <section className="att-take-summary" aria-label="Estadísticas de la jornada">
+            <div className="att-summary-cards">
               {ATTENDANCE_OPTIONS.map(option => {
-                const key = keyFor(option.value)
+                const statusKey = keyFor(option.value)
                 return <button
                   type="button"
-                  key={key}
-                  className={`attendance-stat attendance-stat-${key}`}
-                  onClick={() => void copy(countLabels[key], statusCopy(option.value))}
-                  aria-label={`Copiar lista: ${countLabels[key]}`}
+                  key={statusKey}
+                  className={`att-sum-card att-sum-${statusKey}`}
+                  onClick={() => void copy(countLabels[statusKey], statusCopy(option.value))}
+                  aria-label={`Copiar lista: ${countLabels[statusKey]}`}
                 >
-                  <span>{countLabels[key]}</span>
+                  <span className="att-sum-head">{optionIcon(option.value)} {countLabels[statusKey]}</span>
                   <strong>{countFor(option.value)}</strong>
-                  <em className="attendance-stat-gender">{genderText(bucketFor(option.value))}</em>
-                  <small>Copiar lista</small>
+                  <em>{genderText(bucketFor(option.value))}</em>
+                  <small><Copy aria-hidden="true" size={14} />Copiar lista</small>
                 </button>
               })}
             </div>
-            <div className="attendance-copy-actions">
+            <div className="att-copy-bar">
+              {dirty && <span className="attendance-dirty-note">Cambios sin guardar</span>}
               <Button variant="outline" onClick={() => void copy('resumen', summaryCopy())}>
                 <Copy aria-hidden="true" />Copiar resumen
               </Button>
               <Button variant="outline" onClick={() => void copy('WhatsApp', whatsappCopy())}>
                 <MessageCircle aria-hidden="true" />Copiar para WhatsApp
               </Button>
-              {dirty && <span className="attendance-dirty-note">Cambios sin guardar</span>}
             </div>
             {copyMessage && <p className="attendance-copy-feedback" role="status">{copyMessage}</p>}
-          </div>
-          <div className="attendance-help">
-            <strong>Pendiente no equivale a Ausente.</strong> Marca solo lo comprobado y guarda de forma explícita.
-          </div>
-          <ol className="attendance-list">
-            {state.data.roster.map((enrollment, index) => (
-              <li key={enrollment.id}>
-                <div className="attendance-student">
-                  <span className="roster-index">{String(index + 1).padStart(2, '0')}</span>
-                  <span>
-                    <strong>{enrollment.student_name}</strong>
-                    <small>NIE {enrollment.student_nie}</small>
+          </section>
+          <p className="att-take-note" role="note">
+            <strong>Pendiente no equivale a ausente.</strong> Marca solo los estados confirmados.
+          </p>
+
+          <article className="dash-card att-list-card" aria-labelledby="att-list-heading">
+            <header className="dash-card-head att-list-head">
+              <span className="dashboard-icon"><ListChecks aria-hidden="true" /></span>
+              <h3 id="att-list-heading">Lista de estudiantes</h3>
+              <div className="att-list-tools">
+                <div className="att-search">
+                  <Search aria-hidden="true" size={18} />
+                  <label className="sr-only" htmlFor="attendance-student-search">Buscar por nombre o NIE</label>
+                  <input id="attendance-student-search" type="search" placeholder="Buscar por nombre o NIE"
+                    value={studentSearch} onChange={event => setStudentSearch(event.target.value)} />
+                </div>
+                <label className="sr-only" htmlFor="attendance-status-filter">Filtrar por estado</label>
+                <select id="attendance-status-filter" value={statusFilter}
+                  onChange={event => setStatusFilter(event.target.value)}>
+                  <option value="all">Todos los estados</option>
+                  {ATTENDANCE_OPTIONS.map(option => <option key={option.value ?? 'pending'} value={option.value ?? 'pending'}>
+                    {option.label}
+                  </option>)}
+                </select>
+              </div>
+            </header>
+
+            {visibleEntries.length === 0
+              ? <p className="dashboard-empty">No hay estudiantes que coincidan con el filtro.</p>
+              : <>
+                <div className="att-student-head" aria-hidden="true">
+                  <span />
+                  <span>Estudiante</span>
+                  <span className="att-head-opts">
+                    {ATTENDANCE_OPTIONS.map(option => <span key={option.value ?? 'pending'} className={`att-head-opt att-opt-${option.value ?? 'pending'}`}>
+                      {optionIcon(option.value)} {option.label}
+                    </span>)}
                   </span>
                 </div>
-                <fieldset disabled={saving || saveResult === 'conflict'}>
-                  <legend className="sr-only">Asistencia de {enrollment.student_name}</legend>
-                  <div className="status-options">
-                    {ATTENDANCE_OPTIONS.map(option => {
-                      const id = `attendance-${enrollment.id}-${option.value ?? 'pending'}`
-                      return (
-                        <label key={id} htmlFor={id} className={`status-option status-${option.value ?? 'pending'}`}>
-                          <input
-                            id={id}
-                            type="radio"
-                            name={`attendance-${enrollment.id}`}
-                            checked={draft[enrollment.id] === option.value}
-                            onChange={() => {
-                              setDraft(current => ({ ...current, [enrollment.id]: option.value }))
-                              setSaveResult('idle')
-                              setSaveMessage('')
-                            }}
-                          />
-                          <span>{option.label}</span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                </fieldset>
-                {draft[enrollment.id] === 'permission' && <div className="attendance-justification-row">
-                  {state.data.session
-                    ? <JustificationControl
-                        sessionId={state.data.session.id}
-                        enrollment={enrollment}
-                        justification={justifications[enrollment.id]}
-                        onChanged={() => void loadJustifications(state.data.session!.id)}
-                      />
-                    : <p className="panel-note">Guarda la asistencia para adjuntar el justificante del permiso.</p>}
-                </div>}
-              </li>
-            ))}
-          </ol>
+                <ul className="att-student-list">
+                  {visibleEntries.map(({ enrollment, index }) => {
+                    const initials = enrollment.student_name.split(/\s+/).filter(Boolean).slice(0, 2)
+                      .map(part => part[0]?.toUpperCase() ?? '').join('')
+                    return <li key={enrollment.id} className="att-student-row">
+                      <span className="att-student-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="att-student-person">
+                        <span className="att-avatar" aria-hidden="true">{initials}</span>
+                        <span className="att-student-text">
+                          <strong>{enrollment.student_name}</strong>
+                          <small>NIE {enrollment.student_nie}</small>
+                        </span>
+                      </span>
+                      <fieldset disabled={saving || saveResult === 'conflict'} className="att-status-fieldset">
+                        <legend className="sr-only">Asistencia de {enrollment.student_name}</legend>
+                        <div className="att-status-options">
+                          {ATTENDANCE_OPTIONS.map(option => {
+                            const id = `attendance-${enrollment.id}-${option.value ?? 'pending'}`
+                            const optionKey = option.value ?? 'pending'
+                            const selected = draft[enrollment.id] === option.value
+                            return <label key={id} htmlFor={id} className={`att-status-option att-opt-${optionKey}${selected ? ' is-selected' : ''}`}>
+                              <input
+                                id={id}
+                                type="radio"
+                                name={`attendance-${enrollment.id}`}
+                                checked={selected}
+                                onChange={() => {
+                                  setDraft(current => ({ ...current, [enrollment.id]: option.value }))
+                                  setSaveResult('idle')
+                                  setSaveMessage('')
+                                }}
+                              />
+                              <span className="att-opt-icon">{optionIcon(option.value)}</span>
+                              <span className="sr-only">{option.label}</span>
+                            </label>
+                          })}
+                        </div>
+                      </fieldset>
+                      {draft[enrollment.id] === 'permission' && <div className="attendance-justification-row">
+                        {state.data.session
+                          ? <JustificationControl
+                              sessionId={state.data.session.id}
+                              enrollment={enrollment}
+                              justification={justifications[enrollment.id]}
+                              onChanged={() => void loadJustifications(state.data.session!.id)}
+                            />
+                          : <p className="panel-note">Guarda la asistencia para adjuntar el justificante del permiso.</p>}
+                      </div>}
+                    </li>
+                  })}
+                </ul>
+              </>}
+          </article>
 
           {saveResult !== 'idle' && (
             <Alert
@@ -858,10 +1593,13 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
             </Alert>
           )}
 
-          <div className="attendance-actions">
-            <div>
-              <strong>{dirty ? 'Cambios sin guardar' : state.data.session ? 'Sin cambios pendientes' : 'Listo para guardar'}</strong>
-              <span>{pendingCount > 0 ? `${pendingCount} estudiante${pendingCount === 1 ? '' : 's'} quedará${pendingCount === 1 ? '' : 'n'} pendiente${pendingCount === 1 ? '' : 's'}.` : 'Todos tienen un estado seleccionado.'}</span>
+          <div className="att-save-bar">
+            <div className="att-save-info">
+              <strong>{registeredCount} de {rosterTotal} registrados</strong>
+              <div className="att-progress" role="img" aria-label={`${registeredCount} de ${rosterTotal} estudiantes registrados`}>
+                <span style={{ width: `${progressPercent}%` }} />
+              </div>
+              <small>{pendingCount > 0 ? `${pendingCount} estudiante${pendingCount === 1 ? '' : 's'} quedará${pendingCount === 1 ? '' : 'n'} pendiente${pendingCount === 1 ? '' : 's'}.` : 'Todos tienen un estado seleccionado.'}</small>
             </div>
             <Button onClick={save} disabled={saving || !validDate || saveResult === 'conflict' || Boolean(state.data.session && !dirty)}>
               {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}
@@ -1141,22 +1879,24 @@ function periodDates(period: Period) {
   return 'Sin fechas definidas'
 }
 
-function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }: {
-  assignment: Assignment; onBack: () => void; backLabel?: string
+function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', initialPeriodId }: {
+  assignment: Assignment; onBack: () => void; backLabel?: string; initialPeriodId?: number
 }) {
   const [baseState, setBaseState] = useState<RequestState<{ periods: Period[]; roster: Enrollment[] }>>({ kind: 'loading' })
   const [resultsState, setResultsState] = useState<RequestState<AssignmentResults>>({ kind: 'loading' })
   const [detailState, setDetailState] = useState<RequestState<{ evaluations: Evaluation[]; grades: Grade[] }>>({ kind: 'ready', data: { evaluations: [], grades: [] } })
   const [attempt, setAttempt] = useState(0)
-  const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(null)
+  const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(initialPeriodId ?? null)
+  const [studentSearch, setStudentSearch] = useState('')
+  const [gradeTab, setGradeTab] = useState<'grades' | 'evaluations' | 'recovery' | 'results'>('grades')
   const loadedPeriod = useRef<number | null>(null)
 
   const [showPeriodForm, setShowPeriodForm] = useState(false)
   const [rubricsByEvaluation, setRubricsByEvaluation] = useState<Record<number, Rubric>>({})
   const [rubricTarget, setRubricTarget] = useState<{ evaluation: Evaluation; enrollment: Enrollment } | null>(null)
   const [institution, setInstitution] = useState<{ name: string; centerCode?: string; location?: string }>({ name: 'Institución educativa' })
-  const [periodsOpen, setPeriodsOpen] = useState(false)
-  const periodsExpanded = periodsOpen || baseState.kind !== 'ready' || baseState.data.periods.length === 0
+  const [, setPeriodsOpen] = useState(false)
+  const periodsExpanded = true
   const [periodName, setPeriodName] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
@@ -1316,6 +2056,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   function openEvalForm() {
     if (selectedPeriodId == null) return
     if (!confirmDiscard()) return
+    setGradeTab('evaluations')
     setShowEvalForm(true)
     setEvalError('')
   }
@@ -1533,28 +2274,30 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
   }
 
   return (
-    <section className="content-section" aria-labelledby="gradebook-heading">
+    <section className="content-section gradebook-view" data-grade-tab={gradeTab} aria-labelledby="gradebook-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
         <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
-      <div className="section-intro">
+      <header className="section-intro grade-register-head">
         <div>
-          <p className="section-kicker">Notas · {assignment.academic_year_name}</p>
-          <h2 id="gradebook-heading">{assignment.subject_name} · {assignment.section_name}</h2>
+          <h2 id="gradebook-heading">Registro de notas</h2>
+          <p className="grade-register-sub">
+            <span>{assignment.subject_name} · {assignment.section_name} · {assignment.academic_year_name}</span>
+            {baseState.kind === 'ready' && <>
+              <span aria-hidden="true"> · </span>
+              <span>{baseState.data.roster.length} {baseState.data.roster.length === 1 ? 'estudiante' : 'estudiantes'}</span>
+            </>}
+          </p>
         </div>
-        {baseState.kind === 'ready' && (
-          <p>{baseState.data.roster.length} {baseState.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</p>
-        )}
-      </div>
-
-      <div className="report-entry">
-        <Button variant="outline" onClick={() => openReport('assignment')}>
-          <FileText aria-hidden="true" />Reporte de la asignación
-        </Button>
-        <Button variant="outline" onClick={() => openReport('section')}>
-          <Users aria-hidden="true" />Consolidado de la sección
-        </Button>
-      </div>
+        <div className="report-entry grade-register-actions">
+          <Button variant="outline" onClick={() => openReport('assignment')}>
+            <FileText aria-hidden="true" />Reporte de la asignación
+          </Button>
+          <Button variant="outline" onClick={() => openReport('section')}>
+            <FileText aria-hidden="true" />Consolidado de la sección
+          </Button>
+        </div>
+      </header>
 
       {baseState.kind === 'loading' && <LoadingPanel message="Cargando períodos y resultados…" />}
       {baseState.kind === 'error' && (
@@ -1569,7 +2312,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
       )}
       {baseState.kind === 'ready' && (
         <>
-          <section className="gradebook-block gradebook-accordion" aria-labelledby="periods-heading">
+          <section className="gradebook-block gradebook-accordion grade-period-bar" aria-labelledby="periods-heading">
             <h3 id="periods-heading" className="accordion-heading">
               <button
                 type="button"
@@ -1676,19 +2419,56 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
               </ul>
             )}
             </div>}
+            {selectedPeriod && (
+              <PeriodClosurePanel period={selectedPeriod} onUpdated={applyPeriodUpdate} />
+            )}
           </section>
 
           {selectedPeriod && (
-            <PeriodClosurePanel period={selectedPeriod} onUpdated={applyPeriodUpdate} />
+            <div className="grade-tabs" role="tablist" aria-label="Secciones de la libreta">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'grades'}
+                className={`grade-tab${gradeTab === 'grades' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('grades')}
+              >
+                <Table aria-hidden="true" size={18} />Calificaciones
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'evaluations'}
+                className={`grade-tab${gradeTab === 'evaluations' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('evaluations')}
+              >
+                <ClipboardCheck aria-hidden="true" size={18} />Evaluaciones{detailState.kind === 'ready' ? ` (${detailState.data.evaluations.length})` : ''}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'recovery'}
+                className={`grade-tab${gradeTab === 'recovery' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('recovery')}
+              >
+                <RefreshCw aria-hidden="true" size={18} />Recuperación
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'results'}
+                className={`grade-tab${gradeTab === 'results' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('results')}
+              >
+                <BarChart3 aria-hidden="true" size={18} />Resultados
+              </button>
+            </div>
           )}
 
           {selectedPeriod && (
-            <section className="gradebook-block" aria-labelledby="evaluations-heading">
+            <section className="gradebook-block gradebook-evals" aria-labelledby="evaluations-heading">
               <div className="resource-heading">
                 <h3 id="evaluations-heading">Evaluaciones de {selectedPeriod.name}</h3>
-                <Button variant="outline" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
-                  <Plus aria-hidden="true" />Nueva evaluación
-                </Button>
               </div>
 
               {selectedPeriodClosed && (
@@ -1744,6 +2524,9 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                   <Percent aria-hidden="true" size={30} />
                   <h3>Este período no tiene evaluaciones</h3>
                   <p>Crea evaluaciones con su peso para poder ingresar notas.</p>
+                  <Button variant="outline" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
+                    <Plus aria-hidden="true" />Nueva evaluación
+                  </Button>
                 </div>
               )}
               {detailState.kind === 'ready' && detailState.data.evaluations.length > 0 && (
@@ -1757,7 +2540,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                         : `Falta ${formatGrade(100 - weightTotal)}% para completar.`}
                     </small>
                   </div>
-                  <ul className="eval-list">
+                  <ul className="eval-list grade-evals-panel" id="grade-evaluaciones">
                     {detailState.data.evaluations.map(evaluation => (
                       <li key={evaluation.id} className="eval-row">
                         <span className="eval-name">{evaluation.name}</span>
@@ -1792,9 +2575,25 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                   </ul>
 
                   <div className="gradebook-help">
-                    <strong>Pendiente no equivale a 0.00.</strong> Deja la celda vacía para que la nota quede pendiente; escribe 0.00 solo para una nota real de cero.
+                    <Info aria-hidden="true" size={18} />
+                    <span><strong>Pendiente no equivale a 0.00.</strong> Deja la celda vacía para que la nota quede pendiente; escribe 0.00 solo para una nota real de cero.</span>
                   </div>
-                  <div className="grade-table-wrap">
+                  <div className="grade-toolbar">
+                    <div className="att-search grade-search">
+                      <Search aria-hidden="true" size={18} />
+                      <label className="sr-only" htmlFor="grade-student-search">Buscar estudiante</label>
+                      <input id="grade-student-search" type="search" placeholder="Buscar estudiante"
+                        value={studentSearch} onChange={event => setStudentSearch(event.target.value)} />
+                    </div>
+                    <span className={`grade-weight-badge${weightTotal === 100 ? ' is-complete' : ''}`}>
+                      {weightTotal === 100 && <CircleCheck aria-hidden="true" size={18} />}
+                      Ponderación {formatGrade(weightTotal)}%
+                    </span>
+                    <Button className="grade-new-eval" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
+                      <Plus aria-hidden="true" />Nueva evaluación
+                    </Button>
+                  </div>
+                  <div className="grade-table-wrap" id="grade-calificaciones">
                     <table className="grade-table">
                       <thead>
                         <tr>
@@ -1804,14 +2603,38 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                               {evaluation.name}<span>{formatGrade(evaluation.weight)}%</span>
                             </th>
                           ))}
+                          <th scope="col">Subtotal</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {baseState.data.roster.map(enrollment => (
+                        {baseState.data.roster
+                          .filter(enrollment => {
+                            const term = normalizeSearch(studentSearch)
+                            return !term
+                              || normalizeSearch(enrollment.student_name).includes(term)
+                              || normalizeSearch(enrollment.student_nie).includes(term)
+                          })
+                          .map((enrollment, rowIndex) => {
+                            const initials = enrollment.student_name.split(/\s+/).filter(Boolean).slice(0, 2)
+                              .map(part => part[0]?.toUpperCase() ?? '').join('')
+                            const subtotal = weightTotal === 100
+                              ? detailState.data.evaluations.reduce<number | null>((acc, evaluation) => {
+                                  if (acc === null) return null
+                                  const parsed = parseGrade(draft[cellKey(evaluation.id, enrollment.id)] ?? '')
+                                  if (typeof parsed !== 'number') return null
+                                  return acc + parsed * evaluation.weight
+                                }, 0)
+                              : null
+                            return (
                           <tr key={enrollment.id}>
                             <th scope="row">
-                              <span className="grade-student">{enrollment.student_name}</span>
-                              <small>NIE {enrollment.student_nie}</small>
+                              <span className="grade-student-cell">
+                                <span className={`grade-avatar tone-${rowIndex % 6}`} aria-hidden="true">{initials}</span>
+                                <span className="grade-student-text">
+                                  <span className="grade-student">{enrollment.student_name}</span>
+                                  <small className="sr-only">NIE {enrollment.student_nie}</small>
+                                </span>
+                              </span>
                             </th>
                             {detailState.data.evaluations.map(evaluation => {
                               const key = cellKey(evaluation.id, enrollment.id)
@@ -1852,8 +2675,12 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                                 </td>
                               )
                             })}
+                            <td className="grade-subtotal" key="subtotal">
+                              {subtotal === null ? '—' : (subtotal / 100).toFixed(2)}
+                            </td>
                           </tr>
-                        ))}
+                            )
+                          })}
                       </tbody>
                     </table>
                   </div>
@@ -1870,6 +2697,29 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
                       <p>{saveMessage}</p>
                     </Alert>
                   )}
+
+                  {(() => {
+                    const evaluations = detailState.data.evaluations
+                    const totalCells = baseState.data.roster.length * evaluations.length
+                    const filled = baseState.data.roster.reduce((count, enrollment) =>
+                      count + evaluations.filter(evaluation => {
+                        const parsed = parseGrade(draft[cellKey(evaluation.id, enrollment.id)] ?? '')
+                        return typeof parsed === 'number'
+                      }).length, 0)
+                    const percent = totalCells ? Math.round((filled / totalCells) * 100) : 0
+                    return <div className="grade-progress-row">
+                      <span className={`grade-saved-chip${dirty ? ' is-dirty' : ''}`}>
+                        {!dirty && !selectedPeriodClosed && <CircleCheck aria-hidden="true" size={18} />}
+                        {dirty ? 'Edición en curso' : selectedPeriodClosed ? 'Solo lectura' : 'Cambios guardados'}
+                      </span>
+                      <div className="grade-progress-info">
+                        <strong>{filled} de {totalCells} notas registradas</strong>
+                        <div className="att-progress" role="img" aria-label={`${filled} de ${totalCells} notas registradas`}>
+                          <span style={{ width: `${percent}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  })()}
 
                   <div className="attendance-actions gradebook-actions">
                     <div>
@@ -1893,18 +2743,23 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos' }
           )}
 
           {selectedPeriod && selectedPeriod.complete && detailState.kind === 'ready' && (
-            <RecoveryPanel
-              period={selectedPeriod}
-              evaluations={detailState.data.evaluations}
-              grades={detailState.data.grades}
-              roster={baseState.data.roster}
-              closed={selectedPeriodClosed}
-              onChanged={refreshResults}
-              onPeriodClosed={syncSelectedPeriod}
-            />
+            <div id="grade-recuperacion" className="grade-recovery-panel">
+              <RecoveryPanel
+                period={selectedPeriod}
+                evaluations={detailState.data.evaluations}
+                grades={detailState.data.grades}
+                roster={baseState.data.roster}
+                closed={selectedPeriodClosed}
+                onChanged={refreshResults}
+                onPeriodClosed={syncSelectedPeriod}
+              />
+            </div>
+          )}
+          {selectedPeriod && gradeTab === 'recovery' && !(selectedPeriod.complete && detailState.kind === 'ready') && (
+            <p className="dashboard-empty">Completa las evaluaciones del período (pesos al 100%) para registrar recuperaciones.</p>
           )}
 
-          <section className="gradebook-block" aria-labelledby="results-heading">
+          <section className="gradebook-block grade-results-panel" aria-labelledby="results-heading" id="grade-resultados">
             <div className="resource-heading">
               <h3 id="results-heading">Resultados</h3>
               {resultsState.kind === 'ready' && <Badge variant="default">Regla v{resultsState.data.rule_version}</Badge>}
