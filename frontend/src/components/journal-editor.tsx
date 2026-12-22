@@ -120,7 +120,7 @@ export function JournalEditor({ mode, entry, assignments, onClose, onSaved, onDi
     onClose={onClose}
     onSubmit={save}
     header={({ titleId, requestClose }) => (
-      <header className="journal-editor-head">
+      <header className="form-dialog-header journal-editor-head">
         <span className="journal-editor-art" aria-hidden="true">
           <BookOpen size={46} />
           <Pencil size={20} className="journal-editor-art-pencil" />
