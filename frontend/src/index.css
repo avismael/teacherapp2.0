@@ -2181,3 +2181,98 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
   .att-action { width: 100%; }
   .att-footer { justify-content: flex-start; }
 }
+
+/* Tomar asistencia (rediseño) */
+.att-take-head { align-items: center; }
+.att-take-head h2 { font-size: 30px; line-height: 1.1; }
+.att-take-sub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted-foreground); font-size: 15px; margin-top: 6px; }
+.att-take-pill { padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); font-size: 13px; font-weight: 700; }
+.att-take-filters { align-items: center; }
+.att-date-error { margin-bottom: 10px; }
+.att-take-summary { display: grid; gap: 12px; margin-bottom: 14px; }
+.att-summary-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.att-sum-card { display: grid; justify-items: center; gap: 6px; padding: 16px 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--foreground); font: inherit; cursor: pointer; text-align: center; }
+.att-sum-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.att-sum-head { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.att-sum-card strong { font-size: 28px; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; }
+.att-sum-card em { font-style: normal; font-size: 12px; color: var(--muted-foreground); }
+.att-sum-card small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--primary); font-weight: 650; }
+.att-sum-pending { background: #fef9e7; border-color: #fde68a; }
+.att-sum-pending .att-sum-head { color: #b45309; }
+.att-sum-present { background: #ecfdf5; border-color: #a7f3d0; }
+.att-sum-present .att-sum-head { color: #047857; }
+.att-sum-absent { background: #fef2f2; border-color: #fecaca; }
+.att-sum-absent .att-sum-head { color: #b91c1c; }
+.att-sum-permission { background: #eff6ff; border-color: #bfdbfe; }
+.att-sum-permission .att-sum-head { color: #1d4ed8; }
+.att-sum-escape { background: #f5f3ff; border-color: #ddd6fe; }
+.att-sum-escape .att-sum-head { color: #6d28d9; }
+.att-copy-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.att-copy-bar .attendance-dirty-note { margin-right: auto; }
+.att-take-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fef3c7; color: #78350f; font-size: 14px; }
+.att-list-card { gap: 12px; }
+.att-list-head { flex-wrap: wrap; }
+.att-list-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.att-list-tools .att-search { margin-left: 0; min-width: 220px; background: var(--card); }
+.att-list-tools select { min-height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; }
+.att-student-head, .att-student-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.7fr); gap: 10px 14px; align-items: center; }
+.att-student-head { padding: 10px 12px; background: color-mix(in srgb, var(--primary) 6%, var(--card)); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--muted-foreground); }
+.att-head-opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.att-head-opt { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.att-head-opt.att-opt-pending { color: #b45309; }
+.att-head-opt.att-opt-present { color: #047857; }
+.att-head-opt.att-opt-absent { color: #b91c1c; }
+.att-head-opt.att-opt-permission { color: #1d4ed8; }
+.att-head-opt.att-opt-escape { color: #6d28d9; }
+.att-student-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.att-student-row { padding: 12px; border-bottom: 1px solid var(--border); }
+.att-student-row:last-child { border-bottom: 0; }
+.att-student-index { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.att-student-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.att-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); font-weight: 750; font-size: 13px; flex-shrink: 0; }
+.att-student-text { display: grid; gap: 1px; min-width: 0; }
+.att-student-text strong { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.att-student-text small { color: var(--muted-foreground); font-size: 12px; }
+.att-status-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.att-status-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.att-status-option { position: relative; display: grid; place-items: center; min-height: 46px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; }
+.att-status-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.att-status-option .att-opt-icon { display: grid; place-items: center; color: var(--muted-foreground); }
+.att-status-option.att-opt-pending .att-opt-icon { color: #b45309; }
+.att-status-option.att-opt-present .att-opt-icon { color: #047857; }
+.att-status-option.att-opt-absent .att-opt-icon { color: #b91c1c; }
+.att-status-option.att-opt-permission .att-opt-icon { color: #1d4ed8; }
+.att-status-option.att-opt-escape .att-opt-icon { color: #6d28d9; }
+.att-status-option.is-selected.att-opt-pending { background: #fef3c7; border-color: #d97706; }
+.att-status-option.is-selected.att-opt-present { background: #dcfce7; border-color: #16a34a; }
+.att-status-option.is-selected.att-opt-absent { background: #fee2e2; border-color: #dc2626; }
+.att-status-option.is-selected.att-opt-permission { background: #dbeafe; border-color: #2563eb; }
+.att-status-option.is-selected.att-opt-escape { background: #ede9fe; border-color: #7c3aed; }
+.att-status-option:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.att-status-fieldset:disabled .att-status-option { opacity: .6; cursor: default; }
+.att-student-row .attendance-justification-row { grid-column: 1 / -1; }
+.att-save-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.att-save-info { display: grid; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.att-save-info strong { font-size: 18px; font-weight: 750; }
+.att-save-info small { font-size: 13px; color: var(--muted-foreground); }
+.att-progress { height: 9px; background: var(--muted); border-radius: 999px; overflow: hidden; }
+.att-progress > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+@media (max-width: 1100px) {
+  .att-summary-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .att-take-head h2 { font-size: 25px; }
+  .att-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .att-copy-bar { justify-content: flex-start; }
+  .att-copy-bar .attendance-dirty-note { margin-right: 0; width: 100%; }
+  .att-list-tools { margin-left: 0; width: 100%; }
+  .att-list-tools .att-search { min-width: 0; width: 100%; }
+  .att-list-tools select { width: 100%; }
+  .att-student-head { display: none; }
+  .att-student-row { grid-template-columns: auto minmax(0, 1fr); padding: 12px 0; }
+  .att-student-person { grid-column: 2; }
+  .att-status-fieldset { grid-column: 1 / -1; }
+  .att-status-options { gap: 6px; }
+  .att-save-bar { align-items: stretch; }
+  .att-save-bar button { width: 100%; }
+}

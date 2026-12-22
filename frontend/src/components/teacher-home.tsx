@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, LogOut, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -993,6 +993,8 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
   const [saveMessage, setSaveMessage] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
   const [justifications, setJustifications] = useState<Record<number, AttendanceJustification>>({})
+  const [studentSearch, setStudentSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
   const copyTimer = useRef<number | null>(null)
   const saveLock = useRef(false)
   const dirty = !sameDraft(draft, baseline)
@@ -1216,51 +1218,72 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
     copyTimer.current = window.setTimeout(() => setCopyMessage(''), 2500)
   }
 
+  const registeredCount = rosterTotal - pendingCount
+  const progressPercent = rosterTotal ? Math.round((registeredCount / rosterTotal) * 100) : 0
+  const searchTerm = normalizeSearch(studentSearch)
+  const visibleEntries = state.kind === 'ready'
+    ? state.data.roster
+        .map((enrollment, index) => ({ enrollment, index }))
+        .filter(({ enrollment }) => {
+          if (statusFilter !== 'all' && keyFor(draft[enrollment.id]) !== statusFilter) return false
+          if (!searchTerm) return true
+          return normalizeSearch(enrollment.student_name).includes(searchTerm)
+            || normalizeSearch(enrollment.student_nie).includes(searchTerm)
+        })
+    : []
+  const optionIcon = (value: DraftStatus) => {
+    const key = value ?? 'pending'
+    if (key === 'present') return <CircleCheck aria-hidden="true" size={18} />
+    if (key === 'absent') return <CircleX aria-hidden="true" size={18} />
+    if (key === 'permission') return <FileText aria-hidden="true" size={18} />
+    if (key === 'escape') return <LogOut aria-hidden="true" size={18} />
+    return <Clock aria-hidden="true" size={18} />
+  }
+
   return (
-    <section className="content-section" aria-labelledby="attendance-heading">
+    <section className="content-section att-take" aria-labelledby="attendance-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
         <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
-      <div className="section-intro">
+      <header className="section-intro att-take-head">
         <div>
-          <p className="section-kicker">{assignment.academic_year_name}</p>
-          <h2 id="attendance-heading">{assignment.subject_name} · {assignment.section_name}</h2>
+          <h2 id="attendance-heading">Tomar asistencia</h2>
+          <p className="att-take-sub">
+            <span>{assignment.subject_name} · {assignment.section_name}</span>
+            {state.kind === 'ready' && <>
+              <span aria-hidden="true"> · </span>
+              <span>{state.data.roster.length} {state.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</span>
+              <span className="att-take-pill">{state.data.session ? 'Registro abierto' : 'Registro nuevo'}</span>
+            </>}
+          </p>
         </div>
-        {state.kind === 'ready' && (
-          <p>{state.data.roster.length} {state.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</p>
-        )}
-      </div>
-
-      <div className="attendance-toolbar" aria-label="Jornada de asistencia">
-        <div className="field">
-          <label htmlFor="attendance-date">Fecha</label>
-          <input
-            id="attendance-date"
-            type="date"
-            value={date}
-            min={bounds.min}
-            max={bounds.max}
-            onChange={event => changeDate(event.target.value)}
-            disabled={saving}
-            aria-describedby={!validDate ? 'attendance-date-error' : undefined}
-            aria-invalid={!validDate}
-          />
-          {!validDate && (
-            <span id="attendance-date-error" className="field-error">Elige una fecha no futura dentro del año lectivo.</span>
-          )}
+        <div className="dash-home-filters att-take-filters">
+          <div className="field dash-field">
+            <label className="sr-only" htmlFor="attendance-date">Fecha</label>
+            <input
+              id="attendance-date"
+              type="date"
+              value={date}
+              min={bounds.min}
+              max={bounds.max}
+              onChange={event => changeDate(event.target.value)}
+              disabled={saving}
+              aria-describedby={!validDate ? 'attendance-date-error' : undefined}
+              aria-invalid={!validDate}
+            />
+          </div>
+          <div className="field dash-field dash-field-shift">
+            <label className="sr-only" htmlFor="attendance-shift">Turno</label>
+            <Sun aria-hidden="true" size={17} />
+            <select id="attendance-shift" value={shift} onChange={event => changeShift(event.target.value)} disabled={saving}>
+              {SHIFT_OPTIONS.map(option => <option key={option.value} value={option.value}>Turno {option.label.toLowerCase()}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="field">
-          <label htmlFor="attendance-shift">Turno</label>
-          <select id="attendance-shift" value={shift} onChange={event => changeShift(event.target.value)} disabled={saving}>
-            {SHIFT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </div>
-        <div className="attendance-summary" aria-live="polite">
-          <span>Jornada</span>
-          <strong>{state.kind === 'ready' && state.data.session ? 'Registro abierto' : 'Registro nuevo'}</strong>
-          {state.kind === 'ready' && <small>{pendingCount} pendiente{pendingCount === 1 ? '' : 's'}</small>}
-        </div>
-      </div>
+      </header>
+      {!validDate && (
+        <p id="attendance-date-error" className="field-error att-date-error">Elige una fecha no futura dentro del año lectivo.</p>
+      )}
 
       {state.kind === 'loading' && <LoadingPanel message="Cargando la jornada y la nómina…" />}
       {state.kind === 'error' && (
@@ -1275,85 +1298,126 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
       )}
       {state.kind === 'ready' && state.data.roster.length > 0 && (
         <>
-          <div className="attendance-stats" aria-label="Estadísticas de la jornada">
-            <div className="attendance-stat-grid">
+          <section className="att-take-summary" aria-label="Estadísticas de la jornada">
+            <div className="att-summary-cards">
               {ATTENDANCE_OPTIONS.map(option => {
-                const key = keyFor(option.value)
+                const statusKey = keyFor(option.value)
                 return <button
                   type="button"
-                  key={key}
-                  className={`attendance-stat attendance-stat-${key}`}
-                  onClick={() => void copy(countLabels[key], statusCopy(option.value))}
-                  aria-label={`Copiar lista: ${countLabels[key]}`}
+                  key={statusKey}
+                  className={`att-sum-card att-sum-${statusKey}`}
+                  onClick={() => void copy(countLabels[statusKey], statusCopy(option.value))}
+                  aria-label={`Copiar lista: ${countLabels[statusKey]}`}
                 >
-                  <span>{countLabels[key]}</span>
+                  <span className="att-sum-head">{optionIcon(option.value)} {countLabels[statusKey]}</span>
                   <strong>{countFor(option.value)}</strong>
-                  <em className="attendance-stat-gender">{genderText(bucketFor(option.value))}</em>
-                  <small>Copiar lista</small>
+                  <em>{genderText(bucketFor(option.value))}</em>
+                  <small><Copy aria-hidden="true" size={14} />Copiar lista</small>
                 </button>
               })}
             </div>
-            <div className="attendance-copy-actions">
+            <div className="att-copy-bar">
+              {dirty && <span className="attendance-dirty-note">Cambios sin guardar</span>}
               <Button variant="outline" onClick={() => void copy('resumen', summaryCopy())}>
                 <Copy aria-hidden="true" />Copiar resumen
               </Button>
               <Button variant="outline" onClick={() => void copy('WhatsApp', whatsappCopy())}>
                 <MessageCircle aria-hidden="true" />Copiar para WhatsApp
               </Button>
-              {dirty && <span className="attendance-dirty-note">Cambios sin guardar</span>}
             </div>
             {copyMessage && <p className="attendance-copy-feedback" role="status">{copyMessage}</p>}
-          </div>
-          <div className="attendance-help">
-            <strong>Pendiente no equivale a Ausente.</strong> Marca solo lo comprobado y guarda de forma explícita.
-          </div>
-          <ol className="attendance-list">
-            {state.data.roster.map((enrollment, index) => (
-              <li key={enrollment.id}>
-                <div className="attendance-student">
-                  <span className="roster-index">{String(index + 1).padStart(2, '0')}</span>
-                  <span>
-                    <strong>{enrollment.student_name}</strong>
-                    <small>NIE {enrollment.student_nie}</small>
+          </section>
+          <p className="att-take-note" role="note">
+            <strong>Pendiente no equivale a ausente.</strong> Marca solo los estados confirmados.
+          </p>
+
+          <article className="dash-card att-list-card" aria-labelledby="att-list-heading">
+            <header className="dash-card-head att-list-head">
+              <span className="dashboard-icon"><ListChecks aria-hidden="true" /></span>
+              <h3 id="att-list-heading">Lista de estudiantes</h3>
+              <div className="att-list-tools">
+                <div className="att-search">
+                  <Search aria-hidden="true" size={18} />
+                  <label className="sr-only" htmlFor="attendance-student-search">Buscar por nombre o NIE</label>
+                  <input id="attendance-student-search" type="search" placeholder="Buscar por nombre o NIE"
+                    value={studentSearch} onChange={event => setStudentSearch(event.target.value)} />
+                </div>
+                <label className="sr-only" htmlFor="attendance-status-filter">Filtrar por estado</label>
+                <select id="attendance-status-filter" value={statusFilter}
+                  onChange={event => setStatusFilter(event.target.value)}>
+                  <option value="all">Todos los estados</option>
+                  {ATTENDANCE_OPTIONS.map(option => <option key={option.value ?? 'pending'} value={option.value ?? 'pending'}>
+                    {option.label}
+                  </option>)}
+                </select>
+              </div>
+            </header>
+
+            {visibleEntries.length === 0
+              ? <p className="dashboard-empty">No hay estudiantes que coincidan con el filtro.</p>
+              : <>
+                <div className="att-student-head" aria-hidden="true">
+                  <span />
+                  <span>Estudiante</span>
+                  <span className="att-head-opts">
+                    {ATTENDANCE_OPTIONS.map(option => <span key={option.value ?? 'pending'} className={`att-head-opt att-opt-${option.value ?? 'pending'}`}>
+                      {optionIcon(option.value)} {option.label}
+                    </span>)}
                   </span>
                 </div>
-                <fieldset disabled={saving || saveResult === 'conflict'}>
-                  <legend className="sr-only">Asistencia de {enrollment.student_name}</legend>
-                  <div className="status-options">
-                    {ATTENDANCE_OPTIONS.map(option => {
-                      const id = `attendance-${enrollment.id}-${option.value ?? 'pending'}`
-                      return (
-                        <label key={id} htmlFor={id} className={`status-option status-${option.value ?? 'pending'}`}>
-                          <input
-                            id={id}
-                            type="radio"
-                            name={`attendance-${enrollment.id}`}
-                            checked={draft[enrollment.id] === option.value}
-                            onChange={() => {
-                              setDraft(current => ({ ...current, [enrollment.id]: option.value }))
-                              setSaveResult('idle')
-                              setSaveMessage('')
-                            }}
-                          />
-                          <span>{option.label}</span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                </fieldset>
-                {draft[enrollment.id] === 'permission' && <div className="attendance-justification-row">
-                  {state.data.session
-                    ? <JustificationControl
-                        sessionId={state.data.session.id}
-                        enrollment={enrollment}
-                        justification={justifications[enrollment.id]}
-                        onChanged={() => void loadJustifications(state.data.session!.id)}
-                      />
-                    : <p className="panel-note">Guarda la asistencia para adjuntar el justificante del permiso.</p>}
-                </div>}
-              </li>
-            ))}
-          </ol>
+                <ul className="att-student-list">
+                  {visibleEntries.map(({ enrollment, index }) => {
+                    const initials = enrollment.student_name.split(/\s+/).filter(Boolean).slice(0, 2)
+                      .map(part => part[0]?.toUpperCase() ?? '').join('')
+                    return <li key={enrollment.id} className="att-student-row">
+                      <span className="att-student-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="att-student-person">
+                        <span className="att-avatar" aria-hidden="true">{initials}</span>
+                        <span className="att-student-text">
+                          <strong>{enrollment.student_name}</strong>
+                          <small>NIE {enrollment.student_nie}</small>
+                        </span>
+                      </span>
+                      <fieldset disabled={saving || saveResult === 'conflict'} className="att-status-fieldset">
+                        <legend className="sr-only">Asistencia de {enrollment.student_name}</legend>
+                        <div className="att-status-options">
+                          {ATTENDANCE_OPTIONS.map(option => {
+                            const id = `attendance-${enrollment.id}-${option.value ?? 'pending'}`
+                            const optionKey = option.value ?? 'pending'
+                            const selected = draft[enrollment.id] === option.value
+                            return <label key={id} htmlFor={id} className={`att-status-option att-opt-${optionKey}${selected ? ' is-selected' : ''}`}>
+                              <input
+                                id={id}
+                                type="radio"
+                                name={`attendance-${enrollment.id}`}
+                                checked={selected}
+                                onChange={() => {
+                                  setDraft(current => ({ ...current, [enrollment.id]: option.value }))
+                                  setSaveResult('idle')
+                                  setSaveMessage('')
+                                }}
+                              />
+                              <span className="att-opt-icon">{optionIcon(option.value)}</span>
+                              <span className="sr-only">{option.label}</span>
+                            </label>
+                          })}
+                        </div>
+                      </fieldset>
+                      {draft[enrollment.id] === 'permission' && <div className="attendance-justification-row">
+                        {state.data.session
+                          ? <JustificationControl
+                              sessionId={state.data.session.id}
+                              enrollment={enrollment}
+                              justification={justifications[enrollment.id]}
+                              onChanged={() => void loadJustifications(state.data.session!.id)}
+                            />
+                          : <p className="panel-note">Guarda la asistencia para adjuntar el justificante del permiso.</p>}
+                      </div>}
+                    </li>
+                  })}
+                </ul>
+              </>}
+          </article>
 
           {saveResult !== 'idle' && (
             <Alert
@@ -1368,10 +1432,13 @@ function AttendanceView({ assignment, onBack, initialDate: preferredDate, initia
             </Alert>
           )}
 
-          <div className="attendance-actions">
-            <div>
-              <strong>{dirty ? 'Cambios sin guardar' : state.data.session ? 'Sin cambios pendientes' : 'Listo para guardar'}</strong>
-              <span>{pendingCount > 0 ? `${pendingCount} estudiante${pendingCount === 1 ? '' : 's'} quedará${pendingCount === 1 ? '' : 'n'} pendiente${pendingCount === 1 ? '' : 's'}.` : 'Todos tienen un estado seleccionado.'}</span>
+          <div className="att-save-bar">
+            <div className="att-save-info">
+              <strong>{registeredCount} de {rosterTotal} registrados</strong>
+              <div className="att-progress" role="img" aria-label={`${registeredCount} de ${rosterTotal} estudiantes registrados`}>
+                <span style={{ width: `${progressPercent}%` }} />
+              </div>
+              <small>{pendingCount > 0 ? `${pendingCount} estudiante${pendingCount === 1 ? '' : 's'} quedará${pendingCount === 1 ? '' : 'n'} pendiente${pendingCount === 1 ? '' : 's'}.` : 'Todos tienen un estado seleccionado.'}</small>
             </div>
             <Button onClick={save} disabled={saving || !validDate || saveResult === 'conflict' || Boolean(state.data.session && !dirty)}>
               {saving ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <Save aria-hidden="true" />}

@@ -23,3 +23,12 @@ Rediseño de **Asistencia** (docente) según la referencia visual: encabezado co
 
 - Frontend: `npx tsc --noEmit`, `npx vitest run` — **161/161**, `npm run build` OK.
 - Backend sin cambios; se reutilizan `attendance-sessions/` (filtros date/shift) y `assignments/<id>/roster/`.
+
+
+## Tomar asistencia (vista interna)
+
+Rediseño de la libreta de asistencia según la referencia: **← Volver a asistencia**, título **Tomar asistencia** con «Materia · Sección · N estudiantes activos» y píldora **Registro nuevo/abierto**, filtros de fecha y turno, cinco tarjetas de resumen (Pendientes, Presentes, Ausentes, Permisos, Escapes) con desglose M/F y **Copiar lista**, **Copiar resumen**, **Copiar para WhatsApp**, aviso «Pendiente no equivale a ausente», «Lista de estudiantes» con búsqueda y filtro por estado, filas con avatar de iniciales, NIE y cinco opciones de estado (radios accesibles), barra «N de M registrados» con **Guardar asistencia**.
+
+- [Escritorio 1366](asistencia/tomar-1366.png), [con un estado marcado](asistencia/tomar-1366-marcado.png), [móvil 390](asistencia/tomar-390.png).
+
+Verificación en navegador: 5 tarjetas de resumen y 6 filas; al marcar Presente → «1 de 6 registrados · 5 estudiantes quedarán pendientes.»; sin errores de consola ni desbordamiento en 1366 y 390. Pruebas frontend: suite completa en verde.
