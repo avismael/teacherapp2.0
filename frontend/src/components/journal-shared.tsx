@@ -5,7 +5,7 @@ export const privacyNotice = 'La identidad oculta no garantiza anonimato. El tex
 export const identityLabel = 'Identidad oculta (seudonimizada)'
 export const typeLabel = (type: string) => type === 'diary' ? 'Diario' : 'Anecdótico'
 export const message = (cause: unknown) => cause instanceof Error ? cause.message : 'No pudimos completar la solicitud. Reintenta.'
-export const assignmentLabel = (row: Assignment) => `${row.subject_name} · ${row.section_name} · ${row.academic_year_name}`
+export const assignmentLabel = (row: Assignment) => `${row.subject_name} · ${row.section_name.replace(/\s*\([^)]*\)\s*$/, '')}`
 export async function allPages<T>(resource: string): Promise<T[]> {
   const rows: T[] = []
   let path: string | null = `${resource}${resource.includes('?') ? '&' : '?'}page_size=100`

@@ -31,7 +31,7 @@ async function openNew(mode: 'reflection' | 'anecdotal' = 'reflection') {
   const label = mode === 'anecdotal' ? 'Nuevo anecdótico' : 'Nueva reflexión'
   await waitFor(() => expect(screen.getByRole('button', { name: label })).toBeEnabled())
   await user.click(screen.getByRole('button', { name: label }))
-  await user.click(screen.getByRole('combobox', { name: /^Asignación$/ }))
+  await user.click(screen.getByRole('combobox', { name: /^Asignatura y sección$/ }))
   await user.click(screen.getByRole('option', { name: /Ciencias/ }))
   return user
 }
@@ -143,7 +143,7 @@ describe('Diario privado E7', () => {
 
     // El contexto del registro es inmutable: se muestra, no se ofrece como campo.
     expect(screen.getByText(/Contexto original/)).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: /^Asignación$/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /^Asignatura y sección$/ })).not.toBeInTheDocument()
     expect(screen.getByText(/al guardar se agrega una revisión nueva/)).toBeInTheDocument()
     expect(screen.getByText(/Versión 3 ·/)).toBeInTheDocument()
     expect(screen.getByLabelText('Contenido')).toBeEnabled()
@@ -289,12 +289,12 @@ describe('Diario privado E7', () => {
     })
     render(<JournalEditor mode="anecdotal" entry={null} assignments={[assignment, { ...assignment, id: 12, section: 4, section_name: '1 B' }]} onClose={vi.fn()} onSaved={vi.fn()} />)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('combobox', { name: /^Asignación$/ }))
+    await user.click(screen.getByRole('combobox', { name: /^Asignatura y sección$/ }))
     await user.click(screen.getByRole('option', { name: /1 A/ }))
         await user.type(screen.getByRole('combobox', { name: /^Estudiante$/ }), 'anterior')
     await waitFor(() => expect(get).toHaveBeenCalledWith(expect.stringContaining('search=anterior')))
     await user.click(screen.getByRole('button', { name: 'Cambiar' }))
-    await user.click(screen.getByRole('combobox', { name: /^Asignación$/ }))
+    await user.click(screen.getByRole('combobox', { name: /^Asignatura y sección$/ }))
     await user.click(screen.getByRole('option', { name: /1 B/ }))
     finish(paginated([{ student: 80, student_name: 'Resultado anterior', student_nie: '123' }]))
     await waitFor(() => expect(screen.queryByRole('option', { name: /Resultado anterior/ })).not.toBeInTheDocument())

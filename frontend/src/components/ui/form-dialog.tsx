@@ -13,6 +13,7 @@ type FormDialogProps = {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   children: ReactNode
   footer: ReactNode
+  header?: (args: { titleId: string; descriptionId?: string; requestClose: () => void }) => ReactNode
 }
 
 export function FormDialog({
@@ -25,6 +26,7 @@ export function FormDialog({
   onSubmit,
   children,
   footer,
+  header,
 }: FormDialogProps) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -71,15 +73,17 @@ export function FormDialog({
     onCancel={event => { event.preventDefault(); requestClose() }}
   >
     <form className="form-dialog-form" onSubmit={onSubmit} noValidate>
-      <header className="form-dialog-header">
-        <div>
-          <h3 id={`${id}-title`}>{title}</h3>
-          {description && <p id={`${id}-description`}>{description}</p>}
-        </div>
-        <Button type="button" variant="ghost" aria-label="Cerrar" disabled={busy} onClick={requestClose}>
-          <X aria-hidden="true" />
-        </Button>
-      </header>
+      {header ? header({ titleId: `${id}-title`, descriptionId: description ? `${id}-description` : undefined, requestClose }) : (
+        <header className="form-dialog-header">
+          <div>
+            <h3 id={`${id}-title`}>{title}</h3>
+            {description && <p id={`${id}-description`}>{description}</p>}
+          </div>
+          <Button type="button" variant="ghost" aria-label="Cerrar" disabled={busy} onClick={requestClose}>
+            <X aria-hidden="true" />
+          </Button>
+        </header>
+      )}
       <div className="form-dialog-body">
         {children}
       </div>
