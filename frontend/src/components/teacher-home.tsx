@@ -1888,6 +1888,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
   const [attempt, setAttempt] = useState(0)
   const [selectedPeriodId, setSelectedPeriodId] = useState<number | null>(initialPeriodId ?? null)
   const [studentSearch, setStudentSearch] = useState('')
+  const [gradeTab, setGradeTab] = useState<'grades' | 'evaluations' | 'recovery' | 'results'>('grades')
   const loadedPeriod = useRef<number | null>(null)
 
   const [showPeriodForm, setShowPeriodForm] = useState(false)
@@ -2055,6 +2056,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
   function openEvalForm() {
     if (selectedPeriodId == null) return
     if (!confirmDiscard()) return
+    setGradeTab('evaluations')
     setShowEvalForm(true)
     setEvalError('')
   }
@@ -2272,7 +2274,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
   }
 
   return (
-    <section className="content-section" aria-labelledby="gradebook-heading">
+    <section className="content-section gradebook-view" data-grade-tab={gradeTab} aria-labelledby="gradebook-heading">
       <Button variant="ghost" className="back-button" onClick={handleBack}>
         <ArrowLeft aria-hidden="true" /> {backLabel}
       </Button>
@@ -2283,7 +2285,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
             <span>{assignment.subject_name} · {assignment.section_name} · {assignment.academic_year_name}</span>
             {baseState.kind === 'ready' && <>
               <span aria-hidden="true"> · </span>
-              <span>{baseState.data.roster.length} {baseState.data.roster.length === 1 ? 'estudiante activo' : 'estudiantes activos'}</span>
+              <span>{baseState.data.roster.length} {baseState.data.roster.length === 1 ? 'estudiante' : 'estudiantes'}</span>
             </>}
           </p>
         </div>
@@ -2310,7 +2312,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
       )}
       {baseState.kind === 'ready' && (
         <>
-          <section className="gradebook-block gradebook-accordion" aria-labelledby="periods-heading">
+          <section className="gradebook-block gradebook-accordion grade-period-bar" aria-labelledby="periods-heading">
             <h3 id="periods-heading" className="accordion-heading">
               <button
                 type="button"
@@ -2417,36 +2419,56 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
               </ul>
             )}
             </div>}
+            {selectedPeriod && (
+              <PeriodClosurePanel period={selectedPeriod} onUpdated={applyPeriodUpdate} />
+            )}
           </section>
 
           {selectedPeriod && (
-            <PeriodClosurePanel period={selectedPeriod} onUpdated={applyPeriodUpdate} />
-          )}
-
-          {selectedPeriod && (
-            <nav className="grade-tabs" aria-label="Secciones de la libreta">
-              <button type="button" className="grade-tab is-active" onClick={() => document.getElementById('grade-calificaciones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            <div className="grade-tabs" role="tablist" aria-label="Secciones de la libreta">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'grades'}
+                className={`grade-tab${gradeTab === 'grades' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('grades')}
+              >
                 Calificaciones
               </button>
-              <button type="button" className="grade-tab" onClick={() => document.getElementById('grade-evaluaciones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'evaluations'}
+                className={`grade-tab${gradeTab === 'evaluations' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('evaluations')}
+              >
                 Evaluaciones{detailState.kind === 'ready' ? ` (${detailState.data.evaluations.length})` : ''}
               </button>
-              <button type="button" className="grade-tab" onClick={() => document.getElementById('grade-recuperacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'recovery'}
+                className={`grade-tab${gradeTab === 'recovery' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('recovery')}
+              >
                 Recuperación
               </button>
-              <button type="button" className="grade-tab" onClick={() => document.getElementById('grade-resultados')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={gradeTab === 'results'}
+                className={`grade-tab${gradeTab === 'results' ? ' is-active' : ''}`}
+                onClick={() => setGradeTab('results')}
+              >
                 Resultados
               </button>
-            </nav>
+            </div>
           )}
 
           {selectedPeriod && (
             <section className="gradebook-block gradebook-evals" aria-labelledby="evaluations-heading">
               <div className="resource-heading">
                 <h3 id="evaluations-heading">Evaluaciones de {selectedPeriod.name}</h3>
-                <Button variant="outline" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
-                  <Plus aria-hidden="true" />Nueva evaluación
-                </Button>
               </div>
 
               {selectedPeriodClosed && (
@@ -2502,6 +2524,9 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                   <Percent aria-hidden="true" size={30} />
                   <h3>Este período no tiene evaluaciones</h3>
                   <p>Crea evaluaciones con su peso para poder ingresar notas.</p>
+                  <Button variant="outline" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
+                    <Plus aria-hidden="true" />Nueva evaluación
+                  </Button>
                 </div>
               )}
               {detailState.kind === 'ready' && detailState.data.evaluations.length > 0 && (
@@ -2515,7 +2540,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                         : `Falta ${formatGrade(100 - weightTotal)}% para completar.`}
                     </small>
                   </div>
-                  <ul className="eval-list" id="grade-evaluaciones">
+                  <ul className="eval-list grade-evals-panel" id="grade-evaluaciones">
                     {detailState.data.evaluations.map(evaluation => (
                       <li key={evaluation.id} className="eval-row">
                         <span className="eval-name">{evaluation.name}</span>
@@ -2563,6 +2588,9 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                       {weightTotal === 100 && <CircleCheck aria-hidden="true" size={18} />}
                       Ponderación {formatGrade(weightTotal)}%
                     </span>
+                    <Button className="grade-new-eval" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>
+                      <Plus aria-hidden="true" />Nueva evaluación
+                    </Button>
                   </div>
                   <div className="grade-table-wrap" id="grade-calificaciones">
                     <table className="grade-table">
@@ -2706,7 +2734,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
           )}
 
           {selectedPeriod && selectedPeriod.complete && detailState.kind === 'ready' && (
-            <div id="grade-recuperacion">
+            <div id="grade-recuperacion" className="grade-recovery-panel">
               <RecoveryPanel
                 period={selectedPeriod}
                 evaluations={detailState.data.evaluations}
@@ -2718,8 +2746,11 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
               />
             </div>
           )}
+          {selectedPeriod && gradeTab === 'recovery' && !(selectedPeriod.complete && detailState.kind === 'ready') && (
+            <p className="dashboard-empty">Completa las evaluaciones del período (pesos al 100%) para registrar recuperaciones.</p>
+          )}
 
-          <section className="gradebook-block" aria-labelledby="results-heading" id="grade-resultados">
+          <section className="gradebook-block grade-results-panel" aria-labelledby="results-heading" id="grade-resultados">
             <div className="resource-heading">
               <h3 id="results-heading">Resultados</h3>
               {resultsState.kind === 'ready' && <Badge variant="default">Regla v{resultsState.data.rule_version}</Badge>}

@@ -2374,3 +2374,56 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
 .gradebook-evals > .alert-spaced { order: 9; }
 .gradebook-evals > .empty-panel { order: 4; }
 .gradebook-evals > .resource-form { order: 5; }
+
+
+/* Pestañas reales del Registro de notas y barra de períodos */
+.gradebook-view[data-grade-tab="grades"] .gradebook-evals > .resource-heading,
+.gradebook-view[data-grade-tab="grades"] .gradebook-evals > .resource-form,
+.gradebook-view[data-grade-tab="grades"] .gradebook-evals > .eval-summary,
+.gradebook-view[data-grade-tab="grades"] .gradebook-evals > .eval-list,
+.gradebook-view[data-grade-tab="grades"] .grade-recovery-panel,
+.gradebook-view[data-grade-tab="grades"] .grade-results-panel { display: none; }
+.gradebook-view:not([data-grade-tab="grades"]) .gradebook-evals > .grade-table-wrap,
+.gradebook-view:not([data-grade-tab="grades"]) .gradebook-evals > .gradebook-help,
+.gradebook-view:not([data-grade-tab="grades"]) .gradebook-evals > .grade-progress-row,
+.gradebook-view:not([data-grade-tab="grades"]) .gradebook-evals > .gradebook-actions,
+.gradebook-view:not([data-grade-tab="grades"]) .gradebook-evals > .alert-spaced { display: none; }
+.gradebook-view:not([data-grade-tab="evaluations"]) .gradebook-evals > .resource-heading,
+.gradebook-view:not([data-grade-tab="evaluations"]) .gradebook-evals > .resource-form,
+.gradebook-view:not([data-grade-tab="evaluations"]) .gradebook-evals > .eval-summary,
+.gradebook-view:not([data-grade-tab="evaluations"]) .gradebook-evals > .eval-list,
+.gradebook-view:not([data-grade-tab="evaluations"]) .gradebook-evals > .empty-panel { display: none; }
+.gradebook-view:not([data-grade-tab="recovery"]) .grade-recovery-panel { display: none; }
+.gradebook-view:not([data-grade-tab="results"]) .grade-results-panel { display: none; }
+.gradebook-evals > .resource-heading, .gradebook-evals > .eval-summary, .gradebook-evals > .eval-list { order: 0; }
+.gradebook-evals > .grade-toolbar { order: 1; }
+.gradebook-evals > .grade-table-wrap { order: 2; }
+.gradebook-evals > .gradebook-help { order: 3; }
+.gradebook-evals > .grade-progress-row { order: 7; }
+.gradebook-evals > .gradebook-actions { order: 8; }
+.gradebook-evals > .alert-spaced { order: 9; }
+.grade-toolbar .grade-new-eval { margin-left: auto; }
+.gradebook-view:not([data-grade-tab="grades"]):not([data-grade-tab="evaluations"]) .gradebook-evals > .grade-toolbar { display: none; }
+.gradebook-view[data-grade-tab="evaluations"] .gradebook-evals > .grade-toolbar { order: 0; justify-content: flex-end; }
+.gradebook-view[data-grade-tab="evaluations"] .gradebook-evals > .grade-toolbar .grade-search,
+.gradebook-view[data-grade-tab="evaluations"] .gradebook-evals > .grade-toolbar .grade-weight-badge { display: none; }
+.grade-period-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+.grade-period-bar > .accordion-heading, .grade-period-bar #periods-panel > .resource-heading { display: none; }
+.grade-period-bar #periods-panel { flex: 1 1 auto; min-width: 0; }
+.grade-period-bar .period-list { margin: 0; }
+.grade-period-bar .period-row { border: 0; background: transparent; padding: 0; }
+.grade-period-bar .period-select { flex-direction: row; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; background: var(--card); font-weight: 700; font-size: 15px; min-height: 44px; }
+.grade-period-bar .period-row.is-active .period-select { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.grade-period-bar .period-select .period-main { display: flex; align-items: center; gap: 6px; }
+.grade-period-bar .period-select small, .grade-period-bar .period-select .period-weight, .grade-period-bar .period-select .badge { display: none; }
+.grade-period-bar .closure-panel { border: 0; padding: 0; margin: 0; background: transparent; display: flex; align-items: center; gap: 8px; box-shadow: none; }
+.grade-period-bar .closure-panel .closure-title h3, .grade-period-bar .closure-panel .resource-description, .grade-period-bar .closure-panel .closure-status { display: none; }
+.grade-period-bar .closure-panel .resource-heading { margin: 0; display: flex; gap: 8px; align-items: center; }
+.grade-period-bar .closure-panel .closure-title { display: flex; align-items: center; gap: 6px; }
+.grade-period-bar .closure-panel .closure-title .badge { background: #d1fae5; color: #065f46; border-color: #a7f3d0; font-size: 13px; padding: 6px 12px; }
+.grade-period-bar .closure-panel .closure-title .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block; }
+.grade-period-bar .closure-panel .closure-audit, .grade-period-bar .closure-panel > .alert-spaced { flex-basis: 100%; }
+
+.gradebook-actions { position: static; justify-content: flex-end; padding: 0; border: 0; background: transparent; box-shadow: none; margin-top: 8px; }
+.gradebook-actions > div { display: none; }
+.grade-period-bar .period-select > span:not(.period-main):not(.period-weight) { display: none; }

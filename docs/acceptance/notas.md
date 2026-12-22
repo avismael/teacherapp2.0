@@ -25,7 +25,7 @@ Rediseño de la vista **Notas** del docente según la referencia visual: encabez
 
 ## Registro de notas (vista interna)
 
-Rediseño de la libreta: cabecera **Registro de notas** con «Materia · Sección · Año · N estudiantes activos» y botones **Reporte de la asignación** / **Consolidado de la sección**; períodos como píldoras dentro del acordeón (mantiene «Períodos evaluativos» plegable); barra de pestañas **Calificaciones · Evaluaciones (N) · Recuperación · Resultados** que desplaza a cada sección sin ocultar contenido; tabla de notas con búsqueda de estudiante, insignia **Ponderación 100%**, columna **Subtotal**, barra «X de Y notas registradas» y chip **Cambios guardados**, conservando alertas, guardado, recuperación, cierre y auditoría.
+Rediseño fiel a la referencia: cabecera **Registro de notas** con «Materia · Sección · Año · N estudiantes» y botones **Reporte de la asignación** / **Consolidado de la sección**; barra superior con los **períodos como píldoras** siempre visibles, estado **Abierto/Cerrado** y **Cerrar período**; **pestañas reales** (Calificaciones · Evaluaciones (N) · Recuperación · Resultados) que muestran solo el panel activo; en Calificaciones: búsqueda de estudiante, **Ponderación 100%**, botón **+ Nueva evaluación**, tabla con columna **Subtotal**, aviso de pendientes, chip **Cambios guardados** y barra «X de Y notas registradas» con **Guardar notas**; se conservan alertas, recuperación, cierre/reapertura y auditoría.
 
 - [Escritorio 1366](notas/registro-1366.png), [móvil 390](notas/registro-390.png).
 
