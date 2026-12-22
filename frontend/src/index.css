@@ -2053,3 +2053,71 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
 @media (max-width: 700px) {
   .dash-home-filters .dash-field-shift select { width: 100%; }
 }
+
+
+/* Mis grupos (rediseño) */
+.groups-intro { align-items: center; }
+.groups-subtitle { color: var(--muted-foreground); font-size: 15px; margin-top: 4px; }
+.groups-year { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: 0 10px; color: var(--primary); min-height: 46px; }
+.groups-year select { border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 15px; color: var(--foreground); min-height: 44px; padding: 0 4px; }
+.groups-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 10px; margin-bottom: 16px; box-shadow: 0 1px 3px rgb(9 39 79 / .05); }
+.groups-stat { display: flex; align-items: center; gap: 14px; padding: 4px 16px; border-left: 1px solid var(--border); min-width: 0; }
+.groups-stat:first-child { border-left: 0; }
+.groups-stat-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0; }
+.groups-stat-icon.tone-blue { background: #dbeafe; color: #1d4ed8; }
+.groups-stat-icon.tone-teal { background: #ccfbf1; color: #0f766e; }
+.groups-stat-icon.tone-purple { background: #ede9fe; color: #6d28d9; }
+.groups-stat div { display: grid; gap: 1px; }
+.groups-stat strong { font-size: 30px; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; }
+.groups-stat span { font-size: 15px; font-weight: 600; color: var(--foreground); }
+.groups-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
+.groups-search { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0 12px; color: var(--muted-foreground); }
+.groups-search input { border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--foreground); min-height: 46px; width: 100%; min-width: 0; outline: none; padding: 0; }
+.groups-search:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+.groups-grade { display: flex; }
+.groups-grade select { min-height: 46px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; font-size: 15px; font-weight: 600; min-width: 170px; }
+.groups-view { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 3px; }
+.groups-view-btn { display: grid; place-items: center; width: 44px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-foreground); }
+.groups-view-btn.is-active { background: var(--primary); color: var(--primary-foreground); }
+.groups-view-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.groups-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.groups-grid.is-list { grid-template-columns: 1fr; }
+.group-card { display: flex; flex-direction: column; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 3px rgb(9 39 79 / .05); }
+.group-card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border-radius: 12px; padding: 14px 16px; }
+.group-card.tone-0 .group-card-head { background: #e8f1fd; }
+.group-card.tone-1 .group-card-head { background: #e0f7f1; }
+.group-card.tone-2 .group-card-head { background: #efeafd; }
+.group-card h3 { font-size: 24px; line-height: 1.1; font-weight: 750; }
+.group-card-students { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 14px; margin-top: 4px; }
+.group-card-art { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 14px; background: rgb(255 255 255 / .65); color: var(--primary); flex-shrink: 0; }
+.group-card.tone-1 .group-card-art { color: #0f766e; }
+.group-card.tone-2 .group-card-art { color: #6d28d9; }
+.group-card-pill { align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: var(--muted); color: var(--foreground); font-size: 13px; font-weight: 700; }
+.group-subject-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.group-subject-list li { border-bottom: 1px solid var(--border); }
+.group-subject-list li:last-child { border-bottom: 0; }
+.group-subject { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; background: transparent; color: var(--foreground); font: inherit; text-align: start; border-radius: 8px; }
+.group-subject:hover { background: var(--background); }
+.group-subject:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.group-subject-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--background); color: var(--primary); flex-shrink: 0; }
+.group-subject-icon.is-modular { background: #ede9fe; color: #6d28d9; }
+.group-subject-name { font-size: 15px; font-weight: 700; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.group-subject > svg { color: var(--primary); flex-shrink: 0; }
+.group-attendance-btn { margin-top: auto; width: 100%; min-height: 46px; border-radius: 10px; color: var(--primary); font-weight: 700; }
+@media (max-width: 1100px) {
+  .groups-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .groups-summary { grid-template-columns: 1fr; gap: 8px; padding: 10px 16px; }
+  .groups-stat { border-left: 0; border-top: 1px solid var(--border); padding: 10px 0; }
+  .groups-stat:first-child { border-top: 0; }
+  .groups-grid { grid-template-columns: 1fr; }
+  .groups-toolbar { align-items: stretch; }
+  .groups-search { flex: 1 1 100%; }
+  .groups-grade { flex: 1 1 160px; }
+  .groups-grade select { width: 100%; }
+  .groups-view { margin-left: auto; }
+}
+
+.groups-grid > li { display: flex; }
+.group-card { width: 100%; }

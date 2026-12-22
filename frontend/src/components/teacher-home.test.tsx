@@ -56,13 +56,69 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('Mis grupos: filtros, año y vista', () => {
+  it('agrupa por sección, filtra y cambia entre cuadrícula y lista', async () => {
+    const otherYear = { ...assignment, id: 14, subject: 5, subject_name: 'Lengua', section: 5, section_name: '2° A (2025)', grade: '2°', academic_year: 2, academic_year_name: '2025' }
+    const science = { ...assignment, id: 12, subject: 3, subject_name: 'Ciencias Naturales' }
+    const modular = { ...assignment, id: 13, subject: 4, subject_name: 'Mod. 3.5 · Documentos en inglés', section: 4, section_name: '1° B (2026)', subject_kind: 'modular' }
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/roster/')) {
+        if (url.includes('/11/')) return json({ count: 3, next: null, previous: null, results: [] })
+        if (url.includes('/13/')) return json({ count: 2, next: null, previous: null, results: [] })
+        return json({ count: 1, next: null, previous: null, results: [] })
+      }
+      if (url.includes('/api/assignments/')) return json(page([assignment, science, modular, otherYear]))
+      return json({})
+    }))
+    const onOpenAttendance = vi.fn()
+    render(<TeacherHome userId={4} mode="groups" onOpenAttendance={onOpenAttendance} />)
+    const user = userEvent.setup()
+    const summary = await screen.findByRole('region', { name: 'Resumen de mis grupos' })
+    expect(await screen.findByRole('heading', { name: '1° A' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1° B' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '2° A' })).not.toBeInTheDocument()
+    await waitFor(() => expect(summary.textContent).toContain('5Estudiantes'))
+    expect(summary.textContent).toContain('2Secciones')
+    expect(summary.textContent).toContain('3Asignaciones')
+    expect(screen.getByText('2 asignaturas')).toBeInTheDocument()
+    expect(screen.getByText('1 asignatura')).toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('button', { name: 'Tomar asistencia' })[0])
+    expect(onOpenAttendance).toHaveBeenCalledWith(12)
+
+    await user.type(screen.getByLabelText('Buscar sección o asignatura'), 'Ciencias')
+    expect(screen.getByRole('heading', { name: '1° A' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '1° B' })).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Buscar sección o asignatura'))
+
+    await user.click(screen.getByRole('button', { name: 'Vista de lista' }))
+    expect(screen.getByRole('button', { name: 'Vista de lista' })).toHaveAttribute('aria-pressed', 'true')
+    expect(document.querySelector('.groups-grid')).toHaveClass('is-list')
+    await user.click(screen.getByRole('button', { name: 'Vista de cuadrícula' }))
+    expect(document.querySelector('.groups-grid')).not.toHaveClass('is-list')
+
+    await user.selectOptions(screen.getByLabelText('Año lectivo'), '2025')
+    expect(await screen.findByRole('heading', { name: '2° A' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '1° A' })).not.toBeInTheDocument()
+    expect(summary.textContent).toContain('1Secciones')
+    expect(summary.textContent).toContain('1Asignaciones')
+  })
+})
+
 describe('Asistencia E2', () => {
-  it('muestra solo las tarjetas de grupo en Mis grupos', async () => {
+  it('muestra las secciones agrupadas en Mis grupos con su resumen', async () => {
     vi.stubGlobal('fetch', mockBase(async () => json({})))
     render(<TeacherHome userId={4} mode="groups" />)
+    expect(await screen.findByRole('heading', { name: 'Mis grupos' })).toBeInTheDocument()
     expect(await screen.findByText('Matemática')).toBeInTheDocument()
-    expect(screen.getByText('1° A (2026)')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ver nómina de Matemática, 1° A (2026)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1° A' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir Matemática, 1° A (2026)' })).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: 'Resumen de mis grupos' })
+    await waitFor(() => expect(summary.textContent).toContain('2Estudiantes'))
+    expect(summary.textContent).toContain('1Secciones')
+    expect(summary.textContent).toContain('1Asignaciones')
+    expect(screen.getByRole('button', { name: 'Tomar asistencia' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Abrir notas/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ver reporte/ })).not.toBeInTheDocument()
@@ -72,7 +128,7 @@ describe('Asistencia E2', () => {
     vi.stubGlobal('fetch', mockBase(async () => json({})))
     const user = userEvent.setup()
     render(<TeacherHome userId={4} mode="groups" />)
-    await user.click(await screen.findByRole('button', { name: 'Ver nómina de Matemática, 1° A (2026)' }))
+    await user.click(await screen.findByRole('button', { name: 'Abrir Matemática, 1° A (2026)' }))
 
     expect(await screen.findByRole('heading', { name: '1° A (2026)' })).toBeInTheDocument()
     const summary = screen.getByLabelText('Totales de la sección')
@@ -85,7 +141,7 @@ describe('Asistencia E2', () => {
     expect(within(roster).getByText('Femenino')).toBeInTheDocument()
     expect(within(roster).getByText('Masculino')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Volver a mis grupos' }))
-    expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mis grupos' })).toBeInTheDocument()
   })
 
   it('guarda estados marcados y conserva estudiantes pendientes', async () => {

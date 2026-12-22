@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -171,8 +171,8 @@ type Selection =
   | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster' }
   | null
 
-export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift, initialPeriodId }: {
-  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string; initialPeriodId?: number
+export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift, initialPeriodId, onOpenAttendance }: {
+  userId: number; mode?: TeacherMode; initialAssignmentId?: number; initialDate?: string; initialShift?: string; initialPeriodId?: number; onOpenAttendance?: (assignment: number) => void
 }) {
   const [state, setState] = useState<RequestState<Assignment[]>>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -215,6 +215,14 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
   }
   if (selection?.mode === 'report') {
     return <ReportView kind="assignment" assignment={selection.assignment} backLabel="Volver a reportes" onBack={() => setSelection(null)} />
+  }
+  if (mode === 'groups') {
+    return <TeacherGroups
+      state={state}
+      onRetry={() => setAttempt(value => value + 1)}
+      onOpenRoster={assignment => setSelection({ assignment, mode: 'roster' })}
+      onOpenAttendance={onOpenAttendance}
+    />
   }
 
   const copy = mode === 'attendance'
@@ -286,28 +294,225 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
             )
             return (
               <li key={assignment.id}>
-                {mode === 'groups'
-                  ? <button
-                      type="button"
-                      className="assignment-card assignment-card-button"
-                      aria-label={`Ver nómina de ${assignment.subject_name}, ${assignment.section_name}`}
-                      onClick={() => setSelection({ assignment, mode: 'roster' })}
-                    >
-                      {cardMain}
-                    </button>
-                  : <div className="assignment-card">
-                      {cardMain}
-                      {copy.action && <span className="assignment-actions">
-                        <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
-                          <ActionIcon aria-hidden="true" />{copy.action}
-                        </Button>
-                      </span>}
-                    </div>}
+                <div className="assignment-card">
+                  {cardMain}
+                  {copy.action && <span className="assignment-actions">
+                    <Button variant="outline" onClick={() => setSelection({ assignment, mode })}>
+                      <ActionIcon aria-hidden="true" />{copy.action}
+                    </Button>
+                  </span>}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
+    </section>
+  )
+}
+
+function stripSectionYear(name: string) {
+  return name.replace(/\s*\([^)]*\)\s*$/, '').trim()
+}
+
+function normalizeSearch(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+type GroupSection = {
+  id: number
+  name: string
+  sectionName: string
+  grade: string
+  assignments: Assignment[]
+}
+
+function TeacherGroups({ state, onRetry, onOpenRoster, onOpenAttendance }: {
+  state: RequestState<Assignment[]>
+  onRetry: () => void
+  onOpenRoster: (assignment: Assignment) => void
+  onOpenAttendance?: (assignment: number) => void
+}) {
+  const assignments = state.kind === 'ready' ? state.data : []
+  const [year, setYear] = useState('')
+  const [search, setSearch] = useState('')
+  const [grade, setGrade] = useState('all')
+  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const [counts, setCounts] = useState<Record<number, number>>({})
+  const [countsState, setCountsState] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  const years = useMemo(() => [...new Set(assignments.map(item => item.academic_year_name))]
+    .sort((a, b) => b.localeCompare(a, 'es', { numeric: true })), [assignments])
+  const activeYear = year && years.includes(year) ? year : (years[0] ?? '')
+
+  useEffect(() => {
+    if (state.kind !== 'ready') return
+    const firstBySection = new Map<number, Assignment>()
+    for (const item of state.data) {
+      if (!firstBySection.has(item.section)) firstBySection.set(item.section, item)
+    }
+    if (firstBySection.size === 0) {
+      setCounts({})
+      setCountsState('ready')
+      return
+    }
+    let active = true
+    setCountsState('loading')
+    Promise.all([...firstBySection.entries()].map(([sectionId, item]) =>
+      api.get<{ count: number }>(`assignments/${item.id}/roster/?page_size=1`)
+        .then(page => [sectionId, page.count] as const)))
+      .then(entries => {
+        if (!active) return
+        setCounts(Object.fromEntries(entries))
+        setCountsState('ready')
+      })
+      .catch(() => { if (active) setCountsState('error') })
+    return () => { active = false }
+  }, [state])
+
+  const yearAssignments = assignments.filter(item => item.academic_year_name === activeYear)
+  const gradeOptions = [...new Set(yearAssignments.map(item => item.grade))]
+    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+  const sectionsMap = new Map<number, GroupSection>()
+  for (const item of yearAssignments) {
+    const current = sectionsMap.get(item.section) ?? {
+      id: item.section,
+      name: stripSectionYear(item.section_name),
+      sectionName: item.section_name,
+      grade: item.grade,
+      assignments: [],
+    }
+    current.assignments.push(item)
+    sectionsMap.set(item.section, current)
+  }
+  const allSections = [...sectionsMap.values()].sort((a, b) =>
+    a.sectionName.localeCompare(b.sectionName, 'es', { numeric: true }))
+  const term = normalizeSearch(search)
+  const visibleSections = allSections
+    .filter(section => grade === 'all' || section.grade === grade)
+    .filter(section => !term
+      || normalizeSearch(section.sectionName).includes(term)
+      || section.assignments.some(item => normalizeSearch(item.subject_name).includes(term)))
+    .map(section => ({
+      ...section,
+      assignments: [...section.assignments].sort((a, b) =>
+        a.subject_name.localeCompare(b.subject_name, 'es', { numeric: true })),
+    }))
+  const studentsValue = countsState === 'ready'
+    ? String(allSections.reduce((sum, section) => sum + (counts[section.id] ?? 0), 0))
+    : countsState === 'error' ? '—' : '…'
+
+  return (
+    <section className="content-section" aria-labelledby="groups-heading">
+      <header className="section-intro groups-intro">
+        <div>
+          <p className="section-kicker">Docencia</p>
+          <h2 id="groups-heading">Mis grupos</h2>
+          <p className="groups-subtitle">Consulta tus secciones y abre una asignatura.</p>
+        </div>
+        {years.length > 0 && <div className="groups-year">
+          <CalendarDays aria-hidden="true" size={18} />
+          <label className="sr-only" htmlFor="groups-year">Año lectivo</label>
+          <select id="groups-year" value={activeYear} onChange={change => { setYear(change.target.value); setGrade('all') }}>
+            {years.map(item => <option key={item} value={item}>Año lectivo {item}</option>)}
+          </select>
+        </div>}
+      </header>
+      {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
+      {state.kind === 'error' && (
+        <ErrorPanel message={state.message} onRetry={onRetry} />
+      )}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>Aún no tienes asignaciones</h3>
+          <p>Solicita a coordinación que registre tu materia y sección para este año lectivo.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <section className="groups-summary" aria-label="Resumen de mis grupos">
+          <div className="groups-stat">
+            <span className="groups-stat-icon tone-blue"><Layers aria-hidden="true" size={22} /></span>
+            <div><strong>{allSections.length}</strong><span>Secciones</span></div>
+          </div>
+          <div className="groups-stat">
+            <span className="groups-stat-icon tone-teal"><Users aria-hidden="true" size={22} /></span>
+            <div><strong>{studentsValue}</strong><span>Estudiantes</span></div>
+          </div>
+          <div className="groups-stat">
+            <span className="groups-stat-icon tone-purple"><BookOpen aria-hidden="true" size={22} /></span>
+            <div><strong>{yearAssignments.length}</strong><span>Asignaciones</span></div>
+          </div>
+        </section>
+
+        <div className="groups-toolbar">
+          <div className="groups-search">
+            <Search aria-hidden="true" size={18} />
+            <label className="sr-only" htmlFor="groups-search">Buscar sección o asignatura</label>
+            <input id="groups-search" type="search" placeholder="Buscar sección o asignatura" value={search}
+              onChange={change => setSearch(change.target.value)} />
+          </div>
+          <div className="groups-grade">
+            <label className="sr-only" htmlFor="groups-grade">Filtrar por grado</label>
+            <select id="groups-grade" value={grade} onChange={change => setGrade(change.target.value)}>
+              <option value="all">Todos los grados</option>
+              {gradeOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="groups-view" role="group" aria-label="Vista de secciones">
+            <button type="button" className={`groups-view-btn${view === 'grid' ? ' is-active' : ''}`}
+              aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" onClick={() => setView('grid')}>
+              <LayoutGrid aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className={`groups-view-btn${view === 'list' ? ' is-active' : ''}`}
+              aria-pressed={view === 'list'} aria-label="Vista de lista" onClick={() => setView('list')}>
+              <List aria-hidden="true" size={18} />
+            </button>
+          </div>
+        </div>
+
+        {visibleSections.length === 0
+          ? <p className="dashboard-empty">No hay secciones ni asignaturas que coincidan con el filtro.</p>
+          : <ul className={`groups-grid${view === 'list' ? ' is-list' : ''}`}>
+              {visibleSections.map((section, index) => {
+                const count = counts[section.id]
+                const countLabel = typeof count === 'number' ? `${count}` : countsState === 'error' ? '—' : '…'
+                return <li key={section.id}>
+                  <article className={`group-card tone-${index % 3}`} aria-labelledby={`group-${section.id}`}>
+                    <header className="group-card-head">
+                      <div>
+                        <h3 id={`group-${section.id}`}>{section.name}</h3>
+                        <p className="group-card-students">
+                          <Users aria-hidden="true" size={16} /> {countLabel} estudiantes
+                        </p>
+                      </div>
+                      <span className="group-card-art" aria-hidden="true"><BookOpen size={38} /></span>
+                    </header>
+                    <p className="group-card-pill">
+                      {section.assignments.length} {section.assignments.length === 1 ? 'asignatura' : 'asignaturas'}
+                    </p>
+                    <ul className="group-subject-list">
+                      {section.assignments.map(item => <li key={item.id}>
+                        <button type="button" className="group-subject"
+                          aria-label={`Abrir ${item.subject_name}, ${item.section_name}`}
+                          onClick={() => onOpenRoster(item)}>
+                          <span className={`group-subject-icon${item.subject_kind === 'modular' ? ' is-modular' : ''}`}>
+                            <BookOpen aria-hidden="true" size={18} />
+                          </span>
+                          <span className="group-subject-name">{item.subject_name}</span>
+                          <ChevronRight aria-hidden="true" size={18} />
+                        </button>
+                      </li>)}
+                    </ul>
+                    <Button variant="outline" className="group-attendance-btn" disabled={!onOpenAttendance}
+                      onClick={() => onOpenAttendance?.(section.assignments[0].id)}>
+                      <ClipboardCheck aria-hidden="true" />Tomar asistencia
+                    </Button>
+                  </article>
+                </li>
+              })}
+            </ul>}
+      </>}
     </section>
   )
 }

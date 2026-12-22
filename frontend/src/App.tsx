@@ -109,6 +109,15 @@ function hashForView(view: string): string {
   return view === 'dashboard' ? '#/' : `#/${view}`
 }
 
+function todayIso() {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function currentShift() {
+  return new Date().getHours() < 12 ? 'morning' : 'afternoon'
+}
+
 function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Promise<void> }) {
   const isTeacher = user.roles.includes('teacher')
   const isCoordination = user.roles.some(role => role === 'director' || role === 'subdirector')
@@ -387,7 +396,12 @@ function Workspace({ user, onLogout }: { user: SessionUser; onLogout: () => Prom
             ) : view === 'conduct' && (isTeacher || isCoordination) ? (
               <ConductPage key={user.id} userId={user.id} canManageAll={isCoordination} onDirtyChange={setDirty} />
             ) : view === 'groups' ? (
-              <TeacherHome key={view} userId={user.id} mode="groups" />
+              <TeacherHome
+                key={view}
+                userId={user.id}
+                mode="groups"
+                onOpenAttendance={assignment => openAttendance(assignment, todayIso(), currentShift())}
+              />
             ) : view === 'teacher-attendance' ? (
               <TeacherHome
                 key={view}

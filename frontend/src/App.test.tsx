@@ -226,9 +226,9 @@ describe('Acceso E1', () => {
     expect(await screen.findByRole('heading', { name: 'Resumen del día' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Módulos' })
     await user.click(within(nav).getByRole('button', { name: 'Mis grupos' }))
-    expect(await screen.findByRole('heading', { name: 'Asignaciones del año' })).toBeInTheDocument()
-    expect(screen.getByText('Matemática')).toBeInTheDocument()
-    expect(screen.getByText(/1° A \(2026\)/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mis grupos' })).toBeInTheDocument()
+    expect(await screen.findByText('Matemática')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1° A' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
 
     await user.click(within(nav).getByRole('button', { name: 'Asistencia' }))
