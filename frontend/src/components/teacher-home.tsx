@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, LogOut, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, LogOut, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -233,22 +233,21 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
       onOpen={(assignment, date, shift) => setSelection({ assignment, mode: 'attendance', date, shift })}
     />
   }
+  if (mode === 'grades') {
+    return <TeacherGrades
+      state={state}
+      onRetry={() => setAttempt(value => value + 1)}
+      onOpen={assignment => setSelection({ assignment, mode: 'grades' })}
+    />
+  }
 
-  const copy = mode === 'grades'
-      ? {
-          kicker: 'Notas',
-          title: 'Notas',
-          description: 'Elige el grupo cuyas calificaciones quieres gestionar.',
-          action: 'Abrir notas',
-          icon: NotebookPen,
-        }
-      : {
-          kicker: 'Reportes',
-          title: 'Reportes',
-          description: 'Elige el grupo cuyo reporte quieres consultar.',
-          action: 'Ver reporte',
-          icon: FileText,
-        }
+  const copy = {
+    kicker: 'Reportes',
+    title: 'Reportes',
+    description: 'Elige el grupo cuyo reporte quieres consultar.',
+    action: 'Ver reporte',
+    icon: FileText,
+  }
 
   return (
     <section className="content-section" aria-labelledby="groups-heading">
@@ -818,6 +817,168 @@ function TeacherAttendance({ state, initialDate, initialShift, onRetry, onOpen }
               </ul>)}
         </div>
       </dialog>}
+    </section>
+  )
+}
+
+function TeacherGrades({ state, onRetry, onOpen }: {
+  state: RequestState<Assignment[]>
+  onRetry: () => void
+  onOpen: (assignment: Assignment) => void
+}) {
+  const assignments = state.kind === 'ready' ? state.data : []
+  const [year, setYear] = useState('')
+  const [search, setSearch] = useState('')
+  const [grade, setGrade] = useState('all')
+  const [view, setView] = useState<'list' | 'grid'>('list')
+  const [collapsed, setCollapsed] = useState<string[]>([])
+
+  const years = useMemo(() => [...new Set(assignments.map(item => item.academic_year_name))]
+    .sort((a, b) => b.localeCompare(a, 'es', { numeric: true })), [assignments])
+  const activeYear = year && years.includes(year) ? year : (years[0] ?? '')
+  const yearAssignments = assignments.filter(item => item.academic_year_name === activeYear)
+  const gradeOptions = [...new Set(yearAssignments.map(item => item.grade))]
+    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+
+  const groupsMap = new Map<string, {
+    id: string
+    subjectId: number
+    subjectName: string
+    subjectKind?: string
+    grade: string
+    assignments: Assignment[]
+  }>()
+  for (const item of yearAssignments) {
+    const id = `${item.subject}|${item.grade}`
+    const current = groupsMap.get(id) ?? {
+      id,
+      subjectId: item.subject,
+      subjectName: item.subject_name,
+      subjectKind: item.subject_kind,
+      grade: item.grade,
+      assignments: [],
+    }
+    current.assignments.push(item)
+    groupsMap.set(id, current)
+  }
+  const term = normalizeSearch(search)
+  const visibleGroups = [...groupsMap.values()]
+    .map(group => ({
+      ...group,
+      assignments: [...group.assignments].sort((a, b) =>
+        a.section_name.localeCompare(b.section_name, 'es', { numeric: true })),
+    }))
+    .filter(group => grade === 'all' || group.grade === grade)
+    .filter(group => !term
+      || normalizeSearch(group.subjectName).includes(term)
+      || group.assignments.some(item => normalizeSearch(item.section_name).includes(term)))
+    .sort((a, b) =>
+      a.subjectName.localeCompare(b.subjectName, 'es', { numeric: true })
+      || a.grade.localeCompare(b.grade, 'es', { numeric: true }))
+  const visibleSections = visibleGroups.reduce((sum, group) => sum + group.assignments.length, 0)
+  const visibleSubjects = new Set(visibleGroups.map(group => group.subjectId)).size
+
+  function toggleGroup(id: string) {
+    setCollapsed(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+  }
+
+  return (
+    <section className="content-section grades-view" aria-labelledby="grades-heading">
+      <header className="section-intro groups-intro">
+        <div>
+          <p className="section-kicker">Docencia</p>
+          <h2 id="grades-heading">Notas</h2>
+          <p className="groups-subtitle">Elige una sección para gestionar sus calificaciones.</p>
+        </div>
+        {years.length > 0 && <div className="groups-year">
+          <CalendarDays aria-hidden="true" size={18} />
+          <label className="sr-only" htmlFor="grades-year">Año lectivo</label>
+          <select id="grades-year" value={activeYear} onChange={change => { setYear(change.target.value); setGrade('all') }}>
+            {years.map(item => <option key={item} value={item}>Año lectivo {item}</option>)}
+          </select>
+        </div>}
+      </header>
+
+      {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
+      {state.kind === 'error' && <ErrorPanel message={state.message} onRetry={onRetry} />}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>Aún no tienes asignaciones</h3>
+          <p>Solicita a coordinación que registre tu materia y sección para este año lectivo.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <div className="groups-toolbar">
+          <div className="groups-search">
+            <Search aria-hidden="true" size={18} />
+            <label className="sr-only" htmlFor="grades-search">Buscar sección o asignatura</label>
+            <input id="grades-search" type="search" placeholder="Buscar sección o asignatura" value={search}
+              onChange={change => setSearch(change.target.value)} />
+          </div>
+          <div className="groups-grade">
+            <label className="sr-only" htmlFor="grades-grade">Filtrar por grado</label>
+            <select id="grades-grade" value={grade} onChange={change => setGrade(change.target.value)}>
+              <option value="all">Todos los grados</option>
+              {gradeOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </div>
+          <div className="groups-view" role="group" aria-label="Vista de asignaturas">
+            <button type="button" className={`groups-view-btn${view === 'list' ? ' is-active' : ''}`}
+              aria-pressed={view === 'list'} aria-label="Vista de lista" onClick={() => setView('list')}>
+              <List aria-hidden="true" size={18} />
+            </button>
+            <button type="button" className={`groups-view-btn${view === 'grid' ? ' is-active' : ''}`}
+              aria-pressed={view === 'grid'} aria-label="Vista de cuadrícula" onClick={() => setView('grid')}>
+              <LayoutGrid aria-hidden="true" size={18} />
+            </button>
+          </div>
+        </div>
+
+        {visibleGroups.length === 0
+          ? <p className="dashboard-empty">No hay secciones ni asignaturas que coincidan con el filtro.</p>
+          : <div className={`grades-groups${view === 'grid' ? ' is-grid' : ''}`}>
+              {visibleGroups.map((group, index) => {
+                const expanded = !collapsed.includes(group.id)
+                const domId = `grade-group-${group.subjectId}-${group.grade.replace(/[^a-zA-Z0-9]/g, '')}`
+                return <section key={group.id} className={`grade-group tone-${index % 3}`} aria-labelledby={`${domId}-title`}>
+                  <h3 className="grade-group-title" id={`${domId}-title`}>
+                    <button
+                      type="button"
+                      className="grade-group-toggle"
+                      aria-expanded={expanded}
+                      aria-controls={`${domId}-body`}
+                      onClick={() => toggleGroup(group.id)}
+                    >
+                      <span className="grade-group-art" aria-hidden="true"><BookOpen size={26} /></span>
+                      <span className="grade-group-text">
+                        <span className="grade-group-name">
+                          {group.subjectName}
+                          <span className="grade-group-pill">{group.subjectKind === 'modular' ? 'Modular' : 'Regular'}</span>
+                        </span>
+                        <span className="grade-group-meta">
+                          Grado {group.grade} · {group.assignments.length} {group.assignments.length === 1 ? 'sección' : 'secciones'}
+                        </span>
+                      </span>
+                      <ChevronDown aria-hidden="true" size={20} className="grade-group-chevron" />
+                    </button>
+                  </h3>
+                  {expanded && <ul className="grade-group-sections" id={`${domId}-body`}>
+                    {group.assignments.map(item => <li key={item.id} className="grade-section-row">
+                      <span className="grade-section-art" aria-hidden="true"><Users size={20} /></span>
+                      <strong className="grade-section-name">{stripSectionYear(item.section_name)}</strong>
+                      <Button className="grade-open-btn" onClick={() => onOpen(item)}>
+                        <NotebookPen aria-hidden="true" />Abrir notas<ArrowRight aria-hidden="true" />
+                      </Button>
+                    </li>)}
+                  </ul>}
+                </section>
+              })}
+            </div>}
+        <p className="grades-footer-count">
+          {visibleSections} {visibleSections === 1 ? 'sección' : 'secciones'} en {visibleSubjects} {visibleSubjects === 1 ? 'asignatura' : 'asignaturas'}
+        </p>
+      </>}
     </section>
   )
 }

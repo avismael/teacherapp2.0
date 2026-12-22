@@ -2276,3 +2276,45 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
   .att-save-bar { align-items: stretch; }
   .att-save-bar button { width: 100%; }
 }
+
+
+/* Notas (rediseño) */
+.grades-groups { display: grid; gap: 18px; }
+.grades-groups.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.grade-group { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--card); box-shadow: 0 1px 3px rgb(9 39 79 / .05); }
+.grade-group-title { margin: 0; font-size: inherit; }
+.grade-group-toggle { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border: 0; background: transparent; color: var(--foreground); font: inherit; text-align: start; cursor: pointer; }
+.grade-group.tone-0 .grade-group-toggle { background: #e8f1fd; }
+.grade-group.tone-1 .grade-group-toggle { background: #e0f7f1; }
+.grade-group.tone-2 .grade-group-toggle { background: #efeafd; }
+.grade-group-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.grade-group-art { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: rgb(255 255 255 / .7); color: var(--primary); flex-shrink: 0; }
+.grade-group.tone-1 .grade-group-art { color: #0f766e; }
+.grade-group.tone-2 .grade-group-art { color: #6d28d9; }
+.grade-group-text { display: grid; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.grade-group-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 20px; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; }
+.grade-group-pill { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 10%, var(--card)); color: var(--primary); font-size: 12px; font-weight: 700; }
+.grade-group.tone-1 .grade-group-pill { background: #d1fae5; color: #065f46; }
+.grade-group-meta { color: var(--muted-foreground); font-size: 14px; }
+.grade-group-chevron { color: var(--muted-foreground); flex-shrink: 0; transition: transform .15s ease; }
+.grade-group-toggle[aria-expanded="false"] .grade-group-chevron { transform: rotate(-90deg); }
+.grade-group-sections { list-style: none; margin: 0; padding: 4px 18px 8px; display: grid; }
+.grade-section-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.grade-section-row:last-child { border-bottom: 0; }
+.grade-section-art { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 8%, var(--card)); color: var(--primary); flex-shrink: 0; }
+.grade-group.tone-1 .grade-section-art { color: #0f766e; }
+.grade-group.tone-2 .grade-section-art { color: #6d28d9; }
+.grade-section-name { font-size: 20px; font-weight: 750; flex: 1 1 auto; min-width: 0; }
+.grade-open-btn { min-height: 44px; border-radius: 10px; padding-inline: 16px; white-space: nowrap; }
+.grades-footer-count { margin-top: 16px; color: var(--muted-foreground); font-size: 15px; font-weight: 600; }
+@media (max-width: 1000px) {
+  .grades-groups.is-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .grade-group-name { font-size: 18px; }
+  .grade-section-name { font-size: 18px; }
+  .grade-section-row { flex-wrap: wrap; }
+  .grade-open-btn { width: 100%; }
+  .grade-group-toggle { padding: 14px; }
+  .grade-group-sections { padding: 4px 14px 8px; }
+}

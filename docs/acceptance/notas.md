@@ -1,0 +1,23 @@
+# Evidencia — Rediseño de Notas (selector de asignatura y sección)
+
+Rediseño de la vista **Notas** del docente según la referencia visual: encabezado con **Año lectivo**, búsqueda por sección o asignatura, filtro por grado, vista de lista/cuadrícula, tarjetas agrupadas por asignatura y grado con cabecera desplegable, filas de sección con **Abrir notas** y pie «N secciones en M asignaturas».
+
+## Capturas
+
+- [Escritorio 1366×768](notas/escritorio-1366.png)
+- [Móvil 390×844](notas/movil-390.png)
+
+## Comprobaciones en navegador (datos demo)
+
+| Prueba | Resultado |
+| --- | --- |
+| Agrupación | 4 grupos (Ciencias Naturales 1°, Matemática 1°, Matemática 2°, Mod 3.5 1°) y 6 filas de sección |
+| Pie | «6 secciones en 3 asignaturas» (cuenta asignaturas distintas) |
+| Desplegable | Colapsar Ciencias Naturales reduce las filas visibles de 6 a 4; volver a pulsar las restaura |
+| Vista de cuadrícula | Añade la clase `is-grid` y alterna `aria-pressed` |
+| Sin errores | Sin errores de consola ni desbordamiento horizontal en 1366 y 390 |
+
+## Verificación automática
+
+- Frontend: `npx tsc --noEmit`, `npx vitest run` — **161/161** (los flujos de Notas que abren la libreta con «Abrir notas» siguen pasando), `npm run build`.
+- Backend sin cambios en esta entrega.
