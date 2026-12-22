@@ -737,25 +737,15 @@ const reopenedPeriod = {
   ],
 }
 
-describe('Acordeón de períodos', () => {
-  it('arranca plegado, informa cuántos períodos hay y despliega al pulsar el título', async () => {
+describe('Períodos como píldoras', () => {
+  it('muestra los períodos del calendario sin necesidad de desplegar un acordeón', async () => {
     vi.stubGlobal('fetch', mockGradebook(async () => json({})))
     render(<TeacherHome userId={4} mode="grades" />)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /Abrir notas/ }))
 
-    const toggle = await screen.findByRole('button', { name: /Períodos evaluativos/ })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(toggle).toHaveTextContent('1 período')
-    expect(screen.queryByRole('button', { name: /^Trimestre 1/ })).not.toBeInTheDocument()
-
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(await screen.findByRole('button', { name: /^Trimestre 1/ })).toBeInTheDocument()
-
-    await user.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('button', { name: /^Trimestre 1/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Períodos evaluativos/ })).toHaveAttribute('aria-expanded', 'true')
   })
 })
 

@@ -1894,8 +1894,8 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
   const [rubricsByEvaluation, setRubricsByEvaluation] = useState<Record<number, Rubric>>({})
   const [rubricTarget, setRubricTarget] = useState<{ evaluation: Evaluation; enrollment: Enrollment } | null>(null)
   const [institution, setInstitution] = useState<{ name: string; centerCode?: string; location?: string }>({ name: 'Institución educativa' })
-  const [periodsOpen, setPeriodsOpen] = useState(false)
-  const periodsExpanded = periodsOpen || baseState.kind !== 'ready' || baseState.data.periods.length === 0
+  const [, setPeriodsOpen] = useState(false)
+  const periodsExpanded = true
   const [periodName, setPeriodName] = useState('')
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
@@ -2441,7 +2441,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
           )}
 
           {selectedPeriod && (
-            <section className="gradebook-block" aria-labelledby="evaluations-heading">
+            <section className="gradebook-block gradebook-evals" aria-labelledby="evaluations-heading">
               <div className="resource-heading">
                 <h3 id="evaluations-heading">Evaluaciones de {selectedPeriod.name}</h3>
                 <Button variant="outline" onClick={openEvalForm} disabled={evalSaving || selectedPeriodClosed}>

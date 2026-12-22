@@ -2360,3 +2360,17 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
 .gradebook-block .period-row.is-active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
 .gradebook-block .period-select { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: transparent; padding: 6px 10px; text-align: start; color: inherit; font: inherit; }
 .gradebook-block .period-select .period-main small, .gradebook-block .period-select .period-weight { font-size: 11px; color: var(--muted-foreground); }
+
+/* Orden visual del Registro de notas: Calificaciones primero, luego Evaluaciones */
+.gradebook-evals { display: flex; flex-direction: column; }
+.gradebook-evals > .grade-toolbar { order: 1; }
+.gradebook-evals > .grade-table-wrap { order: 2; }
+.gradebook-evals > .gradebook-help { order: 3; }
+.gradebook-evals > .resource-heading { order: 4; }
+.gradebook-evals > .eval-summary { order: 5; }
+.gradebook-evals > .eval-list { order: 6; }
+.gradebook-evals > .grade-progress-row { order: 7; }
+.gradebook-evals > .gradebook-actions { order: 8; }
+.gradebook-evals > .alert-spaced { order: 9; }
+.gradebook-evals > .empty-panel { order: 4; }
+.gradebook-evals > .resource-form { order: 5; }
