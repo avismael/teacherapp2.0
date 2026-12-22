@@ -232,7 +232,7 @@ describe('Acceso E1', () => {
     expect(screen.queryByRole('button', { name: /Abrir asistencia/ })).not.toBeInTheDocument()
 
     await user.click(within(nav).getByRole('button', { name: 'Asistencia' }))
-    await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
+    await user.click(await screen.findByRole('button', { name: /Tomar asistencia/ }))
     expect(await screen.findByText('Ana Martínez')).toBeInTheDocument()
     expect(screen.getByText('NIE 900000001')).toBeInTheDocument()
     expect(screen.getByText('1 estudiante activo')).toBeInTheDocument()

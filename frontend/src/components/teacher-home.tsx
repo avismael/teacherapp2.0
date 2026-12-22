@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, ChevronRight, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -168,7 +168,7 @@ export function closurePendingGroups(cause: unknown): PendingGroup[] {
 export type TeacherMode = 'groups' | 'attendance' | 'grades' | 'report'
 
 type Selection =
-  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster' }
+  | { assignment: Assignment; mode: Exclude<TeacherMode, 'groups'> | 'roster'; date?: string; shift?: string }
   | null
 
 export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, initialDate, initialShift, initialPeriodId, onOpenAttendance }: {
@@ -208,7 +208,7 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
     return <RosterView assignment={selection.assignment} onBack={() => setSelection(null)} />
   }
   if (selection?.mode === 'attendance') {
-    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={initialDate} initialShift={initialShift} backLabel="Volver a asistencia" />
+    return <AttendanceView assignment={selection.assignment} onBack={() => setSelection(null)} initialDate={selection.date ?? initialDate} initialShift={selection.shift ?? initialShift} backLabel="Volver a asistencia" />
   }
   if (selection?.mode === 'grades') {
     return <GradebookView assignment={selection.assignment} onBack={() => setSelection(null)} backLabel="Volver a notas" initialPeriodId={initialPeriodId} />
@@ -224,16 +224,17 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
       onOpenAttendance={onOpenAttendance}
     />
   }
+  if (mode === 'attendance') {
+    return <TeacherAttendance
+      state={state}
+      initialDate={initialDate}
+      initialShift={initialShift}
+      onRetry={() => setAttempt(value => value + 1)}
+      onOpen={(assignment, date, shift) => setSelection({ assignment, mode: 'attendance', date, shift })}
+    />
+  }
 
-  const copy = mode === 'attendance'
-    ? {
-        kicker: 'Asistencia',
-        title: 'Asistencia',
-        description: 'Elige el grupo cuya jornada quieres registrar.',
-        action: 'Registrar asistencia',
-        icon: ClipboardCheck,
-      }
-    : mode === 'grades'
+  const copy = mode === 'grades'
       ? {
           kicker: 'Notas',
           title: 'Notas',
@@ -241,21 +242,13 @@ export function TeacherHome({ userId, mode = 'groups', initialAssignmentId, init
           action: 'Abrir notas',
           icon: NotebookPen,
         }
-      : mode === 'report'
-        ? {
-            kicker: 'Reportes',
-            title: 'Reportes',
-            description: 'Elige el grupo cuyo reporte quieres consultar.',
-            action: 'Ver reporte',
-            icon: FileText,
-          }
-        : {
-            kicker: 'Tus grupos',
-            title: 'Asignaciones del año',
-            description: 'Consulta las secciones y materias que tienes asignadas.',
-            action: null,
-            icon: BookOpen,
-          }
+      : {
+          kicker: 'Reportes',
+          title: 'Reportes',
+          description: 'Elige el grupo cuyo reporte quieres consultar.',
+          action: 'Ver reporte',
+          icon: FileText,
+        }
 
   return (
     <section className="content-section" aria-labelledby="groups-heading">
@@ -513,6 +506,318 @@ function TeacherGroups({ state, onRetry, onOpenRoster, onOpenAttendance }: {
               })}
             </ul>}
       </>}
+    </section>
+  )
+}
+
+function TeacherAttendance({ state, initialDate, initialShift, onRetry, onOpen }: {
+  state: RequestState<Assignment[]>
+  initialDate?: string
+  initialShift?: string
+  onRetry: () => void
+  onOpen: (assignment: Assignment, date: string, shift: string) => void
+}) {
+  const [date, setDate] = useState(() => initialDate ?? todayIso())
+  const [shift, setShift] = useState(() => initialShift ?? (new Date().getHours() < 12 ? 'morning' : 'afternoon'))
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<'all' | 'pending' | 'registered'>('all')
+  const [selected, setSelected] = useState<Record<number, number>>({})
+  const [counts, setCounts] = useState<Record<number, number>>({})
+  const [countsState, setCountsState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [sessionsState, setSessionsState] = useState<RequestState<AttendanceSession[]>>({ kind: 'loading' })
+  const [sessionsAttempt, setSessionsAttempt] = useState(0)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyState, setHistoryState] = useState<RequestState<AttendanceSession[]>>({ kind: 'ready', data: [] })
+  const historyDialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (state.kind !== 'ready') return
+    const firstBySection = new Map<number, Assignment>()
+    for (const item of state.data) {
+      if (!firstBySection.has(item.section)) firstBySection.set(item.section, item)
+    }
+    if (firstBySection.size === 0) {
+      setCounts({})
+      setCountsState('ready')
+      return
+    }
+    let active = true
+    setCountsState('loading')
+    Promise.all([...firstBySection.entries()].map(([sectionId, item]) =>
+      api.get<{ count: number }>(`assignments/${item.id}/roster/?page_size=1`)
+        .then(page => [sectionId, page.count] as const)))
+      .then(entries => {
+        if (!active) return
+        setCounts(Object.fromEntries(entries))
+        setCountsState('ready')
+      })
+      .catch(() => { if (active) setCountsState('error') })
+    return () => { active = false }
+  }, [state])
+
+  useEffect(() => {
+    let active = true
+    setSessionsState({ kind: 'loading' })
+    const params = new URLSearchParams({ date, shift, page_size: '100' })
+    api.get<Paginated<AttendanceSession> | AttendanceSession[]>(`attendance-sessions/?${params.toString()}`)
+      .then(page => { if (active) setSessionsState({ kind: 'ready', data: asSessionPage(page) }) })
+      .catch(cause => { if (active) setSessionsState({ kind: 'error', message: describeError(cause) }) })
+    return () => { active = false }
+  }, [date, shift, sessionsAttempt])
+
+  useEffect(() => {
+    if (!historyOpen) return
+    const dialog = historyDialog.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+    return () => { if (dialog.open && typeof dialog.close === 'function') dialog.close() }
+  }, [historyOpen])
+
+  const assignments = state.kind === 'ready' ? state.data : []
+  const sectionsMap = new Map<number, { id: number; name: string; sectionName: string; assignments: Assignment[] }>()
+  for (const item of assignments) {
+    const current = sectionsMap.get(item.section) ?? {
+      id: item.section,
+      name: stripSectionYear(item.section_name),
+      sectionName: item.section_name,
+      assignments: [],
+    }
+    current.assignments.push(item)
+    sectionsMap.set(item.section, current)
+  }
+  const sessions = sessionsState.kind === 'ready' ? sessionsState.data : []
+  const sessionBySection = new Map<number, AttendanceSession>()
+  for (const session of sessions) {
+    if (!sessionBySection.has(session.section)) sessionBySection.set(session.section, session)
+  }
+  const sections = [...sectionsMap.values()]
+    .sort((a, b) => a.sectionName.localeCompare(b.sectionName, 'es', { numeric: true }))
+    .map(section => {
+      const session = sessionBySection.get(section.id) ?? null
+      const total = counts[section.id] ?? 0
+      const recorded = session
+        ? new Set(session.entries.filter(entry => entry.status !== null).map(entry => entry.enrollment)).size
+        : 0
+      const pending = Math.max(total - recorded, 0)
+      const complete = Boolean(session) && total > 0 && pending === 0
+      return {
+        ...section,
+        assignments: [...section.assignments].sort((a, b) =>
+          a.subject_name.localeCompare(b.subject_name, 'es', { numeric: true })),
+        total,
+        pending,
+        session,
+        complete,
+      }
+    })
+  const term = normalizeSearch(search)
+  const countsReady = countsState === 'ready' && sessionsState.kind === 'ready'
+  const studentsTotal = sections.reduce((sum, section) => sum + section.total, 0)
+  const pendingStudents = sections.reduce((sum, section) => sum + section.pending, 0)
+  const registeredCount = sections.filter(section => section.complete).length
+  const pendingCount = sections.length - registeredCount
+  const tabs = [
+    { id: 'all' as const, label: 'Todas', count: sections.length },
+    { id: 'pending' as const, label: 'Pendientes', count: pendingCount },
+    { id: 'registered' as const, label: 'Registradas', count: registeredCount },
+  ]
+  const visibleSections = sections
+    .filter(section => !term || normalizeSearch(section.sectionName).includes(term))
+    .filter(section => filter === 'all'
+      || (filter === 'pending' ? !section.complete : section.complete))
+
+  function openHistory() {
+    setHistoryOpen(true)
+    setHistoryState({ kind: 'loading' })
+    api.get<Paginated<AttendanceSession> | AttendanceSession[]>('attendance-sessions/?page_size=20')
+      .then(page => setHistoryState({ kind: 'ready', data: asSessionPage(page) }))
+      .catch(cause => setHistoryState({ kind: 'error', message: describeError(cause) }))
+  }
+
+  return (
+    <section className="content-section" aria-labelledby="attendance-heading">
+      <header className="section-intro groups-intro att-intro">
+        <div>
+          <p className="section-kicker">Docencia</p>
+          <h2 id="attendance-heading">Asistencia</h2>
+          <p className="groups-subtitle">Selecciona la sección y la asignatura para registrar la jornada.</p>
+        </div>
+        <div className="dash-home-filters">
+          <div className="field dash-field">
+            <label className="sr-only" htmlFor="attendance-date">Fecha</label>
+            <input id="attendance-date" type="date" value={date} onChange={change => setDate(change.target.value)} />
+          </div>
+          <div className="field dash-field dash-field-shift">
+            <label className="sr-only" htmlFor="attendance-shift">Turno</label>
+            <Sun aria-hidden="true" size={17} />
+            <select id="attendance-shift" value={shift} onChange={change => setShift(change.target.value)}>
+              <option value="morning">Turno mañana</option>
+              <option value="afternoon">Turno tarde</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      {state.kind === 'loading' && <LoadingPanel message="Cargando tus asignaciones…" />}
+      {state.kind === 'error' && <ErrorPanel message={state.message} onRetry={onRetry} />}
+      {state.kind === 'ready' && state.data.length === 0 && (
+        <div className="empty-panel">
+          <Users aria-hidden="true" size={30} />
+          <h3>Aún no tienes asignaciones</h3>
+          <p>Solicita a coordinación que registre tu materia y sección para este año lectivo.</p>
+        </div>
+      )}
+      {state.kind === 'ready' && state.data.length > 0 && <>
+        <section className="dash-summary" aria-label="Resumen de asistencia de hoy">
+          <div className="dash-stat">
+            <span className="dash-stat-icon dash-stat-icon-blue"><Users aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Estudiantes</span>
+              <strong className="dash-stat-value">{countsState === 'ready' ? studentsTotal : countsState === 'error' ? '—' : '…'}</strong>
+            </div>
+          </div>
+          <div className="dash-stat">
+            <span className="dash-stat-icon dash-stat-icon-teal"><ClipboardCheck aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Secciones registradas</span>
+              <strong className="dash-stat-value">{sessionsState.kind === 'ready' ? `${registeredCount} de ${sections.length}` : '…'}</strong>
+            </div>
+          </div>
+          <div className="dash-stat">
+            <span className="dash-stat-icon dash-stat-icon-amber"><Clock aria-hidden="true" size={22} /></span>
+            <div className="dash-stat-body">
+              <span className="dash-stat-label">Sin registrar</span>
+              <strong className="dash-stat-value">{countsReady ? pendingStudents : '…'}</strong>
+            </div>
+          </div>
+        </section>
+
+        <article className="dash-card att-card" aria-labelledby="att-today">
+          <header className="dash-card-head">
+            <span className="dashboard-icon"><ClipboardCheck aria-hidden="true" /></span>
+            <h3 id="att-today">Secciones de hoy</h3>
+            <div className="att-search">
+              <Search aria-hidden="true" size={18} />
+              <label className="sr-only" htmlFor="attendance-search">Buscar sección</label>
+              <input id="attendance-search" type="search" placeholder="Buscar sección" value={search}
+                onChange={change => setSearch(change.target.value)} />
+            </div>
+          </header>
+          <div className="dash-tabs" role="tablist" aria-label="Filtrar secciones">
+            {tabs.map(tab => <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={filter === tab.id}
+              className={`dash-tab${filter === tab.id ? ' is-active' : ''}`}
+              onClick={() => setFilter(tab.id)}
+            >
+              {tab.label} ({tab.count})
+            </button>)}
+          </div>
+          {sessionsState.kind === 'loading' && <div className="dash-module-loading" role="status">
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={20} /><p>Cargando secciones…</p>
+          </div>}
+          {sessionsState.kind === 'error' && <ErrorPanel message={sessionsState.message} onRetry={() => setSessionsAttempt(value => value + 1)} />}
+          {sessionsState.kind === 'ready' && (visibleSections.length === 0
+            ? <p className="dashboard-empty">No hay secciones que coincidan.</p>
+            : <div className="att-table-wrap">
+                <table className="att-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Sección</th>
+                      <th scope="col">Asignatura</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleSections.map((section, index) => {
+                      const selectedId = selected[section.id] ?? section.assignments[0]?.id
+                      const chosen = section.assignments.find(item => item.id === selectedId) ?? section.assignments[0]
+                      const countLabel = countsState === 'ready'
+                        ? String(section.total)
+                        : countsState === 'error' ? '—' : '…'
+                      const stateLabel = !section.session ? 'Sin registrar' : section.complete ? 'Registrada' : 'Incompleta'
+                      const stateTone = !section.session ? 'is-pending' : section.complete ? 'is-ok' : 'is-partial'
+                      const actionLabel = !section.session ? 'Tomar asistencia' : section.complete ? 'Ver registro' : 'Continuar'
+                      return <tr key={section.id} className="att-row">
+                        <th scope="row">
+                          <span className="att-section-cell">
+                            <span className={`att-illustration tone-${index % 3}`} aria-hidden="true"><BookOpen size={24} /></span>
+                            <span className="att-section-text">
+                              <strong>{section.name}</strong>
+                              <small>{countLabel} estudiantes</small>
+                            </span>
+                          </span>
+                        </th>
+                        <td data-label="Asignatura" className="att-subject-cell">
+                          <select
+                            aria-label={`Asignatura para ${section.name}`}
+                            value={selectedId ?? ''}
+                            onChange={change => setSelected(current => ({ ...current, [section.id]: Number(change.target.value) }))}
+                          >
+                            {section.assignments.map(item => <option key={item.id} value={item.id}>{item.subject_name}</option>)}
+                          </select>
+                          <small>{section.assignments.length} {section.assignments.length === 1 ? 'asignatura' : 'asignaturas'}</small>
+                        </td>
+                        <td data-label="Estado">
+                          <span className={`att-status ${stateTone}`}><Clock aria-hidden="true" size={15} />{stateLabel}</span>
+                        </td>
+                        <td data-label="Acción">
+                          <Button className="att-action" disabled={!chosen} onClick={() => chosen && onOpen(chosen, date, shift)}>
+                            <ClipboardCheck aria-hidden="true" />{actionLabel}
+                          </Button>
+                        </td>
+                      </tr>
+                    })}
+                  </tbody>
+                </table>
+              </div>)}
+          <div className="att-footer">
+            <button type="button" className="dash-link-btn" onClick={openHistory}>
+              <History aria-hidden="true" size={16} />Ver historial de asistencia
+            </button>
+          </div>
+        </article>
+      </>}
+
+      {historyOpen && <dialog
+        ref={historyDialog}
+        className="att-history-dialog"
+        aria-labelledby="att-history-title"
+        onCancel={cancel => { cancel.preventDefault(); setHistoryOpen(false) }}
+        onClose={() => setHistoryOpen(false)}
+        onClick={click => { if (click.target === click.currentTarget) setHistoryOpen(false) }}
+      >
+        <div className="att-history-inner">
+          <header className="att-history-head">
+            <div>
+              <p className="section-kicker">Asistencia</p>
+              <h2 id="att-history-title">Historial de asistencia</h2>
+            </div>
+            <Button variant="ghost" onClick={() => setHistoryOpen(false)} aria-label="Cerrar historial"><X aria-hidden="true" /></Button>
+          </header>
+          {historyState.kind === 'loading' && <div className="dash-module-loading" role="status">
+            <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={20} /><p>Cargando historial…</p>
+          </div>}
+          {historyState.kind === 'error' && <p className="dashboard-empty">{historyState.message}</p>}
+          {historyState.kind === 'ready' && (historyState.data.length === 0
+            ? <p className="dashboard-empty">Aún no hay jornadas registradas.</p>
+            : <ul className="att-history-list">
+                {historyState.data.map(session => <li key={session.id} className="att-history-row">
+                  <div className="att-history-main">
+                    <strong>{session.section_name ?? `Sección ${session.section}`}</strong>
+                    <small>{session.assignment_subject ?? ''} · {session.date} · {session.shift_label ?? session.shift}</small>
+                  </div>
+                  <span className="att-history-meta">
+                    {session.entries.filter(entry => entry.status !== null).length} registrados
+                  </span>
+                </li>)}
+              </ul>)}
+        </div>
+      </dialog>}
     </section>
   )
 }

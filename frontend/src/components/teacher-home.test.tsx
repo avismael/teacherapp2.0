@@ -46,7 +46,7 @@ function mockBase(
 async function openAttendance() {
   render(<TeacherHome userId={4} mode="attendance" />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: /Registrar asistencia/ }))
+  await user.click(await screen.findByRole('button', { name: /^(Tomar asistencia|Continuar|Ver registro)$/ }))
   await screen.findByText('Ana Martínez')
   return user
 }

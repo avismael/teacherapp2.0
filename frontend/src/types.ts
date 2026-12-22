@@ -175,9 +175,12 @@ export type AttendanceEntry = {
 export type AttendanceSession = {
   id: number
   assignment: number
+  assignment_subject?: string
   section: number
+  section_name?: string
   date: string
   shift: string
+  shift_label?: string
   version: number
   entries: AttendanceEntry[]
   created_by_name: string
