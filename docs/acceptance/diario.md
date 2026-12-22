@@ -19,3 +19,11 @@ Rediseño de **Diario reflexivo** (y por modo, **Anecdótico**) según la refere
 
 - Frontend: `tsc`, `vitest run` (17 pruebas de Diario/Anecdótico + suite), `npm run build`.
 - Backend sin cambios.
+
+
+## Modal Nueva reflexión / Anecdótico
+
+Rediseño del editor según la referencia: cabecera con ilustración, título, candado «Solo tú puedes ver esta entrada.» y cierre; fila **Asignación** + **Fecha de la entrada** con icono de calendario; **Contenido relacionado (opcional)**; sección **Mi reflexión** con **Preguntas guía** desplegables (sugerencias en caja azul) y contador de palabras en el área de texto; pie con estado **Sin cambios pendientes** y botones **Cancelar** / **Guardar entrada** con icono. Se conservan validaciones, grupos de error accesibles, conflicto de versión y campos de anecdótico.
+
+- [Escritorio 1366×768](diario/modal-1366.png), [móvil 390×844](diario/modal-390.png).
+- Verificado en navegador: diálogo sin desbordamiento, contador «10 palabras» al escribir, sin errores de consola; pruebas de Diario 17/17.

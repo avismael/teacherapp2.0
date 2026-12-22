@@ -17,3 +17,6 @@ Aplica la referencia visual entregada por el usuario al Diario reflexivo y al An
 ## Log
 
 - L1 (2026-12-22): el usuario envió la imagen de referencia de **Diario reflexivo**; rediseño implementado y verificado.
+
+
+- L2 (2026-12-22): rediseño del modal de Nueva/Editar reflexión y anecdótico con `header` personalizado en `FormDialog`, preguntas guía desplegables, contador de palabras, fecha con icono y pie con estado + acciones. Evidencias y capturas actualizadas.
