@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, LogOut, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheck, CircleX, ClipboardCheck, ClipboardList, Clock, Copy, Download, FileSpreadsheet, FileText, History, Info, Layers, LayoutGrid, List, ListChecks, LoaderCircle, Lock, LogOut, MessageCircle, NotebookPen, Percent, Plus, Printer, RefreshCw, Save, Search, Sigma, Sun, Table, Trash2, Unlock, Upload, Users, X } from 'lucide-react'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -2294,7 +2294,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
             <FileText aria-hidden="true" />Reporte de la asignación
           </Button>
           <Button variant="outline" onClick={() => openReport('section')}>
-            <Users aria-hidden="true" />Consolidado de la sección
+            <FileText aria-hidden="true" />Consolidado de la sección
           </Button>
         </div>
       </header>
@@ -2433,7 +2433,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                 className={`grade-tab${gradeTab === 'grades' ? ' is-active' : ''}`}
                 onClick={() => setGradeTab('grades')}
               >
-                Calificaciones
+                <Table aria-hidden="true" size={18} />Calificaciones
               </button>
               <button
                 type="button"
@@ -2442,7 +2442,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                 className={`grade-tab${gradeTab === 'evaluations' ? ' is-active' : ''}`}
                 onClick={() => setGradeTab('evaluations')}
               >
-                Evaluaciones{detailState.kind === 'ready' ? ` (${detailState.data.evaluations.length})` : ''}
+                <ClipboardCheck aria-hidden="true" size={18} />Evaluaciones{detailState.kind === 'ready' ? ` (${detailState.data.evaluations.length})` : ''}
               </button>
               <button
                 type="button"
@@ -2451,7 +2451,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                 className={`grade-tab${gradeTab === 'recovery' ? ' is-active' : ''}`}
                 onClick={() => setGradeTab('recovery')}
               >
-                Recuperación
+                <RefreshCw aria-hidden="true" size={18} />Recuperación
               </button>
               <button
                 type="button"
@@ -2460,7 +2460,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                 className={`grade-tab${gradeTab === 'results' ? ' is-active' : ''}`}
                 onClick={() => setGradeTab('results')}
               >
-                Resultados
+                <BarChart3 aria-hidden="true" size={18} />Resultados
               </button>
             </div>
           )}
@@ -2575,7 +2575,8 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                   </ul>
 
                   <div className="gradebook-help">
-                    <strong>Pendiente no equivale a 0.00.</strong> Deja la celda vacía para que la nota quede pendiente; escribe 0.00 solo para una nota real de cero.
+                    <Info aria-hidden="true" size={18} />
+                    <span><strong>Pendiente no equivale a 0.00.</strong> Deja la celda vacía para que la nota quede pendiente; escribe 0.00 solo para una nota real de cero.</span>
                   </div>
                   <div className="grade-toolbar">
                     <div className="att-search grade-search">
@@ -2613,7 +2614,9 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                               || normalizeSearch(enrollment.student_name).includes(term)
                               || normalizeSearch(enrollment.student_nie).includes(term)
                           })
-                          .map(enrollment => {
+                          .map((enrollment, rowIndex) => {
+                            const initials = enrollment.student_name.split(/\s+/).filter(Boolean).slice(0, 2)
+                              .map(part => part[0]?.toUpperCase() ?? '').join('')
                             const subtotal = weightTotal === 100
                               ? detailState.data.evaluations.reduce<number | null>((acc, evaluation) => {
                                   if (acc === null) return null
@@ -2625,8 +2628,13 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                             return (
                           <tr key={enrollment.id}>
                             <th scope="row">
-                              <span className="grade-student">{enrollment.student_name}</span>
-                              <small>NIE {enrollment.student_nie}</small>
+                              <span className="grade-student-cell">
+                                <span className={`grade-avatar tone-${rowIndex % 6}`} aria-hidden="true">{initials}</span>
+                                <span className="grade-student-text">
+                                  <span className="grade-student">{enrollment.student_name}</span>
+                                  <small className="sr-only">NIE {enrollment.student_nie}</small>
+                                </span>
+                              </span>
                             </th>
                             {detailState.data.evaluations.map(evaluation => {
                               const key = cellKey(evaluation.id, enrollment.id)
@@ -2701,6 +2709,7 @@ function GradebookView({ assignment, onBack, backLabel = 'Volver a mis grupos', 
                     const percent = totalCells ? Math.round((filled / totalCells) * 100) : 0
                     return <div className="grade-progress-row">
                       <span className={`grade-saved-chip${dirty ? ' is-dirty' : ''}`}>
+                        {!dirty && !selectedPeriodClosed && <CircleCheck aria-hidden="true" size={18} />}
                         {dirty ? 'Edición en curso' : selectedPeriodClosed ? 'Solo lectura' : 'Cambios guardados'}
                       </span>
                       <div className="grade-progress-info">

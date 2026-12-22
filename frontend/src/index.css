@@ -2427,3 +2427,17 @@ dialog.form-dialog.rubric-dialog { width: min(1040px, calc(100% - 32px)); }
 .gradebook-actions { position: static; justify-content: flex-end; padding: 0; border: 0; background: transparent; box-shadow: none; margin-top: 8px; }
 .gradebook-actions > div { display: none; }
 .grade-period-bar .period-select > span:not(.period-main):not(.period-weight) { display: none; }
+
+
+.grade-student-cell { display: flex; align-items: center; gap: 10px; }
+.grade-student-text { display: grid; gap: 1px; min-width: 0; }
+.grade-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; font-weight: 750; font-size: 12px; flex-shrink: 0; }
+.grade-avatar.tone-0 { background: #dbeafe; color: #1d4ed8; }
+.grade-avatar.tone-1 { background: #ccfbf1; color: #0f766e; }
+.grade-avatar.tone-2 { background: #fce7f3; color: #be185d; }
+.grade-avatar.tone-3 { background: #fef3c7; color: #b45309; }
+.grade-avatar.tone-4 { background: #ede9fe; color: #6d28d9; }
+.grade-avatar.tone-5 { background: #cffafe; color: #0e7490; }
+.gradebook-help { display: flex; align-items: flex-start; gap: 8px; }
+.gradebook-help svg { color: #b45309; flex-shrink: 0; margin-top: 1px; }
+.grade-tab svg { flex-shrink: 0; }

@@ -30,3 +30,5 @@ Rediseño fiel a la referencia: cabecera **Registro de notas** con «Materia · 
 - [Escritorio 1366](notas/registro-1366.png), [móvil 390](notas/registro-390.png).
 
 Verificado en navegador: pestañas con conteo de evaluaciones, «17 de 24 notas registradas», sin errores ni desbordamiento. Pruebas frontend: suite completa en verde.
+
+Iconos según la referencia: pestañas con iconos (tabla, lista de verificación, ciclo, barras), ambos botones de reporte con documento, aviso con icono de información, chip **Cambios guardados** con check y avatares con iniciales coloreados por estudiante en la tabla.
