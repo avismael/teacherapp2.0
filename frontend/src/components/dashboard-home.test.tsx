@@ -142,7 +142,7 @@ describe('Inicio del docente', () => {
     const { onOpenAttendance } = renderDashboard()
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Resumen del día' })).toBeInTheDocument()
-    expect(screen.getByText(/Buenas (días|tardes|noches), Fernanda/)).toBeInTheDocument()
+    expect(screen.getByText(/Buen(os|as) (días|tardes|noches), Fernanda/)).toBeInTheDocument()
     expect(screen.getByLabelText('Fecha')).toBeInTheDocument()
     expect(screen.getByLabelText('Turno')).toBeInTheDocument()
 
